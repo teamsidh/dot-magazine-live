@@ -33,7 +33,7 @@ html.motion .to-motion{display:none}
 html:not(.js) [data-open-index],html:not(.js) .needs-js,html:not(.js) .pins,html:not(.js) #room-08 .room-tag,html:not(.js) .to-motion,html:not(.js) .walk-link{display:none}
 html.js .pin-list{display:none}
 @media (prefers-reduced-motion:reduce){.to-motion,.walk-link{display:none !important}}
-.is-loading{overflow:hidden}
+.is-loading,.is-opening{overflow:hidden}
 
 /* ───────────────────────── 2 · loader (ported from v3) ───────────────────────── */
 .loader{display:none}
@@ -86,14 +86,17 @@ html:not(.motion) .bar-logo{visibility:hidden}
 
 /* ───────────────────────── 4 · chrome: rail ───────────────────────── */
 /* no ground: the rail is marks only, in the contrast colour of whatever is under it (the same moment as the bar).
-   --cut is where the ink footer begins under the rail (set by js/ui.js); marks below it carry .on-dark. */
+   Below the story the rail stands on its own ground (.is-solid, set by js/ui.js) and turns to ink as a whole over the footer (.is-dark). */
 .rail{--rf:var(--ink);--cut:100%;position:fixed;left:0;top:0;bottom:0;width:var(--rail);z-index:41;display:flex;flex-direction:column;align-items:center;gap:18px;padding:20px 0 16px;background:transparent;color:var(--rf);transition:color .4s}
 .rail::after{content:"";position:absolute;right:0;top:0;bottom:0;width:1px;pointer-events:none;background:linear-gradient(to bottom,color-mix(in srgb,var(--rf) 16%,transparent) 0,color-mix(in srgb,var(--rf) 16%,transparent) var(--cut),rgba(246,241,231,.2) var(--cut),rgba(246,241,231,.2) 100%)}
 .rail[data-tone="indigo"],.rail[data-tone="terra"],.rail[data-tone="cobalt"]{--rf:var(--paper);--focus:var(--paper)}
 .rail[data-tone="ink"]{--rf:var(--paper)}
 .rail[data-tone="orange"]{--rf:var(--ink);--focus:var(--ink)}
 .rail>*{transition:color .3s}
-.rail>.on-dark{color:var(--paper);--focus:var(--orange)}
+.rail.is-solid:not(.is-dark){--rf:var(--ink);--focus:var(--ink)}
+.rail.is-solid{background:var(--paper);transition:color .3s,background-color .3s}
+.rail.is-solid.is-dark{--rf:var(--paper);--focus:var(--orange);background:var(--ink)}
+.rail.is-solid.is-dark::after{background:rgba(246,241,231,.2)}
 .rail-mark{font:600 26px/1 var(--display);text-decoration:none;padding:4px 8px}
 .rail-mark b{color:var(--orange);font-weight:inherit}
 .rail[data-tone="orange"] .rail-mark b{color:var(--paper)}

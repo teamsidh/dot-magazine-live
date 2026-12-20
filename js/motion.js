@@ -395,6 +395,19 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
       hand: (u, v) => (wide ? P(u, v, -0.21, 0.02, 2.25) : P(u, v, 0, -0.17, 1.9)),
       end: wide ? P(0.35, 0.5, -0.2, 0, 0.96) : P(0.35, 0.5, 0, -0.14, 0.6),
     };
+    // phones: the picture stands in the clear band between the last line of the copy and the film button, with air on
+    // both sides of it (nothing of the tower, its sun or its birds under the words, the button clear of its base)
+    if (vw < 600) {
+      const stageEl = el.cover.querySelector(".act-stage"), lede = el.cover.querySelector(".cover-lede"), play = el.cover.querySelector(".play");
+      const topIn = (n) => { let y = 0; while (n && n !== stageEl) { y += n.offsetTop; n = n.offsetParent; } return y; };
+      if (stageEl && lede && play && play.offsetHeight) {
+        const a = topIn(lede) + lede.offsetHeight + 22, b = topIn(play) - 12, V0 = 0.085, V1 = 0.925;      // the drawn tower, top of the birds to the foot of the steps
+        if (b - a > 120) {
+          const z = Math.min(shot.cover.zoom, (b - a) / ((V1 - V0) * vh)), c = P(0.35, 0.5, 0.04, 0, z);
+          c.cy = V0 - (a / vh - 0.5) / z; shot.cover = c;
+        }
+      }
+    }
     const C = [{ t: 0, v: shot.cover }, { t: 0.15, v: shot.cover }];
     HANDS.forEach((h, i) => {
       const v = shot.hand(h.at[0], h.at[1]);
@@ -605,6 +618,7 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
     // ── mastheads: anchored to the model. The baseline sits HIDE cap heights below the very top of the model,
     //    so the top 60% of every letter clears it and the name reads as a word. ──
     measureCap();
+    const framePad = (() => { const d = document.createElement("i"); d.style.cssText = "position:absolute;visibility:hidden;width:var(--pad);height:0"; el.under.append(d); const v = d.offsetWidth; d.remove(); return v || 36; })();       // the page margin (the bar's own)
     const LH = 0.86;
     const T = L.bar + 10, Bt = vh - L.foot - 6;
     // the bar is transparent: a masthead may rise into its band where it stays clear of the bar's own items
@@ -627,7 +641,7 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
       const ratio = ws.map((w) => (two ? Math.min(1.5, w100 / w) : 1));
       if (two) lines.forEach((l, j) => { l.style.fontSize = ratio[j].toFixed(4) + "em"; });
       const rl = ratio[ratio.length - 1], prev = ratio.slice(0, -1).reduce((a, v) => a + v, 0);
-      const maxW = Math.min((two ? 1.08 : 1.26) * U, vw - L.rail - (L.phone ? Math.max(44, 0.115 * vw) : 76));      // phones: a clear margin on both sides
+      const maxW = Math.min((two ? 1.08 : 1.26) * U, vw - L.rail - (L.phone ? Math.max(44, 0.115 * vw) : Math.max(76, 2 * framePad + 8)));      // phones: a clear margin on both sides
       let F = (100 * maxW) / w100;
       F = two ? Math.min(F, (0.52 * W.CH * U) / (LH * prev + capR * rl)) : Math.min(F, (0.3 * W.CH * U) / capR);
       const csx = L.screenCx - restDx(c.floor, c.n) * U;                                // the cell's centre on screen at rest
@@ -649,7 +663,10 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
       floorSy[f] = Math.round(y);
       let kf = 1;
       for (const o of R) {
-        const w = (o.w100 * o.F) / 100, clear = o.csx - w / 2 > barL + 28 && o.csx + w / 2 < barR - 28;
+        const w = (o.w100 * o.F) / 100, vr0 = L.variant(o.c.n), lo0 = L.rail + framePad, hi0 = vw - framePad - 4;
+        // (where the name really stands at rest: ranged left or right, and kept inside the page frame)
+        const x0 = clamp(o.csx - w / 2 + (vr0 === "B" ? -1 : vr0 === "C" ? 1 : 0) * 0.3 * U, lo0, Math.max(lo0, hi0 - w));
+        const clear = x0 > barL + 28 && x0 + w < barR - 28;
         o.top = L.phone ? T : clear && !o.two ? 58 : T + 4;      // a two-line name never rises into the bar's band
         if (L.phone) roomSy[o.i] = Math.round(Math.min(T + lead + need(o), Bt - capPx[o.i] + (vh < 700 ? 18 : 0)));
         // desktop: a two-line name takes the height it needs: its floor line may sit lower than its neighbours' (the camera dips once on that floor)
@@ -671,7 +688,8 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
       const vr = L.variant(c.n), off = vr === "B" ? -1 : vr === "C" ? 1 : 0;
       let left = c.cx * U - w / 2 + off * 0.3 * U;
       // keep it on screen at this room's rest framing
-      const sx0 = o.csx - w / 2 + off * 0.3 * U, lo = L.rail + (L.phone ? Math.max(20, 0.055 * vw) : 36), hi = vw - (L.phone ? Math.max(20, 0.055 * vw) : 36);
+      // (desktop: inside the page frame the bar uses, the same margin on both sides; the drift of the two planes stays inside it too)
+      const sx0 = o.csx - w / 2 + off * 0.3 * U, lo = L.rail + (L.phone ? Math.max(20, 0.055 * vw) : framePad), hi = vw - (L.phone ? Math.max(20, 0.055 * vw) : framePad + 4);
       if (sx0 < lo) left += lo - sx0; else if (sx0 + w > hi) left += hi - (sx0 + w);
       m.style.left = left.toFixed(2) + "px"; m.style.top = (yb - base).toFixed(2) + "px"; m.style.width = Math.ceil(w + 2) + "px";
       above[o.i] = (o.model + o.rise(F)) / U; mastBase[o.i] = yb / U;
@@ -927,7 +945,7 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
     const gap = (to - p) * T, ag = Math.abs(gap);
     if (ag < 1e-4) { vel[i] = 0; return to; }
     if (ag > 3.5) { vel[i] = 0; return to; }                 // far away (a link, the keyboard): no walk, the page is simply there
-    const want = Math.min(v + Math.max(0, ag - 1.0) * 3.4, ag * 5 + 0.1);       // further behind, faster; the last steps ease in
+    const want = Math.min(v + Math.max(0, ag - 0.5) * 3.4, ag * 5 + 0.1);       // further behind, faster; the last steps ease in
     vel[i] += (want - vel[i]) * Math.min(1, dt * 7);
     const step = Math.min(ag, vel[i] * dt);
     return p + (Math.sign(gap) * step) / T;
@@ -965,7 +983,7 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
       // touch: the story walks to where the swipe has put the page, at its own pace. However fast the flick, the dot is
       // seen to leave its sun, roll along the line and light the next one, and the room develops as it lands.
       // (the two acts never walk at once: the flood that joins them is seen whole, in either direction)
-      const a1 = p2 > 0 && tp1 < 1 ? p1 : chase(0, p1, tp1, A.T, 1.25, dt), a2 = p1 < 0.999 && p2 === 0 ? 0 : chase(1, p2, tp2, S.T, 0.66, dt);
+      const a1 = p2 > 0 && tp1 < 1 ? p1 : chase(0, p1, tp1, A.T, 1.25, dt), a2 = p1 < 0.999 && p2 === 0 ? 0 : chase(1, p2, tp2, S.T, 0.9, dt);
       if (a1 === tp1 && a2 === tp2 && (Math.abs(tp1 - p1) * A.T > 3.5 || Math.abs(tp2 - p2) * S.T > 3.5)) skipped = true;
       p1 = a1; p2 = a2;
     } else {
@@ -1259,16 +1277,23 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
 
   // ─────────────────────────────────────────── navigation ───────────────────────────────────────────
   let glide = null, glideTo = -1, jumping = null, jumpTo = -1, jumpWait = null, probing = false;
-  let snapping = false;
+  let snapping = false, armIdle = null;
   const snapOff = () => {};
-  const killGlide = () => { if (glide) { glide.kill(); glide = null; snapOff(false); } glideTo = -1; if (direct === 1) direct = 0; };
+  const killGlide = () => { if (glide) { glide.kill(); glide = null; snapOff(false); } glideTo = -1; settling = false; if (direct === 1) direct = 0; };
   function scrollToY(y, seconds = 0.9, ease = "power3.inOut", walk = false) {
     killGlide();
     if (!(seconds > 0)) { window.scrollTo(0, y); scrollY = y; dirty = true; return null; }
     const o = { y: window.scrollY };
     direct = ease === "none" || walk ? 0 : 1;
     snapOff(true);
-    glide = gsap.to(o, { y, duration: seconds, ease, onUpdate: () => window.scrollTo(0, o.y), onComplete: () => { glide = null; glideTo = -1; snapOff(false); if (direct === 1) direct = 0; } });
+    // A glide never fights the reader: if the page is found somewhere the glide did not put it (the scrollbar, a page
+    // search, a script), the glide lets go and the scroll stays where the reader took it.
+    let putY = window.scrollY;
+    const put = () => {
+      if (!touch && Math.abs(window.scrollY - putY) > 3) { const yy = window.scrollY; killGlide(); scrollY = yy; dirty = true; if (armIdle) armIdle(); return; }
+      window.scrollTo(0, o.y); putY = window.scrollY;
+    };
+    glide = gsap.to(o, { y, duration: seconds, ease, onUpdate: put, onComplete: () => { glide = null; glideTo = -1; snapOff(false); if (direct === 1) direct = 0; } });
     return glide;
   }
   const indexOf = (name) => stops.findIndex((s) => s.name === name);
@@ -1341,8 +1366,10 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
   // the reader's own last direction (wheel, keys, touch): the snap never pulls back against it
   let userDir = 0;
   listen(window, "scroll", () => { const y = window.scrollY; if (!glide && !override && !snapping && Math.abs(y - scrollY) > 0.5) userDir = y > scrollY ? 1 : -1; scrollY = y; dirty = true; }, { passive: true });
-  listen(window, "wheel", (e) => { if (e.deltaY) userDir = e.deltaY > 0 ? 1 : -1; }, { passive: true });
-  ["wheel", "touchstart"].forEach((t) => listen(window, t, () => { if (glide && direct === 1) killGlide(); }, { passive: true }));
+  let wheelAt = -1e9, settling = false;
+  listen(window, "wheel", (e) => { if (e.deltaY) { userDir = e.deltaY > 0 ? 1 : -1; wheelAt = performance.now(); } }, { passive: true });
+  // a glide the reader did not ask to finish (a step, the settle) is theirs to break: the wheel never fights one
+  ["wheel", "touchstart"].forEach((t) => listen(window, t, (e) => { if (glide && (direct === 1 || settling) && !(e.type === "wheel" && (e.ctrlKey || !e.deltaY))) killGlide(); }, { passive: true }));
   listen(window, "pointermove", (e) => {
     if (e.pointerType !== "mouse" || !vw) return;
     stage.mouse.x = e.clientX / vw - 0.5; stage.mouse.y = e.clientY / vh - 0.5;
@@ -1354,26 +1381,65 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
     }
     if (last.zone === 2 && !last.poster) { stage.lens.x = e.clientX; stage.lens.y = e.clientY; stage.lens.r = Math.min(120, U * 0.16); } else stage.lens.r = 0;
   }, { passive: true });
-  listen(document.documentElement, "pointerleave", () => { stage.lens.r = 0; });
+  listen(document.documentElement, "pointerleave", () => { stage.lens.r = 0; setNear(0); });
+  // A neighbouring room in print is a way in: pointing at its halftone lights it (the lens), a click walks there.
+  /** The room (1…15, not the one in view) whose picture is under screen point x, y, or 0. */
+  function roomUnder(x, y) {
+    if (last.zone !== 2 || last.poster || last.street || !last.here || override || filmOn || x <= L.rail || y <= L.bar) return 0;
+    const f = ROOMS[last.here - 1].floor;
+    for (let i = 0; i < 15; i++) {
+      if (i + 1 === last.here || ROOMS[i].floor !== f || Math.abs(i + 1 - last.here) > 1) continue;
+      const c = L.cells[i], bb = manifest.rooms[i].bbox || [0.1, 0.14, 0.9, 0.88];
+      const x0 = (c.x + bb[0] * c.w - view.x) * view.unit + vw / 2, x1 = (c.x + bb[2] * c.w - view.x) * view.unit + vw / 2;
+      const y0 = (c.y + bb[1] * c.h - view.y) * view.unit + vh / 2, y1 = (c.y + bb[3] * c.h - view.y) * view.unit + vh / 2;
+      if (x >= x0 && x <= x1 && y >= y0 && y <= y1) return i + 1;
+    }
+    return 0;
+  }
+  let near = 0;
+  const setNear = (n) => { if (n !== near) { near = n; setClass("near-room", !!n); } };
+  const plain = (t) => !(t && t.closest && t.closest("a, button, input, select, textarea, label, summary, dialog, .pins, #bar, #rail, #hud"));
+  if (!touch) {
+    listen(window, "pointermove", (e) => { setNear(e.pointerType === "mouse" && plain(e.target) && !hold.on ? roomUnder(e.clientX, e.clientY) : 0); }, { passive: true });
+    listen(window, "click", (e) => {
+      if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || !plain(e.target) || glide || jumping) return;
+      const n = roomUnder(e.clientX, e.clientY); if (!n) return;
+      userDir = n > last.here ? 1 : -1; setNear(0);
+      goTo("r" + pad(n), { step: true });
+    });
+  }
   // a phone that reports its tilt leads the two planes with it (where the browser asks permission first, the slow drift stays)
   if (touch) listen(window, "deviceorientation", (e) => {
     if (e.gamma == null || e.beta == null) return;
     tilt = true; stage.drift.x = clamp(e.gamma / 50, -0.4, 0.4); stage.drift.y = clamp((e.beta - 45) / 60, -0.4, 0.4);
   }, { passive: true });
   // picking the sun up
-  listen(grab, "pointerdown", (e) => {
-    if (hold.on || !last.here) return;
+  let pend = null;                                      // a finger on the sun that has not yet said which way it is going
+  const lift = (e, sx) => {
     const b = el.stage2.getBoundingClientRect();
     hold.on = true; hold.back = false; hold.n = last.here; hold.x = hold.hx || e.clientX - b.left; hold.y = hold.hy || e.clientY - b.top;
     hold.tx = e.clientX - b.left; hold.ty = e.clientY - b.top; hold.x0 = hold.tx; hold.ox = b.left; hold.oy = b.top;
     if (!hold.hx) { const c = stage.spriteSun(ROOMS[hold.n - 1].id, sunPt); if (c) { hold.x = c.x; hold.y = c.y; } }
+    if (sx != null) hold.x0 = sx - b.left;
     try { grab.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
-    e.preventDefault();
+  };
+  listen(grab, "pointerdown", (e) => {
+    if (hold.on || !last.here) return;
+    if (e.pointerType === "touch") { pend = { id: e.pointerId, x: e.clientX, y: e.clientY }; return; }
+    lift(e); e.preventDefault();
   });
-  listen(grab, "pointermove", (e) => { if (hold.on && !hold.back) { hold.tx = clamp(e.clientX - hold.ox, 8, vw - 8); hold.ty = clamp(e.clientY - hold.oy, L.bar + 8, vh - 8); } });
+  listen(grab, "pointermove", (e) => {
+    if (pend && e.pointerId === pend.id && !hold.on) {
+      const dx = e.clientX - pend.x, dy = e.clientY - pend.y;
+      if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) pend = null;                  // a scroll: the page has it
+      else if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2 && last.here) { const p = pend; pend = null; lift(e, p.x); }
+    }
+    if (hold.on && !hold.back) { hold.tx = clamp(e.clientX - hold.ox, 8, vw - 8); hold.ty = clamp(e.clientY - hold.oy, L.bar + 8, vh - 8); }
+  });
   const drop = (e) => {
+    pend = null;
     if (!hold.on || hold.back) return;
-    const dx = hold.tx - hold.x0, far = Math.abs(dx) > Math.min(220, vw * 0.3);
+    const dx = hold.tx - hold.x0, far = e.type === "pointerup" && (Math.abs(dx) > Math.min(220, vw * 0.3) || (Math.abs(dx) > 60 && (hold.tx <= 9 || hold.tx >= vw - 9)));      // carried to the edge of a narrow screen counts as thrown
     hold.back = true;
     try { grab.releasePointerCapture(e.pointerId); } catch (err) { /* fine */ }
     // thrown well to one side: the dot goes on to the room that lies that way (the first floor is walked right to left)
@@ -1400,6 +1466,7 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
     return R;
   })();
   // act 1: each of the five hands is a rest of its own, then the closing words
+  const NUDGE = 56;
   const REST1 = [0, 1, 2, 3, 4].map((i) => [A.hand(i) + 0.6, A.hand(i) + 0.3, A.hand(i) + 0.96]).concat([[A.e + 1.3, A.e + 0.8, A.flood + 0.2]]);
   const y1Of = (t) => Math.round(top1 + (t / A.T) * len1), y2Of = (t) => Math.round(top2 + (t / S.T) * len2);
   /** Where a rest at scroll position y should glide on to (in the reader's own direction), or null if y is already a composed frame. */
@@ -1420,11 +1487,14 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
     return to ? y2Of(to[0]) : null;
   }
   // a scroll that comes to rest between two composed frames glides on to the one ahead (touch, the scrollbar, the keys)
-  let touching = false, idleT = 0;
+  let touching = false, idleT = 0, wheelPrev = -1e9, wheelFrom = -1, barHeld = false;
   const settle = () => {
     if (touching || glide || override || jumping || filmOn || dead) return;
+    if (barHeld) { if (armIdle) armIdle(); return; }
     const y = window.scrollY; if (y <= top1 + 2 || y >= top2 + len2) return;
     let to = restAt(y, userDir);
+    // a nudge is not a walk: a wheel that moved the page less than a finger's width off a composed frame is taken back to it
+    if (!touch && to != null && wheelFrom >= 0 && performance.now() - wheelAt < 2000 && Math.abs(y - wheelFrom) < NUDGE && (wheelFrom <= top1 + 2 || restAt(wheelFrom, userDir) == null)) to = Math.round(wheelFrom);
     if (to == null && !(touch && Math.abs(y - y0) > 8 && swiped)) return;
     swiped = false;
     // after a swipe: the nearest rest that lies beyond where the finger went down (on, never back behind the start)
@@ -1434,7 +1504,10 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
       if (first != null) to = first;
       if (to == null || Math.abs(to - y) < 2) return;
     }
-    scrollToY(to, 0.45, "power2.out", true);
+    if (touch) { scrollToY(to, 0.45, "power2.out", true); return; }
+    // unhurried and even: it eases away from where the hand left it, half a second to three quarters
+    const tw = scrollToY(to, clamp(0.4 + Math.abs(to - y) / 1800, 0.45, 0.75), "power2.inOut", true);
+    if (tw) { settling = true; tw.eventCallback("onComplete", () => { glide = null; glideTo = -1; settling = false; }); }
   };
   // touch: one swipe, one rest. A fling is held at the first rest beyond where the finger went down (a hand, a room, a
   // card, the poster, the street), so a flick never runs past one; a short drag that ends between two rests glides on
@@ -1456,7 +1529,7 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
   if (touch) {
     listen(window, "touchstart", () => { touching = true; guardY = -1; clearTimeout(idleT); y0 = window.scrollY; capY = null; }, { passive: true });
     ["touchend", "touchcancel"].forEach((t) => listen(window, t, () => {
-      touching = false; clearTimeout(idleT); idleT = setTimeout(settle, 220);
+      touching = false; clearTimeout(idleT); idleT = setTimeout(settle, 150);      // (momentum, when there is any, re-arms this from its first scroll event)
       const y1 = window.scrollY, d = y1 - y0; capY = null;
       if (Math.abs(d) < 8 || glide || override || filmOn || dead) return;
       if (y1 >= top2 + len2 && y0 >= top2 + len2) return;                           // below the building the page is the reader's own
@@ -1485,7 +1558,24 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
     }, { passive: true });
   } else {
     // mouse and trackpad: the scrollbar, the keys or a page search may leave the page between two frames
-    listen(window, "scroll", () => { if (glide || override) return; clearTimeout(idleT); idleT = setTimeout(settle, 260); }, { passive: true });
+    // (after the wheel the settle comes quickly; after the scrollbar or a page search it waits a little longer)
+    // The wheel is the reader's own: nothing moves the page between two turns of it. Only when the hand has plainly
+    // stopped (well over half a second without a wheel event, so no ordinary notch-by-notch cadence and no trackpad
+    // momentum is cut into) does the page ease on to the composed frame.
+    const WHEEL_REST = 720, OTHER_REST = 420;
+    const idle = () => { clearTimeout(idleT); const since = performance.now() - wheelAt; idleT = setTimeout(settle, since < WHEEL_REST ? Math.max(180, WHEEL_REST - since) : OTHER_REST); };
+    armIdle = idle;
+    listen(window, "scroll", () => { if (glide || override) return; idle(); }, { passive: true });
+    listen(window, "wheel", (e) => {
+      if (!e.deltaY || e.ctrlKey) return;
+      // where this turn of the wheel began (a composed frame, or wherever the page was)
+      const now = performance.now(); if (now - wheelPrev > WHEEL_REST) wheelFrom = window.scrollY; wheelPrev = now;
+      if (!override) idle();
+    }, { passive: true });
+    // a scrollbar thumb held still is still held: nothing settles under a pressed pointer at the page edge
+    listen(window, "pointerdown", (e) => { if (e.pointerType === "mouse" && e.clientX >= Math.min(root.clientWidth, window.innerWidth - 17)) { barHeld = true; wheelAt = -1e9; } }, { passive: true, capture: true });
+    const barUp = (e) => { if (barHeld && !(e.buttons & 1)) { barHeld = false; idle(); } };
+    listen(window, "pointerup", barUp, { passive: true, capture: true }); listen(window, "pointermove", barUp, { passive: true, capture: true });
   }
   let filmOn = false;
   if (bus) bus.on("film", (d) => { filmOn = !!(d && d.on); });
@@ -1498,38 +1588,16 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
   const st1 = ScrollTrigger.create({ trigger: el.cover, start: "top top", end: "bottom bottom" });
   const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
   const st2 = ScrollTrigger.create({ trigger: el.building, start: "top top", end: "bottom bottom" });
-  // Mouse wheel and trackpad: ONE gesture, ONE frame. A notch of the wheel (or one push on a trackpad, with all of its
-  // momentum) walks to the next named stop: a hand, a card, a room, the poster, the street. The step is the same
-  // everywhere, it starts at once, and it never waits for the wheel to fall idle. Below the building the page scrolls freely.
-  let wLast = 0, wStep = 0, wMag = 0, wDir = 0;
-  function onWheel(e) {
-    if (e.ctrlKey || e.metaKey || e.defaultPrevented || filmOn || override || jumping || dead || !stops.length) return;
-    if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || root.classList.contains("is-loading")) return;
-    if (e.target && e.target.closest && e.target.closest("dialog, [data-wheel-free]")) return;
-    const y = window.scrollY, dir = e.deltaY > 0 ? 1 : -1;
-    if (y >= joinY - 2 && !glide) return;                                         // Take part and the footer: the reader's own
-    const ref = glide && glideTo >= 0 ? stops[glideTo].y : y;
-    let to = -1;
-    if (dir > 0) to = stops.findIndex((st) => st.y > ref + 6);
-    else for (let i = stops.length - 1; i >= 0; i--) if (stops[i].y < ref - 6) { to = i; break; }
-    if (to < 0) return;                                                          // nothing further that way: the wheel is the browser's
-    e.preventDefault();
-    const now = performance.now(), mag = Math.abs(e.deltaY) * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? vh : 1);
-    // a new gesture: a pause, a turn, or a push that is clearly stronger than the momentum before it
-    const fresh = now - wLast > 140 || dir !== wDir || (mag > wMag * 1.7 + 8 && now - wStep > 380);
-    const again = !fresh && now - wStep > 560 && mag >= 40;                       // a wheel that is kept turning: a frame every half second
-    wLast = now; wMag = mag; wDir = dir;
-    if (!(fresh || again) || now - wStep < 120) return;
-    wStep = now; userDir = dir;
-    const d = Math.abs(stops[to].y - y);
-    scrollToY(stops[to].y, clamp(0.24 + d / 3200, 0.3, 0.5), "power3.out", true); glideTo = to;
-  }
-  if (fine && !touch) listen(window, "wheel", onWheel, { passive: false });
-
+  // Mouse wheel and trackpad: the page is the reader's own. The scroll follows the hand directly (a fast wheel covers
+  // distance, a slow one scrubs the story); only once the hand has stopped does `settle` ease on to the composed frame
+  // ahead, and the next turn of the wheel takes the page back at once.
   const nav = {
     stops, goTo, scrollToY, current,
-    next: () => goTo(stops[Math.min(stops.length - 1, (glideTo >= 0 ? glideTo : nearest()) + 1)].name, { step: true }),
-    prev: () => goTo(stops[Math.max(0, (glideTo >= 0 ? glideTo : nearest()) - 1)].name, { step: true }),
+    /** QA: the composed rests as [y to rest at, from, to] in page pixels. */
+    get rests() { return REST1.map((r) => [y1Of(r[0]), y1Of(r[1]), y1Of(r[2])]).concat(REST.map((r) => [y2Of(r[0]), y2Of(r[1]), y2Of(r[2])])); },
+    // a step goes to the first stop that lies ahead of where the page is (half-way to a room, the next stop is that room)
+    next: () => { let i = glideTo >= 0 ? glideTo + 1 : stops.findIndex((s) => s.y > window.scrollY + 12); if (i < 0 || i >= stops.length) i = stops.length - 1; return goTo(stops[i].name, { step: true }); },
+    prev: () => { let i = glideTo - 1; if (glideTo < 0) { i = -1; for (let k = 0; k < stops.length; k++) if (stops[k].y < window.scrollY - 12) i = k; } return goTo(stops[Math.max(0, i)].name, { step: true }); },
     refresh: () => ScrollTrigger.refresh(),
     /** The dot opens into the cover picture (the approved v3 opening). */
     intro(instant) {
@@ -1560,7 +1628,7 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
       if (el.callout) el.callout.removeAttribute("style");
       ["--poster-word", "--bubble", "--k", "--poster-l", "--poster-r", "--poster-top", "--poster-bottom", "--poster-base", "--lab"].forEach((v) => root.style.removeProperty(v));
       root.style.backgroundColor = ""; root.style.overflow = ""; holdY = -1;
-      ["is-sheet", "poster-tight", "is-holding", "here-15", "street-live", "poster-live", "world-on", "is-poster", "is-roof", "is-street", "is-rooms", "is-stair", "is-relay", "in-building", "in-cover"].forEach((c) => root.classList.remove(c));
+      ["is-sheet", "near-room", "poster-tight", "is-holding", "here-15", "street-live", "poster-live", "world-on", "is-poster", "is-roof", "is-street", "is-rooms", "is-stair", "is-relay", "in-building", "in-cover"].forEach((c) => root.classList.remove(c));
       stage.mode = "off";
     },
     get room() { return last.here; },

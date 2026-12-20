@@ -30,6 +30,16 @@ let nav = null, stage = null, ui = null, sound = null, uiMod = null, manifest = 
 // while the loader is up nothing under it can take focus
 const INERT = ["#bar", "#rail", "#main", ".foot", ".skip"];
 const setInert = (on) => INERT.forEach((s) => document.querySelectorAll(s).forEach((el) => { if (on) el.setAttribute("inert", ""); else el.removeAttribute("inert"); }));
+// The gesture that hurries the loader away is not a scroll: the page stays put for the first beat of the opening
+// (and until that finger is lifted), so the dot opens on the cover and not on a half-scrolled relay.
+let fingers = 0, openingDue = false;
+const openingOff = () => { openingDue = false; root.classList.remove("is-opening"); };
+["touchstart", "touchend", "touchcancel"].forEach((t) => window.addEventListener(t, (e) => { fingers = e.touches ? e.touches.length : 0; if (!fingers && openingDue) openingOff(); }, { passive: true }));
+const holdOpening = () => {
+  root.classList.add("is-opening");
+  setTimeout(() => { if (!fingers) openingOff(); else openingDue = true; }, 900);
+  setTimeout(openingOff, 2600);                             // never longer than the opening itself
+};
 const removeLoader = () => { const l = $("#loader"); if (l) l.remove(); root.classList.remove("is-loading"); setInert(false); };
 // the static tier shows the cover picture as an <img>; the motion tier never downloads it
 const coverImg = () => { const i = document.querySelector("img.cover-img[data-src]"); if (i) { i.src = i.dataset.src; i.removeAttribute("data-src"); } };
@@ -64,7 +74,7 @@ function toStatic(room) {
   try { if (window.ScrollTrigger) window.ScrollTrigger.getAll().forEach((t) => t.kill()); } catch (e) { /* fine */ }
   try { if (stage) stage.destroy(); } catch (e) { /* fine */ }
   nav = null; stage = null;
-  root.classList.remove("motion", "is-loading"); root.classList.add("static");
+  root.classList.remove("motion", "is-loading", "is-opening"); root.classList.add("static");
   removeLoader(); coverImg();
   DOT.tier = "static"; DOT.nav = null; DOT.stage = null;
   DOT.goTo = (name) => { const m = /^r(\d\d)$/.exec(name || ""); const el = m ? $("#room-" + m[1]) : document.getElementById(name); if (el) el.scrollIntoView(); };
@@ -175,7 +185,7 @@ async function boot() {
       nav.streamAll();
       if (want && !wantFocus) ScrollTrigger.refresh();
     } else if (quick) {
-      root.classList.remove("is-loading"); nav.intro(false);
+      root.classList.remove("is-loading"); holdOpening(); nav.intro(false);
       setTimeout(() => nav && nav.streamAll(), 1200);
     } else {
       await firstLeg;
@@ -186,7 +196,7 @@ async function boot() {
         gsap.timeline({ onComplete: removeLoader }).timeScale(hurry ? 1.8 : 1.15)
           .to("#loader .pct, #loader .ld-line, #loader .sketch", { yPercent: -40, opacity: 0, duration: 0.5, stagger: 0.05, ease: "power2.in" })
           .to("#loader", { clipPath: "inset(0 0 100% 0)", duration: 0.9, ease: "power4.inOut" }, "-=.15")
-          .add(() => { root.classList.remove("is-loading"); nav.intro(false); }, "-=.75");
+          .add(() => { root.classList.remove("is-loading"); holdOpening(); nav.intro(false); }, "-=.75");
         setTimeout(() => nav && nav.streamAll(), 1400);
       } });
     }

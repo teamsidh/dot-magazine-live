@@ -266,23 +266,19 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
       lastY = y;
       railMarks();
     };
-    // the rail has no ground: each mark takes the contrast colour of what is under it. Only the ink footer needs this.
+    // Over the story the rail has no ground (the stage runs under it). Once the page scrolls under it, it stands on its
+    // own paper, so no section edge, rule or footer shows through and cuts a mark; over the ink footer the whole rail
+    // turns to ink at once (when the footer has come half way), never mark by mark.
     let cutWas = null;
     const railMarks = () => {
-      const rail = $("#rail"), foot = $(".foot"); if (!rail || !foot || !rail.offsetWidth) return;
-      const top = foot.getBoundingClientRect().top, cut = top < window.innerHeight ? Math.max(0, Math.round(top)) : null;
-      if (cut === cutWas) return;
-      cutWas = cut;
-      rail.style.setProperty("--cut", cut == null ? "100%" : cut + "px");
-      Array.from(rail.children).forEach((el) => {
-        const r = el.getBoundingClientRect();
-        if (el.classList.contains("rail-run")) {                    // the tall running line is cut exactly where the footer starts
-          if (!el.dataset.text) el.dataset.text = text(el);
-          el.style.setProperty("--over", (cut == null ? 0 : clamp(r.bottom - cut, 0, r.height)) + "px");
-          return;
-        }
-        el.classList.toggle("on-dark", cut != null && r.height > 0 && (r.top + r.bottom) / 2 > cut);
-      });
+      const rail = $("#rail"), foot = $(".foot"), b = $("#building"); if (!rail || !foot || !rail.offsetWidth) return;
+      const vh = window.innerHeight, top = foot.getBoundingClientRect().top;
+      const solid = !motion() || (b ? b.getBoundingClientRect().bottom <= vh - 2 : false);
+      const dark = solid && top < vh - Math.min(foot.offsetHeight, vh) / 2;
+      const key = (solid ? 1 : 0) + (dark ? 2 : 0);
+      if (key === cutWas) return;
+      cutWas = key;
+      rail.classList.toggle("is-solid", solid); rail.classList.toggle("is-dark", dark);
     };
     listen(window, "scroll", () => { if (!queued) { queued = true; requestAnimationFrame(run); } }, { passive: true });
     listen(window, "resize", () => { cutWas = undefined; railMarks(); });
@@ -835,11 +831,23 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
     const t = e.target;
     if (t && t.closest && t.closest("input,textarea,select,button,a,summary,dialog,[contenteditable]")) return;
     if (index.isOpen || !inActs()) return;
+    // a held key walks at the pace of the walk: one stop, then the next once that one has been reached
+    if (e.repeat && performance.now() - state.keyAt < 620 && /^(Arrow(Up|Down)|Page(Up|Down)| |Home|End)$/.test(e.key)) { e.preventDefault(); return; }
     const names = stopNames();
     let to = null;
-    const base = performance.now() - state.keyAt < 950 && state.keyIdx >= 0 ? state.keyIdx : names.indexOf(current());
-    if (e.key === "ArrowDown" || e.key === "PageDown" || ((e.key === " " || e.code === "Space") && !e.shiftKey)) to = base + 1;
-    else if (e.key === "ArrowUp" || e.key === "PageUp" || ((e.key === " " || e.code === "Space") && e.shiftKey)) to = base - 1;
+    const queued = performance.now() - state.keyAt < 950 && state.keyIdx >= 0;
+    const base = queued ? state.keyIdx : names.indexOf(current());
+    // Between two stops (after the wheel or the scrollbar) a step goes to the stop that lies ahead of the page, never past it
+    let lo = base, hi = base;
+    if (!queued) {
+      try {
+        const ys = state.nav.stops, y = window.scrollY; let a = -1, z = -1;
+        ys.forEach((st) => { const k = names.indexOf(st.name); if (k < 0) return; if (st.y <= y + 12) a = Math.max(a, k); if (st.y >= y - 12 && z < 0) z = k; });
+        if (a >= 0) lo = a; if (z >= 0) hi = z;
+      } catch (err) { /* the nearest stop stands */ }
+    }
+    if (e.key === "ArrowDown" || e.key === "PageDown" || ((e.key === " " || e.code === "Space") && !e.shiftKey)) to = lo + 1;
+    else if (e.key === "ArrowUp" || e.key === "PageUp" || ((e.key === " " || e.code === "Space") && e.shiftKey)) to = hi - 1;
     else if (e.key === "Home") to = names.indexOf("cover");
     else if (e.key === "End") to = names.indexOf("join");
     else return;

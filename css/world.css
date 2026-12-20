@@ -239,6 +239,8 @@ html.motion .mast[data-n="11"] .mast-l>span{-webkit-text-stroke:1px var(--cobalt
 html.motion .mast[data-n="11"].is-here .mast-l>span{color:var(--cobalt);transition:transform .8s var(--ease) var(--d,0s),color 1s linear 1s}
 /* 15 Horizon: a pennant flies at the end of the name */
 html.motion .mast[data-n="15"]::after{content:"";position:absolute;right:-.02em;top:-.02em;width:.2em;height:.42em;border-left:1px solid var(--ink);background:linear-gradient(var(--orange),var(--orange)) 0 0/100% 34% no-repeat;clip-path:polygon(0 0,100% 17%,2px 34%,2px 100%,0 100%);transform-origin:0 0;animation:pennant 1.5s ease-in-out infinite alternate}
+/* desktop: the pennant stands a little lower on the N, so its tip has clear paper under the bar's pill */
+@media (min-width:900px){html.motion .mast[data-n="15"]::after{top:.085em;height:.38em;background-size:100% 37.5%;clip-path:polygon(0 0,100% 18.7%,2px 37.5%,2px 100%,0 100%)}}
 @keyframes pennant{from{transform:skewY(-7deg) scaleX(1)}to{transform:skewY(6deg) scaleX(.86)}}
 html.motion .room-extra .extra-line.static-only{display:none}
 
@@ -364,13 +366,16 @@ html.motion.is-poster .datum[data-side="left"][data-level="3"]{transform:transla
   html.motion .go-label{display:block;white-space:normal;width:auto;max-width:100%;box-sizing:border-box;line-height:calc(13px / var(--s,1));top:calc(var(--ly,100%) + 5px / var(--s,1));left:calc(4px / var(--s,1));padding:calc(2px / var(--s,1)) calc(5px / var(--s,1)) calc(3px / var(--s,1)) calc(4px / var(--s,1))}
   html.motion .go-label b{display:inline;margin:0 calc(4px / var(--s,1)) 0 0;font-size:calc(10.5px / var(--s,1))}
   html.motion .go-label i{display:inline;font-size:calc(13px / var(--s,1));line-height:1;letter-spacing:-.025em}
+  /* the right-hand column has the page margin beside it: a long name (School of Thought) stays on one line there, clear of the room below */
+  html.motion .poster-rooms .room-go:nth-child(3n) .go-label{white-space:nowrap;max-width:none}
+  @media (max-width:400px){html.motion .poster-rooms .room-go:nth-child(3n) .go-label{left:0;padding-left:0;padding-right:0}html.motion .poster-rooms .room-go:nth-child(3n) .go-label i{font-size:calc(12.5px / var(--s,1));letter-spacing:-.032em}}
   html.motion .go-label::before{display:none}
   html.motion.is-poster .birds-roof{opacity:0}
 }
 
 /* ───────── the reader's hand ───────── */
 /* the sun of the room in the frame can be picked up: it is the dot */
-html.motion .sun-grab{position:absolute;left:0;top:0;z-index:7;display:none;padding:0;border:0;border-radius:50%;background:transparent;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent}
+html.motion .sun-grab{position:absolute;left:0;top:0;z-index:7;display:none;padding:0;border:0;border-radius:50%;background:transparent;cursor:grab;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
 html.motion .sun-grab::after{content:"";position:absolute;inset:0;border-radius:50%;border:1.5px solid var(--orange);opacity:0;animation:grab-hint 3.6s ease-out 1.6s infinite}
 @keyframes grab-hint{0%{opacity:0;transform:scale(.82)}12%{opacity:.75}45%,100%{opacity:0;transform:scale(1.5)}}
 html.motion.is-holding .sun-grab{cursor:grabbing}
@@ -388,3 +393,9 @@ html.motion.street-live .street-img{translate:calc(var(--px) * -26px) calc(var(-
 }
 @property --px{syntax:"<number>";inherits:true;initial-value:0}
 @property --py{syntax:"<number>";inherits:true;initial-value:0}
+
+/* Small italics: the Didone's hairlines do not survive under about 40 px at 1x, so room names and poster labels are set in
+   its low optical size (the sturdy cut of the same face), the labels a little heavier still. */
+.room-name{font-variation-settings:"opsz" 11}
+html.motion .go-label i{font-variation-settings:"opsz" 6;font-weight:500}
+html.motion.near-room,html.motion.near-room #building,html.motion.near-room #building *{cursor:pointer}

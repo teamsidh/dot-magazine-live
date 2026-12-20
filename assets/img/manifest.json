@@ -1,0 +1,1042 @@
+{
+ "paper": "#F6F1E7",
+ "tower": {
+  "src": {
+   "1400": "assets/img/tower-1400.webp",
+   "1600": "assets/img/tower-1600.webp",
+   "2400": "assets/img/tower-2400.webp",
+   "static": "assets/img/tower-static.webp"
+  },
+  "aspect": 0.7997,
+  "sun": [
+   0.3476,
+   0.2959
+  ],
+  "sunR": 0.2215
+ },
+ "street": {
+  "src": {
+   "1280": "assets/img/street-1280.webp",
+   "1600": "assets/img/street-1600.webp",
+   "2400": "assets/img/street-2400.webp"
+  },
+  "aspect": 1.7778,
+  "sun": [
+   0.4998,
+   0.52
+  ],
+  "sunR": 0.4341
+ },
+ "doors": {
+  "architect": "assets/img/door-architect-900.webp",
+  "maker": "assets/img/door-maker-900.webp",
+  "arch": {
+   "architect": {
+    "src": {
+     "600": "assets/img/door-architect-arch-600.webp",
+     "900": "assets/img/door-architect-arch-900.webp",
+     "1400": "assets/img/door-architect-arch-1400.webp"
+    },
+    "aspect": 0.7993,
+    "crop": [
+     0.0871,
+     0.1183,
+     0.9112,
+     0.9429
+    ]
+   },
+   "maker": {
+    "src": {
+     "600": "assets/img/door-maker-arch-600.webp",
+     "900": "assets/img/door-maker-arch-900.webp",
+     "1400": "assets/img/door-maker-arch-1400.webp"
+    },
+    "aspect": 0.7993,
+    "crop": [
+     0,
+     0,
+     1,
+     1
+    ]
+   }
+  },
+  "stand": {
+   "architect": {
+    "src": {
+     "600": "assets/img/door-architect-stand-600.webp",
+     "900": "assets/img/door-architect-stand-900.webp",
+     "1400": "assets/img/door-architect-stand-1400.webp"
+    },
+    "aspect": 0.7993,
+    "crop": [
+     0.0519,
+     0.0473,
+     0.947,
+     0.9429
+    ]
+   }
+  }
+ },
+ "rooms": [
+  {
+   "n": 1,
+   "id": "portrait",
+   "src": {
+    "320": "assets/img/rooms/01-portrait-320.webp",
+    "720": "assets/img/rooms/01-portrait-720.webp",
+    "800": "assets/img/rooms/01-portrait-800.webp",
+    "1600": "assets/img/rooms/01-portrait-1600.webp"
+   },
+   "alpha": true,
+   "origin": [
+    0.6617,
+    0.2658
+   ],
+   "sunR": 0.1272,
+   "bbox": [
+    0.1109,
+    0.1387,
+    0.8656,
+    0.8984
+   ],
+   "thumb": {
+    "src": {
+     "240": "assets/img/rooms/01-portrait-thumb-240.webp",
+     "360": "assets/img/rooms/01-portrait-thumb-360.webp"
+    },
+    "aspect": 1.3333,
+    "crop": [
+     0.0753,
+     0.105,
+     0.9015,
+     0.9315
+    ]
+   },
+   "sil": {
+    "160": "assets/img/rooms/01-portrait-sil-160.webp"
+   }
+  },
+  {
+   "n": 2,
+   "id": "atmosphere",
+   "src": {
+    "320": "assets/img/rooms/02-atmosphere-320.webp",
+    "720": "assets/img/rooms/02-atmosphere-720.webp",
+    "800": "assets/img/rooms/02-atmosphere-800.webp",
+    "1600": "assets/img/rooms/02-atmosphere-1600.webp"
+   },
+   "alpha": true,
+   "origin": [
+    0.2382,
+    0.2432
+   ],
+   "sunR": 0.1003,
+   "bbox": [
+    0.1122,
+    0.1433,
+    0.8887,
+    0.8779
+   ],
+   "thumb": {
+    "src": {
+     "240": "assets/img/rooms/02-atmosphere-thumb-240.webp",
+     "360": "assets/img/rooms/02-atmosphere-thumb-360.webp"
+    },
+    "aspect": 1.3333,
+    "crop": [
+     0.0873,
+     0.0845,
+     0.914,
+     0.911
+    ]
+   },
+   "sil": {
+    "160": "assets/img/rooms/02-atmosphere-sil-160.webp"
+   }
+  },
+  {
+   "n": 3,
+   "id": "terrain",
+   "src": {
+    "320": "assets/img/rooms/03-terrain-320.webp",
+    "720": "assets/img/rooms/03-terrain-720.webp",
+    "800": "assets/img/rooms/03-terrain-800.webp",
+    "1600": "assets/img/rooms/03-terrain-1600.webp"
+   },
+   "alpha": true,
+   "origin": [
+    0.3532,
+    0.2243
+   ],
+   "sunR": 0.1263,
+   "bbox": [
+    0.1027,
+    0.0982,
+    0.8968,
+    0.8921
+   ],
+   "thumb": {
+    "src": {
+     "240": "assets/img/rooms/03-terrain-thumb-240.webp",
+     "360": "assets/img/rooms/03-terrain-thumb-360.webp"
+    },
+    "aspect": 1.3333,
+    "crop": [
+     0.0698,
+     0.0645,
+     0.9302,
+     0.9252
+    ]
+   },
+   "sil": {
+    "160": "assets/img/rooms/03-terrain-sil-160.webp"
+   }
+  },
+  {
+   "n": 4,
+   "id": "common-ground",
+   "src": {
+    "320": "assets/img/rooms/04-common-ground-320.webp",
+    "720": "assets/img/rooms/04-common-ground-720.webp",
+    "800": "assets/img/rooms/04-common-ground-800.webp",
+    "1600": "assets/img/rooms/04-common-ground-1600.webp"
+   },
+   "alpha": true,
+   "origin": [
+    0.3663,
+    0.2069
+   ],
+   "sunR": 0.0721,
+   "bbox": [
+    0.0865,
+    0.1341,
+    0.917,
+    0.867
+   ],
+   "thumb": {
+    "src": {
+     "240": "assets/img/rooms/04-common-ground-thumb-240.webp",
+     "360": "assets/img/rooms/04-common-ground-thumb-360.webp"
+    },
+    "aspect": 1.3333,
+    "crop": [
+     0.0616,
+     0.0194,
+     0.9422,
+     0.9001
+    ]
+   },
+   "sil": {
+    "160": "assets/img/rooms/04-common-ground-sil-160.webp"
+   }
+  },
+  {
+   "n": 5,
+   "id": "patina",
+   "src": {
+    "320": "assets/img/rooms/05-patina-320.webp",
+    "720": "assets/img/rooms/05-patina-720.webp",
+    "800": "assets/img/rooms/05-patina-800.webp",
+    "1600": "assets/img/rooms/05-patina-1600.webp"
+   },
+   "alpha": true,
+   "origin": [
+    0.5889,
+    0.2087
+   ],
+   "sunR": 0.1099,
+   "bbox": [
+    0.0826,
+    0.0982,
+    0.881,
+    0.9115
+   ],
+   "thumb": {
+    "src": {
+     "240": "assets/img/rooms/05-patina-thumb-240.webp",
+     "360": "assets/img/rooms/05-patina-thumb-360.webp"
+    },
+    "aspect": 1.3333,
+    "crop": [
+     0.042,
+     0.0645,
+     0.9221,
+     0.9446
+    ]
+   },
+   "sil": {
+    "160": "assets/img/rooms/05-patina-sil-160.webp"
+   }
+  },
+  {
+   "n": 6,
+   "id": "atelier",
+   "src": {
+    "320": "assets/img/rooms/06-atelier-320.webp",
+    "720": "assets/img/rooms/06-atelier-720.webp",
+    "800": "assets/img/rooms/06-atelier-800.webp",
+    "1600": "assets/img/rooms/06-atelier-1600.webp"
+   },
+   "alpha": true,
+   "origin": [
+    0.6129,
+    0.359
+   ],
+   "sunR": 0.1237,
+   "bbox": [
+    0.0698,
+    0.1553,
+    0.9302,
+    0.8784
+   ],
+   "thumb": {
+    "src": {
+     "240": "assets/img/rooms/06-atelier-thumb-240.webp",
+     "360": "assets/img/rooms/06-atelier-thumb-360.webp"
+    },
+    "aspect": 1.3333,
+    "crop": [
+     0.0449,
+     0.0011,
+     0.9555,
+     0.9115
+    ]
+   },
+   "sil": {
+    "160": "assets/img/rooms/06-atelier-sil-160.webp"
+   }
+  },
+  {
+   "n": 7,
+   "id": "matter",
+   "src": {
+    "320": "assets/img/rooms/07-matter-320.webp",
+    "720": "assets/img/rooms/07-matter-720.webp",
+    "800": "assets/img/rooms/07-matter-800.webp",
+    "1600": "assets/img/rooms/07-matter-1600.webp"
+   },
+   "alpha": true,
+   "origin": [
+    0.4998,
+    0.1911
+   ],
+   "sunR": 0.0617,
+   "bbox": [
+    0.101,
+    0.1296,
+    0.9075,
+    0.8647
+   ],
+   "thumb": {
+    "src": {
+     "240": "assets/img/rooms/07-matter-thumb-240.webp",
+     "360": "assets/img/rooms/07-matter-thumb-360.webp"
+    },
+    "aspect": 1.3333,
+    "crop": [
+     0.0762,
+     0.0411,
+     0.9328,
+     0.8978
+    ]
+   },
+   "sil": {
+    "160": "assets/img/rooms/07-matter-sil-160.webp"
+   }
+  },
+  {
+   "n": 8,
+   "id": "palette",
+   "src": {
+    "320": "assets/img/rooms/08-palette-320.webp",
+    "720": "assets/img/rooms/08-palette-720.webp",
+    "800": "assets/img/rooms/08-palette-800.webp",
+    "1600": "assets/img/rooms/08-palette-1600.webp"
+   },
+   "alpha": true,
+   "origin": [
+    0.3855,
+    0.2269
+   ],
+   "sunR": 0.0801,
+   "bbox": [
+    0.0895,
+    0.1467,
+    0.9191,
+    0.8442
+   ],
+   "thumb": {
+    "src": {
+     "240": "assets/img/rooms/08-palette-thumb-240.webp",
+     "360": "assets/img/rooms/08-palette-thumb-360.webp"
+    },
+    "aspect": 1.3333,
+    "crop": [
+     0.0646,
+     0,
+     0.9443,
+     0.8796
+    ]
+   },
+   "sil": {
+    "160": "assets/img/rooms/08-palette-sil-160.webp"
+   }
+  },
+  {
+   "n": 9,
+   "id": "verdant",
+   "src": {
+    "320": "assets/img/rooms/09-verdant-320.webp",
+    "720": "assets/img/rooms/09-verdant-720.webp",
+    "800": "assets/img/rooms/09-verdant-800.webp",
+    "1600": "assets/img/rooms/09-verdant-1600.webp"
+   },
+   "alpha": true,
+   "origin": [
+    0.6162,
+    0.3016
+   ],
+   "sunR": 0.1817,
+   "bbox": [
+    0.0908,
+    0.1199,
+    0.9097,
+    0.8853
+   ],
+   "thumb": {
+    "src": {
+     "240": "assets/img/rooms/09-verdant-thumb-240.webp",
+     "360": "assets/img/rooms/09-verdant-thumb-360.webp"
+    },
+    "aspect": 1.3333,
+    "crop": [
+     0.0659,
+     0.0491,
+     0.9349,
+     0.9184
+    ]
+   },
+   "sil": {
+    "160": "assets/img/rooms/09-verdant-sil-160.webp"
+   }
+  },
+  {
+   "n": 10,
+   "id": "tectonics",
+   "src": {
+    "320": "assets/img/rooms/10-tectonics-320.webp",
+    "720": "assets/img/rooms/10-tectonics-720.webp",
+    "800": "assets/img/rooms/10-tectonics-800.webp",
+    "1600": "assets/img/rooms/10-tectonics-1600.webp"
+   },
+   "alpha": true,
+   "origin": [
+    0.6198,
+    0.2675
+   ],
+   "sunR": 0.1127,
+   "bbox": [
+    0.1828,
+    0.0845,
+    0.8172,
+    0.9161
+   ],
+   "thumb": {
+    "src": {
+     "240": "assets/img/rooms/10-tectonics-thumb-240.webp",
+     "360": "assets/img/rooms/10-tectonics-thumb-360.webp"
+    },
+    "aspect": 1.3333,
+    "crop": [
+     0.0509,
+     0.0508,
+     0.9491,
+     0.9492
+    ]
+   },
+   "sil": {
+    "160": "assets/img/rooms/10-tectonics-sil-160.webp"
+   }
+  },
+  {
+   "n": 11,
+   "id": "interface",
+   "src": {
+    "320": "assets/img/rooms/11-interface-320.webp",
+    "720": "assets/img/rooms/11-interface-720.webp",
+    "800": "assets/img/rooms/11-interface-800.webp",
+    "1600": "assets/img/rooms/11-interface-1600.webp"
+   },
+   "alpha": true,
+   "origin": [
+    0.7122,
+    0.284
+   ],
+   "sunR": 0.1307,
+   "bbox": [
+    0.0989,
+    0.153,
+    0.9024,
+    0.8653
+   ],
+   "thumb": {
+    "src": {
+     "240": "assets/img/rooms/11-interface-thumb-240.webp",
+     "360": "assets/img/rooms/11-interface-thumb-360.webp"
+    },
+    "aspect": 1.3333,
+    "crop": [
+     0.0741,
+     0.0445,
+     0.9277,
+     0.8984
+    ]
+   },
+   "sil": {
+    "160": "assets/img/rooms/11-interface-sil-160.webp"
+   }
+  },
+  {
+   "n": 12,
+   "id": "school",
+   "src": {
+    "320": "assets/img/rooms/12-school-320.webp",
+    "720": "assets/img/rooms/12-school-720.webp",
+    "800": "assets/img/rooms/12-school-800.webp",
+    "1600": "assets/img/rooms/12-school-1600.webp"
+   },
+   "alpha": true,
+   "origin": [
+    0.5093,
+    0.263
+   ],
+   "sunR": 0.1452,
+   "bbox": [
+    0.0908,
+    0.1182,
+    0.9187,
+    0.9064
+   ],
+   "thumb": {
+    "src": {
+     "240": "assets/img/rooms/12-school-thumb-240.webp",
+     "360": "assets/img/rooms/12-school-thumb-360.webp"
+    },
+    "aspect": 1.3333,
+    "crop": [
+     0.0659,
+     0.0616,
+     0.9439,
+     0.9395
+    ]
+   },
+   "sil": {
+    "160": "assets/img/rooms/12-school-sil-160.webp"
+   }
+  },
+  {
+   "n": 13,
+   "id": "keystone",
+   "src": {
+    "320": "assets/img/rooms/13-keystone-320.webp",
+    "720": "assets/img/rooms/13-keystone-720.webp",
+    "800": "assets/img/rooms/13-keystone-800.webp",
+    "1600": "assets/img/rooms/13-keystone-1600.webp"
+   },
+   "alpha": true,
+   "origin": [
+    0.4996,
+    0.3723
+   ],
+   "sunR": 0.0257,
+   "bbox": [
+    0.0818,
+    0.1798,
+    0.9242,
+    0.8328
+   ],
+   "thumb": {
+    "src": {
+     "240": "assets/img/rooms/13-keystone-thumb-240.webp",
+     "360": "assets/img/rooms/13-keystone-thumb-360.webp"
+    },
+    "aspect": 1.3333,
+    "crop": [
+     0.0569,
+     0,
+     0.9495,
+     0.8927
+    ]
+   },
+   "sil": {
+    "160": "assets/img/rooms/13-keystone-sil-160.webp"
+   }
+  },
+  {
+   "n": 14,
+   "id": "almanac",
+   "src": {
+    "320": "assets/img/rooms/14-almanac-320.webp",
+    "720": "assets/img/rooms/14-almanac-720.webp",
+    "800": "assets/img/rooms/14-almanac-800.webp",
+    "1600": "assets/img/rooms/14-almanac-1600.webp"
+   },
+   "alpha": true,
+   "origin": [
+    0.4998,
+    0.2169
+   ],
+   "sunR": 0.0827,
+   "bbox": [
+    0.0783,
+    0.1341,
+    0.9272,
+    0.887
+   ],
+   "thumb": {
+    "src": {
+     "240": "assets/img/rooms/14-almanac-thumb-240.webp",
+     "360": "assets/img/rooms/14-almanac-thumb-360.webp"
+    },
+    "aspect": 1.3333,
+    "crop": [
+     0.0535,
+     0.0211,
+     0.9525,
+     0.9201
+    ]
+   },
+   "sil": {
+    "160": "assets/img/rooms/14-almanac-sil-160.webp"
+   }
+  },
+  {
+   "n": 15,
+   "id": "horizon",
+   "src": {
+    "320": "assets/img/rooms/15-horizon-320.webp",
+    "720": "assets/img/rooms/15-horizon-720.webp",
+    "800": "assets/img/rooms/15-horizon-800.webp",
+    "1600": "assets/img/rooms/15-horizon-1600.webp"
+   },
+   "alpha": true,
+   "origin": [
+    0.6153,
+    0.4136
+   ],
+   "sunR": 0.2499,
+   "bbox": [
+    0.1143,
+    0.1136,
+    0.8848,
+    0.9024
+   ],
+   "thumb": {
+    "src": {
+     "240": "assets/img/rooms/15-horizon-thumb-240.webp",
+     "360": "assets/img/rooms/15-horizon-thumb-360.webp"
+    },
+    "aspect": 1.3333,
+    "crop": [
+     0.0719,
+     0.0799,
+     0.9272,
+     0.9355
+    ]
+   },
+   "sil": {
+    "160": "assets/img/rooms/15-horizon-sil-160.webp"
+   }
+  }
+ ],
+ "pins": {
+  "palette": [
+   {
+    "name": "Cobalt glazed tile",
+    "x": 0.31,
+    "y": 0.5
+   },
+   {
+    "name": "Clay lattice block",
+    "x": 0.395,
+    "y": 0.52
+   },
+   {
+    "name": "Travertine",
+    "x": 0.553,
+    "y": 0.58
+   },
+   {
+    "name": "Teak veneer",
+    "x": 0.697,
+    "y": 0.56
+   }
+  ]
+ },
+ "hands": {
+  "note": "Relay close-ups cut from the tower master at 1:1 (tower-2400 is 0.67 of the master). rect = [u0,v0,u1,v1] in tower uv; px = [width,height] of each file; the key of src/px is the file width (2880 and 1500 are the 1:1 files). wide: stages 900 px wide and more (zoom 2.25). tall: phones and portrait tablets (zoom 1.9). phone: the same view for stages no wider than 0.6 of their height (one file, key 720, at 0.6 of the master; px gives its real size). Colours match tower-2400; only sharpness differs. If a view leaves the rect, keep the tower texture underneath.",
+  "camera": {
+   "wide": {
+    "zoom": 2.25,
+    "sy": 0.02,
+    "sx": -0.21
+   },
+   "tall": {
+    "zoom": 1.9,
+    "sy": -0.17,
+    "sx": 0
+   }
+  },
+  "masterPx": [
+   2879,
+   3600
+  ],
+  "list": [
+   {
+    "n": 1,
+    "word": "Learn",
+    "at": [
+     0.19,
+     0.86
+    ],
+    "wide": {
+     "rect": [
+      0,
+      0.5989,
+      1,
+      1
+     ],
+     "src": {
+      "1600": "assets/img/hands/hand-1-1600.webp",
+      "2880": "assets/img/hands/hand-1-2880.webp"
+     },
+     "px": {
+      "1600": [
+       1600,
+       803
+      ],
+      "2880": [
+       2879,
+       1444
+      ]
+     }
+    },
+    "tall": {
+     "rect": [
+      0,
+      0.6564,
+      0.4502,
+      1
+     ],
+     "src": {
+      "900": "assets/img/hands/hand-1-900.webp",
+      "1500": "assets/img/hands/hand-1-1500.webp"
+     },
+     "px": {
+      "900": [
+       900,
+       859
+      ],
+      "1500": [
+       1296,
+       1237
+      ]
+     }
+    },
+    "phone": {
+     "rect": [
+      0,
+      0.6564,
+      0.4019,
+      1
+     ],
+     "src": {
+      "720": "assets/img/hands/hand-1-720.webp"
+     },
+     "px": {
+      "720": [
+       694,
+       742
+      ]
+     }
+    }
+   },
+   {
+    "n": 2,
+    "word": "Draw",
+    "at": [
+     0.165,
+     0.55
+    ],
+    "wide": {
+     "rect": [
+      0,
+      0.2889,
+      1,
+      0.7933
+     ],
+     "src": {
+      "1600": "assets/img/hands/hand-2-1600.webp",
+      "2880": "assets/img/hands/hand-2-2880.webp"
+     },
+     "px": {
+      "1600": [
+       1600,
+       1009
+      ],
+      "2880": [
+       2879,
+       1816
+      ]
+     }
+    },
+    "tall": {
+     "rect": [
+      0,
+      0.3464,
+      0.4251,
+      0.9325
+     ],
+     "src": {
+      "900": "assets/img/hands/hand-2-900.webp",
+      "1500": "assets/img/hands/hand-2-1500.webp"
+     },
+     "px": {
+      "900": [
+       900,
+       1551
+      ],
+      "1500": [
+       1224,
+       2110
+      ]
+     }
+    },
+    "phone": {
+     "rect": [
+      0,
+      0.3464,
+      0.3769,
+      0.9325
+     ],
+     "src": {
+      "720": "assets/img/hands/hand-2-720.webp"
+     },
+     "px": {
+      "720": [
+       651,
+       1266
+      ]
+     }
+    }
+   },
+   {
+    "n": 3,
+    "word": "Make",
+    "at": [
+     0.4,
+     0.45
+    ],
+    "wide": {
+     "rect": [
+      0,
+      0.1889,
+      1,
+      0.6933
+     ],
+     "src": {
+      "1600": "assets/img/hands/hand-3-1600.webp",
+      "2880": "assets/img/hands/hand-3-2880.webp"
+     },
+     "px": {
+      "1600": [
+       1600,
+       1009
+      ],
+      "2880": [
+       2879,
+       1816
+      ]
+     }
+    },
+    "tall": {
+     "rect": [
+      0.14,
+      0.2464,
+      0.66,
+      0.8325
+     ],
+     "src": {
+      "900": "assets/img/hands/hand-3-900.webp",
+      "1500": "assets/img/hands/hand-3-1500.webp"
+     },
+     "px": {
+      "900": [
+       900,
+       1269
+      ],
+      "1500": [
+       1497,
+       2110
+      ]
+     }
+    },
+    "phone": {
+     "rect": [
+      0.1879,
+      0.2464,
+      0.612,
+      0.8325
+     ],
+     "src": {
+      "720": "assets/img/hands/hand-3-720.webp"
+     },
+     "px": {
+      "720": [
+       733,
+       1267
+      ]
+     }
+    }
+   },
+   {
+    "n": 4,
+    "word": "Finish",
+    "at": [
+     0.22,
+     0.665
+    ],
+    "wide": {
+     "rect": [
+      0,
+      0.4039,
+      1,
+      0.9083
+     ],
+     "src": {
+      "1600": "assets/img/hands/hand-4-1600.webp",
+      "2880": "assets/img/hands/hand-4-2880.webp"
+     },
+     "px": {
+      "1600": [
+       1600,
+       1009
+      ],
+      "2880": [
+       2879,
+       1816
+      ]
+     }
+    },
+    "tall": {
+     "rect": [
+      0,
+      0.4614,
+      0.48,
+      1
+     ],
+     "src": {
+      "900": "assets/img/hands/hand-4-900.webp",
+      "1500": "assets/img/hands/hand-4-1500.webp"
+     },
+     "px": {
+      "900": [
+       900,
+       1263
+      ],
+      "1500": [
+       1382,
+       1939
+      ]
+     }
+    },
+    "phone": {
+     "rect": [
+      0.008,
+      0.4614,
+      0.4321,
+      1
+     ],
+     "src": {
+      "720": "assets/img/hands/hand-4-720.webp"
+     },
+     "px": {
+      "720": [
+       733,
+       1164
+      ]
+     }
+    }
+   },
+   {
+    "n": 5,
+    "word": "Live",
+    "at": [
+     0.37,
+     0.225
+    ],
+    "wide": {
+     "rect": [
+      0,
+      0,
+      1,
+      0.4683
+     ],
+     "src": {
+      "1600": "assets/img/hands/hand-5-1600.webp",
+      "2880": "assets/img/hands/hand-5-2880.webp"
+     },
+     "px": {
+      "1600": [
+       1600,
+       937
+      ],
+      "2880": [
+       2879,
+       1686
+      ]
+     }
+    },
+    "tall": {
+     "rect": [
+      0.1101,
+      0.0214,
+      0.6301,
+      0.6075
+     ],
+     "src": {
+      "900": "assets/img/hands/hand-5-900.webp",
+      "1500": "assets/img/hands/hand-5-1500.webp"
+     },
+     "px": {
+      "900": [
+       900,
+       1269
+      ],
+      "1500": [
+       1497,
+       2110
+      ]
+     }
+    },
+    "phone": {
+     "rect": [
+      0.158,
+      0.0214,
+      0.5821,
+      0.6075
+     ],
+     "src": {
+      "720": "assets/img/hands/hand-5-720.webp"
+     },
+     "px": {
+      "720": [
+       733,
+       1267
+      ]
+     }
+    }
+   }
+  ]
+ }
+}

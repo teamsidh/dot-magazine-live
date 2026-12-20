@@ -57,6 +57,7 @@ export function layout(vw, vh, manifest, shrink = null) {
     let sc = bb ? Math.min(1, MODEL_H / Math.max(0.5, bb[3] - bb[1])) : 1;
     if (MASTHEAD[r.id]) sc *= phone ? 0.94 : 0.88;
     if (shrink && shrink[r.n - 1] < 1) sc *= shrink[r.n - 1];      // a short phone with a long caption: this model steps down so its name keeps its size
+    if (phone && vw < 600 && bb) sc = Math.min(sc, (vw - 10) / ((bb[2] - bb[0]) * U));      // phones: the model fills the width and is never cut by the edge of the screen
     const w = CW * sc, h = CH * sc;
     const x = r.col * BP + (CW - w) / 2, y = floorY(r.floor) - h + (bb ? (1 - bb[3]) * h : -LIFT);
     return { n: r.n, id: r.id, floor: r.floor, col: r.col, x, y, w, h, sc, cx: x + w / 2, cy: y + h / 2 };

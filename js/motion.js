@@ -17,6 +17,9 @@ const SF = 0.2;                          // the street: the flood out of the roo
 const SVH_PER_UNIT = 56;                 // act 2: one unit of time is this much scroll
 const ACT1_SVH = 270;                    // act 1: scroll length (the section is this + 100svh)
 const FEATURE = [1, 8, 13, 15];          // rooms that get a long dwell
+// A stair climb, in units after the stair's start. The camera stands back and rises with the dot through the section
+// drawing; the next floor's colour floods out of the dot as it lands on that floor, and the chapter card rides the flood.
+const CLIMB = { d: 1.5, roll: 0.05, hop: 0.16, turn: 0.5, top: 0.84, full: 0.97, stop: 1.13, shrink: 1.3, small: 1.44 };
 const NS = "http://www.w3.org/2000/svg";
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -24,6 +27,7 @@ const lerp = (a, b, k) => a + (b - a) * k;
 const prog = (t, a, b) => clamp((t - a) / (b - a));
 const smooth = (t, a, b) => { const k = prog(t, a, b); return k * k * (3 - 2 * k); };
 const io2 = (k) => (k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k));
+const io2s = (k) => lerp(k, io2(k), 0.55);                  // a camera that follows something moving evenly: a soft start and stop only
 const io3 = (k) => (k < 0.5 ? 4 * k * k * k : 1 - 4 * (1 - k) * (1 - k) * (1 - k));
 const in2 = (k) => k * k;
 const out3 = (k) => 1 - (1 - k) * (1 - k) * (1 - k);
@@ -57,10 +61,11 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
     let t = 1.3;
     const r = [], stairs = [];
     for (let n = 1; n <= 15; n++) {
-      const feature = FEATURE.includes(n), d = feature ? 1.2 : 0.75, tv = feature ? 0.45 : 0.35, a = t + tv;
+      // (the first room of a floor is walked into from further off: the camera pushes in from the stair, or from the street)
+      const feature = FEATURE.includes(n), first = n % 5 === 1, tv = n === 1 ? 0.8 : first ? 0.5 : feature ? 0.45 : 0.35, d = (feature ? 0.75 : 0.4) + tv, a = t + tv;
       r.push({ n, s: t, d, tv, a, e: t + d, bEnd: a + Math.min(0.3, (d - tv) * 0.45), stop: a + (d - tv) * 0.5, floor: ROOMS[n - 1].floor });
       t += d;
-      if (n === 5 || n === 10) { stairs.push({ f: n / 5 - 1, s: t, d: 1.2 }); t += 1.2; }
+      if (n === 5 || n === 10) { stairs.push({ f: n / 5 - 1, s: t, d: CLIMB.d }); t += CLIMB.d; }
     }
     const roof = { s: t, d: 1.8 }; t += 1.8;
     const street = { s: t, d: 1.2 }; t += 1.2;
@@ -180,8 +185,13 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
     const pc = (v) => (v * 100).toFixed(2) + "%";
     b.style.setProperty("--x0", pc(bb[0])); b.style.setProperty("--y0", pc(bb[1])); b.style.setProperty("--x1", pc(1 - bb[2])); b.style.setProperty("--y1", pc(1 - bb[3]));
     b.style.setProperty("--ox", pc(m.origin[0])); b.style.setProperty("--oy", pc(m.origin[1])); b.style.setProperty("--or", pc(m.sunR));   // --or: of the picture HEIGHT
-    if (id === "portrait") for (let k = 0; k < 4; k++) b.append(document.createElement("i"));                // four crop marks frame the sitter
-    if (id === "keystone") for (let k = 0; k < 3; k++) { const ring = document.createElement("i"); ring.style.setProperty("--i", k); b.append(ring); }   // the network spreads from the keystone
+    if (id === "portrait") { const fr = document.createElement("b"); for (let k = 0; k < 4; k++) fr.append(document.createElement("i")); b.append(fr); }   // four crop marks frame the sitter (the reader moves the frame)
+    if (id === "keystone") {                                                                                   // the network spreads from the keystone; what the reader sends runs to it
+      for (let k = 0; k < 3; k++) { const ring = document.createElement("i"); ring.style.setProperty("--i", k); b.append(ring); }
+      const svg = document.createElementNS(NS, "svg"); svg.setAttribute("class", "threads"); svg.setAttribute("viewBox", "0 0 400 300"); svg.setAttribute("preserveAspectRatio", "none");
+      for (let k = 0; k < 7; k++) { const ln = document.createElementNS(NS, "path"); ln.setAttribute("pathLength", "1"); if (!k) ln.setAttribute("class", "live"); svg.append(ln); }
+      b.append(svg);
+    }
     if (id === "horizon") { b.append(document.createElement("i"), document.createElement("i")); b.style.setProperty("--or-w", pc(m.sunR * 0.75)); }   // the horizon is drawn out from the sun, both ways
     if (id === "almanac") {                                                                                    // a dial over the sun: the quarter passes
       const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", "-100 -100 200 200");
@@ -201,6 +211,28 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
   const heldDot = document.createElement("i"); heldDot.className = "dot-held"; heldDot.setAttribute("aria-hidden", "true");
   el.stage2.append(heldDot, grab);
   const hold = { on: false, n: 0, x: 0, y: 0, tx: 0, ty: 0, hx: 0, hy: 0, r: 0, k: 0, x0: 0, back: false, key: "", gkey: "" };
+  // ── one action in every room ──
+  // The model of the room in the frame answers the reader's hand, each in the way of its subject (see `actFrame`).
+  // `pad` lies over the model and takes the pointer; a vertical swipe that starts on it is still the page's own.
+  const actPad = document.createElement("div"); actPad.className = "act-pad"; actPad.setAttribute("aria-hidden", "true");
+  const cue = document.createElement("span"); cue.className = "act-cue"; cue.setAttribute("aria-hidden", "true");
+  cue.append(document.createElement("i"), document.createElement("b"));
+  el.stage2.append(actPad, cue);
+  const ASP = W.CW / W.CH;
+  const ACT = ROOMS.map(() => ({ in: false, down: false, k: 0, x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, at: -9, used: false, v: 0, w: 0, lx: 0, ly: 0, lvx: 0, lvy: 0, set: false, far: 0, key: "", n0: 0 }));
+  // the one word that says what the hand may do: [beside a mouse pointer (only where a press is needed), on a touch screen]
+  const CUE = { portrait: ["", "Drag"], atmosphere: ["", "Drag"], terrain: ["", "Tap"], "common-ground": ["Pull", "Pull"], patina: ["", "Drag"], atelier: ["Draw", "Draw"], matter: ["", "Drag"], palette: ["", ""], verdant: ["", "Drag"], tectonics: ["Click", "Tap"], interface: ["", "Drag"], school: ["Hold", "Hold"], keystone: ["Click", "Tap"], almanac: ["", "Drag"], horizon: ["", "Drag"] };
+  // Rooms whose model does not take the hand. Their actions were built (see ACTS) and cut at integration: too slight to read.
+  // These rooms keep their own event, the sun that can be picked up and thrown, and the depth under the pointer.
+  const ACT_OFF = { verdant: 1, tectonics: 1, keystone: 1, horizon: 1 };
+  Object.keys(ACT_OFF).forEach((k) => { CUE[k] = ["", ""]; });
+  CUE.almanac = ["", ""];                                              // the day turns under the hand, quietly: no word for it
+  const PRESS = { "common-ground": 1, atelier: 1, school: 1 };       // rooms where the mouse button is held
+  const actP = { n: 0, key: "", cue: "", cueOn: false, own: false, id: -1, x0: 0, y0: 0, t0: 0, timer: 0, moved: false, mx: -1, my: -1, cueAt: 0 };
+  const rcT = { x: 0, y: 0, w: 1, h: 1 };
+  const pinEls = $$("#room-08 .pin"); let pinHot = -1;
+  // Atelier: the reader paints the blue stroke. It is laid on the masthead's plane, behind the sculpture.
+  let inkC = null, inkX = null, inkBox = null, inkLast = null, inkAny = false, inkGone = 0;
   // the street: a light that follows the pointer across the facades (and drifts by itself on touch)
   const streetLight = document.createElement("div"); streetLight.className = "street-light"; streetLight.setAttribute("aria-hidden", "true");
   if (el.street) { const copy = $(".street-copy", el.street); el.street.insertBefore(streetLight, copy || null); }
@@ -209,7 +241,8 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
   const sprites = ROOMS.map((r) => {
     const m = manifest.rooms[r.n - 1];
     const s = stage.addSprite({ id: r.id, x: 0, y: 0, w: W.CW, h: W.CH, tone: toneOf(r.floor), origin: m.origin, sunR: m.sunR, alpha: m.alpha !== false, built: 0, ink: 0, fade: 1 });
-    s.lit = 0;
+    s.lit = 0; s.away = 1;
+    if (m.bbox) { s.foot[0] = (m.bbox[0] + m.bbox[2]) / 2; s.foot[1] = m.bbox[3]; }
     s.fx.kind = { terrain: 1, palette: 2, tectonics: 3, interface: 4 }[r.id] || 0; s.fx.k = 1;
     return s;
   });
@@ -243,6 +276,44 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
     });
     return tx.wait[level];
   }
+  // ── depth maps (manifest.depth; without it, or if one fails, that picture simply stays flat) ──
+  // A room's map is fetched once its colour picture is on the stage and the room is the one in the frame or beside it.
+  const depthList = manifest.depth && Array.isArray(manifest.depth.rooms) && typeof stage.setDepth === "function" ? manifest.depth.rooms : null;
+  const depthSt = ROOMS.map(() => 0);                                   // 0 none · 1 loading · 2 ready · −1 failed
+  const loadPic = (src) => new Promise((res) => { const img = new Image(); img.decoding = "async"; img.onload = () => { const go = () => res(img); img.decode ? img.decode().then(go, go) : go(); }; img.onerror = () => res(null); img.src = src; });
+  const whenIdle = (fn) => { if (window.requestIdleCallback) requestIdleCallback(fn, { timeout: 400 }); else setTimeout(fn, 80); };
+  function loadDepth(n) {
+    const d = depthList && depthList[n - 1];
+    if (!d || !d.src || depthSt[n - 1] !== 0 || dead) return;
+    depthSt[n - 1] = 1;
+    // (the upload waits for a quiet moment: it must not cost the walk a frame)
+    loadPic(d.src).then((img) => { if (dead) return; if (!img) { depthSt[n - 1] = -1; return; } whenIdle(() => { if (!dead) depthSt[n - 1] = stage.setDepth(ROOMS[n - 1].id, img) ? 2 : -1; }); });
+  }
+  let towerDepth = 0;
+  function loadTowerDepth() {
+    const d = manifest.depth && manifest.depth.tower;
+    if (!d || !d.src || towerDepth || dead || typeof stage.setCoverDepth !== "function") return;
+    towerDepth = 1;
+    loadPic(d.src).then((img) => { if (img && !dead) whenIdle(() => { if (!dead) stage.setCoverDepth(img); }); });
+  }
+  // ── the relay's figures (manifest.figures; without it the cover picture stays as painted) ──
+  const figList = manifest.figures && Array.isArray(manifest.figures.list) && typeof stage.setFigure === "function" ? manifest.figures.list : null;
+  let figsAsked = false;
+  function loadFigures() {
+    if (!figList || figsAsked || dead) return;
+    figsAsked = true;
+    figList.slice(0, 5).forEach((f, i) => { if (f && f.src && f.box && f.part && f.part.pivot) loadPic(f.src).then((img) => { if (img && !dead) whenIdle(() => { if (!dead) stage.setFigure(i, img, { box: f.box, pivot: f.part.pivot }); }); }); });
+  }
+  // Each figure does its one small thing, in a loop: s = seconds into the loop → −1…1 of the angle its part may turn.
+  const wave = (x) => Math.sin(x * 6.2832);
+  const FIG_ACT = [
+    (s) => wave(s * 1.7) * 0.55 * (0.45 + 0.55 * Math.max(0, wave(s * 0.31))) + 0.3 * wave(s * 0.155),      // Learn: the pen writes a few words, stops to think, writes on
+    (s) => { const k = (s * 0.42) % 1; return (k < 0.62 ? io2(k / 0.62) : 1 - io2((k - 0.62) / 0.38)) * 1.7 - 0.85; },   // Draw: a long line ruled across the board, and back for the next
+    (s) => { const k = (s * 0.3) % 1; return k < 0.5 ? -io2(k / 0.5) : k < 0.66 ? -1 + out3((k - 0.5) / 0.16) : 0; },  // Make: the block is lifted, and set
+    (s) => { const k = (s * 0.36) % 1; return (k < 0.55 ? io2(k / 0.55) : 1 - io2((k - 0.55) / 0.45)) * 1.8 - 0.9; },   // Finish: the brush sweeps its arc of blue
+    (s) => { const k = (s * 0.26) % 1; return k < 0.6 ? Math.sin(Math.PI * io2(k / 0.6)) * (0.8 + 0.2 * wave(k * 5)) : 0; },   // Live: the roll of drawings is raised in greeting
+  ];
+  let figAt = -1, figT0 = 0;
   // `lo` pictures stream by floor, in route order, two at a time: the floor the reader is on and the one above it
   let streamI = 0, streamEnd = 0, pumps = 0;
   function streamTo(last) {
@@ -264,7 +335,7 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
     const hi = needHi();
     for (let k = 1; k <= 15; k++) {
       const d = Math.abs(k - n);
-      if (d <= 1) loadTex(k, "lo").then((ok) => ok && hi && !dead && loadTex(k, "hi"));
+      if (d <= 1) loadTex(k, "lo").then((ok) => { if (ok && !dead) { loadDepth(k); if (hi) loadTex(k, "hi"); } });
       else if (d > 2 && !all && tex[k - 1].hi === 2) { stage.dropTexture(ROOMS[k - 1].id, "hi"); tex[k - 1].hi = 0; }
     }
   }
@@ -351,6 +422,18 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
     else v.y += (turnSy - vh * 0.93) / U;
     return v;
   }
+  /**
+   * The section view of a climb: the camera stands back until a storey and a half fits the frame, the stair tower
+   * whole at the edge of the screen. `high` is the same view one storey up. i = −1 is the entry: the door tower.
+   */
+  function climbView(i, high) {
+    if (L.phone && i >= 0) return stairView(i, high);
+    const right = i === 0 || i === 2, fl = i < 0 ? 0 : high ? i + 1 : i;
+    if (L.phone) { const unit = (vw - 28) / 1.8; return mk(-W.SW, L.floorY(0), 14, Math.round(vh * 0.62), unit); }
+    const z = clamp((vh - L.bar - L.foot) / (1.62 * L.FP * U), 0.5, 0.78), unit = U * z;
+    const sy = Math.round(vh * (i < 0 ? 0.74 : high ? 0.66 : 0.72)), edge = Math.max(72, 0.06 * vw);
+    return right ? mk(W.XR + W.SW, L.floorY(fl), vw - edge, sy, unit) : mk(-W.SW, L.floorY(fl), L.rail + edge, sy, unit);
+  }
   /** Climbing to the roof: room 15 and the last stair, with the roof line near the top of the frame. */
   function roofView() {
     const v = stairView(2, false);
@@ -364,20 +447,22 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
     // act 2
     const K = [];
     const key = (t, v, e) => K.push({ t, v, e: e || null });
-    const enterView = shiftX(restN(1), L.phone ? -0.12 : -0.3);
+    // the entry: the reader stands in the street, the door tower and the first rooms in the frame as a section
+    // drawing, and walks in with the dot (the camera pushes in to room 01 as the dot rolls to it)
+    const enterView = climbView(-1, false);
     key(0, enterView);
-    key(S.rooms[0].s, enterView);
+    key(S.rooms[0].s - 0.22, enterView);
     for (const r of S.rooms) {
       const v = restN(r.n), dir = r.floor === 1 ? -1 : 1;
       key(r.a, shiftX(v, -0.01 * dir), io2);            // a slow track through the dwell, centred where the walk rests
       key(r.e, shiftX(v, 0.01 * dir));
       if (r.n === 5 || r.n === 10) {
-        const st = S.stairs[r.n / 5 - 1], next = r.n + 1, toward = (L.phone ? 0.12 : 0.22) * (st.f === 0 ? 1 : -1);
-        key(st.s + 0.26, stairView(st.f, false), io2);
-        key(st.s + 0.62, stairView(st.f, false));
-        key(st.s + 0.63, stairView(st.f, true), "cut");
-        key(st.s + 0.86, stairView(st.f, true));
-        key(st.s + st.d, shiftX(restN(next), toward), io2);
+        // the climb: the camera stands back from the room, then rises a whole storey with the dot (no cut: the next
+        // floor comes down into the frame); after the chapter flood it pushes in to the first room of that floor
+        const st = S.stairs[r.n / 5 - 1];
+        key(st.s + CLIMB.hop, climbView(st.f, false), io2);
+        key(st.s + CLIMB.top, climbView(st.f, true), io2s);
+        key(st.s + CLIMB.shrink + 0.04, climbView(st.f, true));
       }
     }
     const rf = S.roof;
@@ -482,13 +567,15 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
       if (n === 5 || n === 10) {
         const st = S.stairs[n / 5 - 1], c = L.route.climb(st.f), s = st.s, tone = RGB[FLOORS[st.f + 1].tone];
         const mid = c.treads[W.STEPS - 1], flight1 = c.treads.slice(0, W.STEPS), flight2 = c.treads.slice(W.STEPS).concat([c.post[0]]);
-        add(s, s + 0.05, drop(n));
-        add(s + 0.05, s + 0.14, roll(c.pre));
-        add(s + 0.14, s + 0.34, hops(c.pre[1], flight1, 0.045));
-        add(s + 0.34, s + 0.46, grow(mid, tone));                       // the chapter flood takes over at the turn
-        add(s + 0.46, s + 0.8, () => { at(mid); D.flood = 1; ink(tone); });
-        add(s + 0.8, s + 0.92, shrink(mid, tone));
-        add(s + 0.92, s + st.d, hops(mid, flight2, 0.045));
+        const topP = c.post[0];
+        add(s, s + CLIMB.roll, drop(n));
+        add(s + CLIMB.roll, s + CLIMB.hop, roll(c.pre));
+        add(s + CLIMB.hop, s + CLIMB.turn, hops(c.pre[1], flight1, 0.045));
+        add(s + CLIMB.turn, s + CLIMB.top, hops(mid, flight2, 0.045));
+        add(s + CLIMB.top, s + CLIMB.full, grow(topP, tone));           // it lands on the next floor and that floor's colour floods out of it
+        add(s + CLIMB.full, s + CLIMB.shrink, () => { at(topP); D.flood = 1; ink(tone); });
+        add(s + CLIMB.shrink, s + CLIMB.small, shrink(topP, tone));
+        add(s + CLIMB.small, s + st.d, (k) => { at(topP); D.walk = true; });
       }
     }
     // the roof: up the last stair, along the roof line to where the sun rises
@@ -615,6 +702,17 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
     const pinList = manifest.pins && manifest.pins.palette;
     if (pinList && pinBoxes[7]) $$(".pin", pinBoxes[7]).forEach((p, i) => { if (pinList[i]) { p.style.left = (pinList[i].x * 100).toFixed(2) + "%"; p.style.top = (pinList[i].y * 100).toFixed(2) + "%"; } });
 
+    // Atelier's canvas: around the model, down to its floor line (its pixels are only made when the reader first paints)
+    {
+      const c = L.cells[5], x0 = c.x - 0.34, y0 = c.y - 0.16, w = c.w + 0.68, h = L.floorY(c.floor) - y0 - 0.012;
+      if (!inkC) { inkC = document.createElement("canvas"); inkC.className = "atelier-ink"; inkC.setAttribute("aria-hidden", "true"); underWorld.append(inkC); inkX = inkC.getContext("2d"); }
+      inkBox = { x: x0 * U, y: y0 * U, w: w * U, h: h * U, d: Math.min(1.5, window.devicePixelRatio || 1) };
+      inkC.style.left = px(x0); inkC.style.top = px(y0); inkC.style.width = px(w); inkC.style.height = px(h);
+      inkC.width = inkC.height = 1; inkAny = false; inkLast = null; inkC.classList.remove("on");
+    }
+    ACT.forEach((a) => { a.key = ""; });
+    ACTS[0](ACT[0], sprites[0], 0, 0, 0, false, 0);          // the crop marks stand around the sitter
+
     // ── mastheads: anchored to the model. The baseline sits HIDE cap heights below the very top of the model,
     //    so the top 60% of every letter clears it and the name reads as a word. ──
     measureCap();
@@ -668,7 +766,8 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
         const x0 = clamp(o.csx - w / 2 + (vr0 === "B" ? -1 : vr0 === "C" ? 1 : 0) * 0.3 * U, lo0, Math.max(lo0, hi0 - w));
         const clear = x0 > barL + 28 && x0 + w < barR - 28;
         o.top = L.phone ? T : clear && !o.two ? 58 : T + 4;      // a two-line name never rises into the bar's band
-        if (L.phone) roomSy[o.i] = Math.round(Math.min(T + lead + need(o), Bt - capPx[o.i] + (vh < 700 ? 18 : 0)));
+        // (phones: what paper is left over is shared, a little more of it above the name than under the caption)
+        if (L.phone) { const sp = Bt - T - need(o) - capPx[o.i]; roomSy[o.i] = Math.round(Math.min(T + Math.max(lead, clamp(sp * 0.56, 2, 120)) + need(o), Bt - capPx[o.i] + (vh < 700 ? 18 : 0))); }
         // desktop: a two-line name takes the height it needs: its floor line may sit lower than its neighbours' (the camera dips once on that floor)
         else roomSy[o.i] = o.two ? Math.round(clamp(o.top + need(o), floorSy[f], Math.max(floorSy[f], Bt - capPx[o.i] - 10))) : floorSy[f];
         o.fit = Math.min(1, (roomSy[o.i] - o.top - o.model) / o.rise(o.F));
@@ -792,12 +891,12 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
       stage.resize(vw, vh);
       L = W.layout(vw, vh, manifest); U = L.U; R0 = L.phone ? 10 : clamp(13 * L.k, 13, 16);     // the dot is the hero: 20 px on a phone, 26 to 32 px on a desktop
       stage.halftone.cells = L.halftoneCells;
-      sprites.forEach((s, i) => { const c = L.cells[i]; s.x = c.x; s.y = c.y; s.w = c.w; s.h = c.h; }); last.pk = -1;
+      sprites.forEach((s, i) => { const c = L.cells[i]; s.x = c.x; s.y = c.y; s.w = c.w; s.h = c.h; }); last.pk = -1; zoomS.fill(-1);
       layoutDOM();
       // a phone whose caption leaves the name too little room: that room's model steps down (at most a fifth) and the frame is composed again
       if (L.phone && mastShort.some((v) => v > 0.03)) {
         L = W.layout(vw, vh, manifest, mastShort.map((v) => (v > 0.03 ? clamp(1 - v, 0.8, 1) : 1))); U = L.U;
-        sprites.forEach((s, i) => { const c = L.cells[i]; s.x = c.x; s.y = c.y; s.w = c.w; s.h = c.h; });
+        sprites.forEach((s, i) => { const c = L.cells[i]; s.x = c.x; s.y = c.y; s.w = c.w; s.h = c.h; }); zoomS.fill(-1);
         layoutDOM();
       }
       buildCameras(); buildPieces(); layoutPoster();
@@ -827,7 +926,7 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
       else if (name === "relay-end") y = s1(A.e + 1.3);
       else if (name === "enter") y = s2(0.24);
       else if (name === "f0") y = s2(0.8);
-      else if ((m = /^f(\d)$/.exec(name))) y = s2(S.stairs[+m[1] - 1].s + 0.675);
+      else if ((m = /^f(\d)$/.exec(name))) y = s2(S.stairs[+m[1] - 1].s + CLIMB.stop);
       else if ((m = /^r(\d\d)$/.exec(name))) y = s2(S.rooms[+m[1] - 1].stop);
       else if (name === "poster") y = s2(S.roof.s + 1.45);
       else if (name === "street") y = s2(S.street.s + 1.0);
@@ -893,8 +992,8 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
     };
     card("enter", 0.04, 0.46);
     card("f0", 0.56, 1.0);
-    card("f1", S.stairs[0].s + 0.45, S.stairs[0].s + 0.81);
-    card("f2", S.stairs[1].s + 0.45, S.stairs[1].s + 0.81);
+    card("f1", S.stairs[0].s + CLIMB.full - 0.01, S.stairs[0].s + CLIMB.shrink + 0.01);
+    card("f2", S.stairs[1].s + CLIMB.full - 0.01, S.stairs[1].s + CLIMB.shrink + 0.01);
     const rf = S.roof.s, ss = S.street.s;
     if (el.poster) {
       // (wide screens: the contents button is for the keyboard only, and shows itself on focus)
@@ -933,6 +1032,7 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
   let override = null;                                   // the dot during a long jump: { x, y, r, c:[r,g,b] }
   let lastT2 = 0, speed = 0, trailOn = 0, tourT = 0, primeStreet = () => {};
   const TR = [{ on: false, x: 0, y: 0 }, { on: false, x: 0, y: 0 }, { on: false, x: 0, y: 0 }];
+  const awayS = new Array(15).fill(1), zoomS = new Array(15).fill(-1);      // stepping in: how far away each room still is (1…0), and the size it is drawn at
   const shown = new Array(15).fill(0), evK = new Array(15).fill(0), evJ = new Array(15).fill(0), evJ0 = new Array(15).fill(0), EV_SEC = [1.4, 3.2, 2.2, 1.7, 1.9];     // what is drawn: the develop and each room's own event take their time
   const last = { clip: "", color: "", dotOn: null, over: "", under: "", sun: "", sunOn: null, here: -1, floor: null, chapter: null, tone: null, stop: -1, hand: -2, relayEnd: false, poster: false, street: false, left: null, mode: null, hudY: -1, poste: null, roofC: null, worldA: -1, zone: -1, hi: -1, s: -1, num: -1 };
   let lineState = {};
@@ -941,11 +1041,12 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
 
   /** One step of the timed walk: from p toward `to` (both 0…1 of an act T units long) at about v units a second. */
   const vel = [0, 0];
-  function chase(i, p, to, T, v, dt) {
+  function chase(i, p, to, T, v, dt, cap = 0) {
     const gap = (to - p) * T, ag = Math.abs(gap);
     if (ag < 1e-4) { vel[i] = 0; return to; }
     if (ag > 3.5) { vel[i] = 0; return to; }                 // far away (a link, the keyboard): no walk, the page is simply there
-    const want = Math.min(v + Math.max(0, ag - 0.5) * 3.4, ag * 5 + 0.1);       // further behind, faster; the last steps ease in
+    let want = Math.min(v + Math.max(0, ag - 0.5) * 3.4, ag * 5 + 0.1);       // further behind, faster; the last steps ease in
+    if (cap > 0) want = Math.min(want, cap);                                    // a climb is seen whole: it plays inside the swipe, never skipped through
     vel[i] += (want - vel[i]) * Math.min(1, dt * 7);
     const step = Math.min(ag, vel[i] * dt);
     return p + (Math.sign(gap) * step) / T;
@@ -967,10 +1068,158 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
   function setLine(key, node, on) { if (node && lineState[key] !== on) { lineState[key] = on; node.classList.toggle("on", on); } }
   function setDash(key, node, k) { const v = (1 - k).toFixed(3); if (node && lineState[key] !== v) { lineState[key] = v; node.style.strokeDashoffset = v; } }
   function setScale(key, node, k) { const v = k.toFixed(3); if (node && lineState[key] !== v) { lineState[key] = v; node.style.transform = `scaleX(${v})`; } }
-  const sunPt = { x: 0, y: 0, r: 0 };
+  const sunPt = { x: 0, y: 0, r: 0 }, ptr = { x: 0, y: 0, on: false }; let bulgeAt = -1;
   const onStairHere = (n, t) => (n === 5 || n === 10) && t > S.stairs[n / 5 - 1].s + 0.02;
+  const climbing = (t) => { for (let i = 0; i < 2; i++) { const s = t - S.stairs[i].s; if ((s > 0 && s < CLIMB.top) || (s > CLIMB.shrink - 0.02 && s < CLIMB.small + 0.06)) return true; } return t > 0.98 && t < S.rooms[0].s + 0.1; };
   const setClass = (name, on) => { if (last["c_" + name] !== on) { last["c_" + name] = on; root.classList.toggle(name, on); } };
   const current2Room = () => (last.here > 0 ? last.here : 1);
+
+
+  // ─────────────────────────────────────────── one action in every room ───────────────────────────────────────────
+  // Each room answers the reader's hand in the way of its subject. `A` is that room's state: the hand's place over the
+  // picture (x, y in 0…1, eased toward tx, ty), `k` how far the hand is in (0…1, eased), and whatever else it needs.
+  // With no hand, every room still plays its own event once as it develops (see the rooms loop in `frame`).
+  const bbOf = (i) => manifest.rooms[i].bbox || [0.1, 0.14, 0.9, 0.88];
+  const setAct = (s, kind, k, a = 0, b = 0, c = 0, d = 0) => { const o = s.act; o.kind = kind; o.k = k; o.a = a; o.b = b; o.c = c; o.d = d; };
+  const dialHand = evBoxes[13] ? $(".dial-hand", evBoxes[13]) : null;
+  const threads = evBoxes[12] ? $(".threads", evBoxes[12]) : null; let threadI = 0;
+  const ACTS = [
+    // 01 Portrait: the crop marks are a viewfinder. The reader frames the studio; what is left out is not exposed.
+    (A, s, k, dt, time, live, i) => {
+      const bb = bbOf(i), ph = L.phone, r0 = ph ? bb[0] + 0.035 : bb[0] - 0.022, r1 = ph ? bb[2] - 0.035 : bb[2] + 0.022, t0 = bb[1] + 0.01, t1 = bb[3] - 0.034;
+      const hw = lerp((r1 - r0) / 2, ph ? 0.2 : 0.165, k), hh = lerp((t1 - t0) / 2, ph ? 0.2 : 0.195, k);
+      const cx = lerp((r0 + r1) / 2, clamp(A.x, bb[0] + 0.1, bb[2] - 0.1), k), cy = lerp((t0 + t1) / 2, clamp(A.y, bb[1] + 0.13, bb[3] - 0.15), k);
+      setAct(s, 1, k, cx, cy, hw, hh);
+      const key = ((cx - hw) * 100).toFixed(2) + "|" + ((cy - hh) * 100).toFixed(2) + "|" + (hw * 200).toFixed(2) + "|" + (hh * 200).toFixed(2);
+      const fr = evBoxes[i] && evBoxes[i].firstChild;
+      if (fr && key !== A.key) { A.key = key; const q = key.split("|"); fr.style.left = q[0] + "%"; fr.style.top = q[1] + "%"; fr.style.width = q[2] + "%"; fr.style.height = q[3] + "%"; }
+      if (fr && A.set !== k > 0) { A.set = k > 0; evBoxes[i].classList.toggle("is-led", A.set); }
+    },
+    // 02 Atmosphere: the reader carries the light across the room, and the hour with it (the shaft itself is in the rooms loop)
+    (A, s, k) => setAct(s, 2, k, clamp((A.x - 0.5) * 2.6, -1, 1)),
+    // 03 Terrain: the reader sets the level. Under it the model is ground, drawn as the map of itself.
+    (A, s, k) => { const lvl = lerp(0.02, clamp(1 - A.y, 0.16, 0.9), k), on = Math.min(1, k * 3); setAct(s, 3, on, lvl); if (on > 0) s.fx.k = lerp(s.fx.k, (lvl + 0.3) / 1.6, on); },
+    // 04 Common Ground: the reader pulls the two halves apart; let go and they run together, meet and settle
+    (A, s, k, dt, time, live, i) => {
+      const tg = A.down ? A.far : 0, n = dt > 0.02 ? 3 : 1, h = dt / n;
+      for (let j = 0; j < n; j++) { A.w += ((tg - A.v) * 300 - A.w * (A.down ? 30 : 12)) * h; A.v += A.w * h; if (A.v < 0) { A.v = 0; A.w = -A.w * 0.42; } }
+      if (!A.down && A.v < 0.0004 && Math.abs(A.w) < 0.006) { A.v = 0; A.w = 0; }
+      setAct(s, 4, A.v > 0 ? 1 : 0, A.v, 0);
+      const g = (A.v * L.cells[i].w * U * 0.9).toFixed(1); if (g !== A.key) { A.key = g; masts[i].style.setProperty("--gap", g + "px"); }
+    },
+    // 05 Patina: a hand drawn across the building. Age on one side of it, the restored stone on the other.
+    (A, s, k) => setAct(s, 5, Math.min(1, k * 4), lerp(-0.1, A.x, k)),
+    // 06 Atelier: the reader paints the blue stroke (see `inkTo`); it is washed off when the room is left
+    (A, s, k, dt, time, live) => {
+      if (!inkAny) { A.far = 0; return; }
+      A.far = 1;
+      if (live || roomState[5] === "is-here") { inkGone = 0; return; }
+      inkGone += dt;
+      if (inkC && inkGone > 0.1) inkC.classList.remove("on");
+      if (inkGone > 0.6) { if (inkC) inkC.width = inkC.height = 1; inkAny = false; inkLast = null; A.far = 0; }
+    },
+    // 07 Matter: under the hand the model is cut, and the material shows in section, hatched as it is drawn
+    (A, s, k) => setAct(s, 7, k, A.x * ASP, A.y, 0.06 + 0.12 * k),
+    // 08 Palette: the sample whose pin is pointed at or open stays in colour; the rest of the board steps back to a grey proof
+    (A, s, k, dt, time, live) => {
+      if (live) {
+        let hot = pinHot; for (let j = 0; j < pinEls.length; j++) if (pinEls[j].classList.contains("is-open")) hot = j;
+        const pl = manifest.pins && manifest.pins.palette;
+        if (hot >= 0 && pl && pl[hot]) { A.tx = pl[hot].x; A.ty = pl[hot].y; if (A.k <= 0) { A.x = A.tx; A.y = A.ty; } A.in = true; A.at = time; } else A.in = false;
+      }
+      setAct(s, 8, k, A.x * ASP, A.y, 0.19);
+    },
+    // 09 Verdant: the leaves are sprung. They lean after the hand and swing back, and where it has passed the green is lush.
+    (A, s, k, dt) => {
+      const n = dt > 0.02 ? 2 : 1, h = dt / n;
+      for (let j = 0; j < n; j++) { A.lvx += (-A.lx * 120 - A.lvx * 6.5) * h; A.lvy += (-A.ly * 120 - A.lvy * 6.5) * h; A.lx += A.lvx * h; A.ly += A.lvy * h; }
+      A.v = Math.max(0, A.v - dt * (A.in ? 0.04 : 0.16));
+      const mv = Math.abs(A.lx) + Math.abs(A.ly) + Math.abs(A.lvx) * 0.05 > 0.0003;
+      if (!mv) { A.lx = A.ly = A.lvx = A.lvy = 0; }
+      A.far = mv ? 1 : 0;
+      setAct(s, 9, Math.max(A.v, mv ? 0.02 : 0), A.x * ASP, A.y, clamp(A.lx, -0.024, 0.024), clamp(A.ly, -0.016, 0.016));
+    },
+    // 10 Tectonics: pointed at, the blocks come loose; a click (a tap) sets them, one after another (see `padTap`)
+    (A, s, k) => { if (!A.in) A.set = false; const loose = A.set ? 0 : 0.46 * k; if (loose > 0) s.fx.k = Math.min(s.fx.k, 1 - loose); },
+    // 11 Interface: where the reader looks, the picture is what the machine sees: a grid of samples
+    (A, s, k) => setAct(s, 11, k, A.x * ASP, A.y, 0.17),
+    // 12 School of Thought: while the reader holds, the building goes back to the pencil study it began as
+    (A, s, k, dt) => {
+      A.v = A.down ? Math.min(1.7, A.v + dt * (0.4 + A.v * 1.1)) : Math.max(0, A.v - dt * 2.6); A.far = A.v;
+      if (A.v > 0.35) A.used = true;
+      setAct(s, 12, Math.min(1, A.v * 12), A.x * ASP, A.y, A.v);
+    },
+    // 13 Keystone: what the reader sends runs to the keystone, and from there on through the stone
+    (A, s, k, dt) => { if (A.v > 0) { A.v += dt * 1.05; if (A.v > 1.6) A.v = 0; } A.far = A.v; setAct(s, 13, A.v > 0.3 ? 1 - smooth(A.v, 0.8, 1.6) : 0, s.origin[0] * ASP, s.origin[1], Math.max(0, A.v - 0.3) * 0.9); },
+    // 14 Almanac: the reader turns the day. The marker travels the dial, the light comes from where it stands, the gnomon's shadow swings.
+    (A, s, k, dt, time, live, i) => {
+      const on = roomState[i] === "is-here" ? Math.min(1, evK[i] * 2.2) : 0;
+      const a = lerp(Math.sin(time * 0.21) * 0.86, clamp((A.x - s.origin[0]) / 0.3, -1, 1), k);
+      setAct(s, 14, on, a); A.far = on;
+      s.lampOff[0] = Math.sin(a * 1.22) * 0.3 * on; s.lampOff[1] = (1 - Math.cos(a * 1.22)) * 0.12 * on;
+      const key = (a * 70).toFixed(1); if (dialHand && key !== A.key) { A.key = key; dialHand.style.transform = "rotate(" + key + "deg)"; }
+    },
+    // 15 Horizon: the reader pulls the horizon line out from the sun, as far as the hand goes
+    (A, s, k, dt, time, live, i) => {
+      const key = lerp(1, clamp((Math.abs(A.x - s.origin[0]) / 0.46) * 1.2, 0.34, 1.75), k).toFixed(3);
+      if (evBoxes[i] && key !== A.key) { A.key = key; evBoxes[i].style.setProperty("--pull", key); }
+    },
+  ];
+  /** One frame of the reader's hand. `n` is the room that may be touched now (developed, the walk at rest), or 0. */
+  function actFrame(dt, time, n) {
+    const id0 = n ? ROOMS[n - 1].id : "";
+    // the pad lies over the model
+    let pk = "";
+    if (n && id0 !== "palette" && !ACT_OFF[id0]) {
+      const c = L.cells[n - 1], bb = bbOf(n - 1);
+      const x0 = (c.x + bb[0] * c.w - view.x) * view.unit + vw / 2, x1 = (c.x + bb[2] * c.w - view.x) * view.unit + vw / 2;
+      const y0 = (c.y + (bb[1] - 0.03) * c.h - view.y) * view.unit + vh / 2, y1 = (c.y + bb[3] * c.h - view.y) * view.unit + vh / 2 - 5;
+      pk = Math.round(Math.max(L.rail, x0)) + "|" + Math.round(Math.max(L.bar, y0)) + "|" + Math.round(Math.min(vw, x1)) + "|" + Math.round(y1) + "|" + id0;
+    }
+    if (pk !== actP.key) {
+      actP.key = pk;
+      if (!pk) actPad.style.display = "none";
+      else { const q = pk.split("|"); actPad.style.display = "block"; actPad.style.transform = `translate3d(${q[0]}px,${q[1]}px,0)`; actPad.style.width = q[2] - q[0] + "px"; actPad.style.height = q[3] - q[1] + "px"; actPad.dataset.act = id0; }
+    }
+    if (n !== actP.n) {
+      if (actP.n) { const A = ACT[actP.n - 1]; A.in = false; A.down = false; }
+      clearTimeout(actP.timer); actP.own = false; actP.id = -1; inkLast = null;
+      actP.n = n; actP.cueAt = time; actP.armN = -1;
+    }
+    // the cue: one word, until the reader has done it once
+    const A0 = n ? ACT[n - 1] : null, word = A0 && !A0.used ? CUE[id0][touch ? 1 : 0] : "";
+    let ck = "";
+    if (word && (touch ? time - actP.cueAt > 0.35 : A0.in && !A0.down && actP.mx >= 0)) ck = word + "|" + (touch ? vw - 14 + "|" + Math.round((L.floorY(ROOMS[n - 1].floor) - view.y) * view.unit + vh / 2 + 3) : actP.mx + 15 + "|" + (actP.my + 18));
+    if (ck !== actP.cue) {
+      actP.cue = ck;
+      if (!ck) cue.classList.remove("on");
+      else { const q = ck.split("|"); if (cue.lastChild.textContent !== q[0]) cue.lastChild.textContent = q[0]; cue.style.transform = `translate3d(${q[1]}px,${q[2]}px,0)`; cue.classList.add("on"); }
+    }
+    for (let i = 0; i < 15; i++) {
+      const A = ACT[i], live = n === i + 1;
+      if (!live) { if (A.k <= 0 && !A.v && !A.far && roomState[i] !== "is-here") continue; A.in = false; A.down = false; }
+      if (touch && A.in && !A.down && i !== 7 && time - A.at > 2.6) A.in = false;      // a finger leaves no pointer behind: what it set lingers, then goes home
+      A.k = A.in ? Math.min(1, A.k + dt / 0.24) : Math.max(0, A.k - dt / 0.5);
+      const e = 1 - Math.pow(0.8, dt * 60); A.x += (A.tx - A.x) * e; A.y += (A.ty - A.y) * e;
+      ACTS[i](A, sprites[i], io2(A.k), dt, time, live, i);
+    }
+  }
+  /** Atelier: one more piece of the stroke, to stage point sx, sy. */
+  function inkTo(sx, sy, start) {
+    if (!inkBox || !inkX) return;
+    if (inkC.width < 4) { inkC.width = Math.round(inkBox.w * inkBox.d); inkC.height = Math.round(inkBox.h * inkBox.d); }
+    const sc = view.unit / U, ux = vw / 2 - view.x * view.unit - par.x * 26, uy = vh / 2 - view.y * view.unit - par.y * 12, d = inkBox.d;
+    const x = ((sx - ux) / sc - inkBox.x) * d, y = ((sy - uy) / sc - inkBox.y) * d, now = performance.now();
+    if (start || !inkLast) { inkLast = { x, y, mx: x, my: y, t: now, w: 0.018 * U * d }; return; }
+    const dist = Math.hypot(x - inkLast.x, y - inkLast.y); if (dist < 2) return;
+    // a loaded brush: broad when it moves slowly, drawn out thin when it is quick
+    const sp = dist / d / Math.max(4, now - inkLast.t), wT = clamp(0.064 - sp * 0.026, 0.014, 0.064) * U * d;
+    const w = inkLast.w + (wT - inkLast.w) * 0.22, mx = (x + inkLast.x) / 2, my = (y + inkLast.y) / 2;
+    inkX.lineCap = "round"; inkX.lineJoin = "round"; inkX.strokeStyle = INK.cobalt; inkX.lineWidth = w;
+    inkX.beginPath(); inkX.moveTo(inkLast.mx, inkLast.my); inkX.quadraticCurveTo(inkLast.x, inkLast.y, mx, my); inkX.stroke();
+    inkLast = { x, y, mx, my, t: now, w };
+    if (!inkAny) { inkAny = true; inkGone = 0; inkC.classList.add("on"); ACT[5].far = 1; }
+  }
 
   function frame(time) {
     if (!running) return;
@@ -983,7 +1232,7 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
       // touch: the story walks to where the swipe has put the page, at its own pace. However fast the flick, the dot is
       // seen to leave its sun, roll along the line and light the next one, and the room develops as it lands.
       // (the two acts never walk at once: the flood that joins them is seen whole, in either direction)
-      const a1 = p2 > 0 && tp1 < 1 ? p1 : chase(0, p1, tp1, A.T, 1.25, dt), a2 = p1 < 0.999 && p2 === 0 ? 0 : chase(1, p2, tp2, S.T, 0.9, dt);
+      const a1 = p2 > 0 && tp1 < 1 ? p1 : chase(0, p1, tp1, A.T, 1.25, dt), a2 = p1 < 0.999 && p2 === 0 ? 0 : chase(1, p2, tp2, S.T, 0.9, dt, climbing(p2 * S.T) ? 1.6 : 0);
       if (a1 === tp1 && a2 === tp2 && (Math.abs(tp1 - p1) * A.T > 3.5 || Math.abs(tp2 - p2) * S.T > 3.5)) skipped = true;
       p1 = a1; p2 = a2;
     } else {
@@ -1024,6 +1273,19 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
         const z0 = cam1[0].v.zoom, z1 = cam1[2].v.zoom;
         stage.detail.mix = smooth((stage.cover.zoom - z0) / (z1 - z0), 0.25, 0.7);
       }
+      // the relay's figures live: at a hand, that figure does its one small thing in a loop; on the cover and at the
+      // relay's end the five take turns, passing it up the building (there it is a whisper: about a pixel)
+      if (figList) {
+        let fi = -1, on = 0, sec = 0;
+        if (hi >= 0 && hi < 5) { const h0 = A.hand(hi); fi = hi; on = smooth(t1, h0 + 0.1, h0 + 0.38) * (1 - smooth(t1, hi < 4 ? h0 + 0.98 : A.e - 0.12, hi < 4 ? h0 + 1.12 : A.e)); }
+        else if (stage.cover.reveal >= 1.59) { const ph = time / 2.8; fi = Math.floor(ph) % 5; on = Math.pow(Math.sin(Math.PI * (ph % 1)), 2); }
+        if (fi !== figAt) { figAt = fi; figT0 = time; }
+        sec = time - figT0;
+        const f = fi >= 0 ? figList[fi] : null, ok = f && on > 0.002 && stage.hasFigure(fi);
+        stage.figure.i = ok ? fi : -1;
+        stage.figure.angle = ok ? on * (f.part.maxAngle || 0.04) * clamp(FIG_ACT[fi](sec), -1, 1) : 0;
+        if (t1 > 0.04) loadFigures();
+      }
       const re = hi === 5;
       if (re !== last.relayEnd) { last.relayEnd = re; if (re) emit("relayEnd", {}); }
     } else if (zone === 2) {
@@ -1047,7 +1309,11 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
 
       // rooms: classes and ink
       let here = 0;
-      const camFloor = t2 >= S.stairs[1].s + 0.6 ? 2 : t2 >= S.stairs[0].s + 0.6 ? 1 : 0;
+      const FLIP = CLIMB.full + 0.04;                    // the floor changes hands behind the flood
+      const camFloor = t2 >= S.stairs[1].s + FLIP ? 2 : t2 >= S.stairs[0].s + FLIP ? 1 : 0;
+      // a climb in view (0…1): the floor above is printed too, in its own ink, and comes down into the frame
+      const cs = camFloor < 2 ? t2 - S.stairs[camFloor].s : -1, climbK = cs > 0 ? smooth(cs, 0.03, 0.2) : 0;
+      const sinkK = cs > 0 ? 1 - smooth(cs, CLIMB.turn + 0.04, CLIMB.top - 0.06) : 1;      // … and the floor being left thins out of print before it meets the foot of the frame
       const proof = rf > 0 ? smooth(rf, 0.45, 0.75) : 0;
       // each floor develops in its own hand: a clean lens on the ground floor, a ragged brushed edge on the first, a rain of dots on the second
       if (camFloor !== last.lookF) { last.lookF = camFloor; Object.assign(stage.look, FLOOR_LOOK[camFloor]); }
@@ -1073,10 +1339,10 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
         r.id = ROOMS[i].id;
         const nextStart = i < 14 ? S.rooms[i + 1].s : S.roof.s;
         const onStair = r.n === 5 || r.n === 10;
-        const leave = onStair ? S.stairs[r.n / 5 - 1].s + 0.4 : nextStart + 0.05;     // beside a stair the room stays the subject until the flood
+        const leave = onStair ? S.stairs[r.n / 5 - 1].s + CLIMB.full : nextStart + 0.05;     // beside a stair the room stays the subject until the flood
         const st = t2 < r.a - 0.02 ? "is-ahead" : t2 < leave ? "is-here" : "is-past";
         if (st === "is-here") here = r.n;
-        const nx = st === "is-ahead" && (r.n === 1 ? t2 >= 1.0 : r.n === 6 || r.n === 11 ? t2 >= S.stairs[r.floor - 1].s + 0.63 : t2 >= r.s + 0.04);
+        const nx = st === "is-ahead" && (r.n === 1 ? t2 >= 1.0 : r.n === 6 || r.n === 11 ? t2 >= S.stairs[r.floor - 1].s + FLIP : t2 >= r.s + 0.04);
         if (nx !== nextState[i]) { nextState[i] = nx; rooms[i].classList.toggle("is-next", nx); }
         // the room after the one in the frame: its name waits in grey at the edge of the band
         const soon = st === "is-ahead" && !nx && i > 0 && r.floor === S.rooms[i - 1].floor && t2 >= S.rooms[i - 1].a + 0.1;
@@ -1093,7 +1359,7 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
         if (r.floor === 1) { const pre = 0.5 * smooth(t2, r.a - 0.11, r.a - 0.02); b = pre + (1 - pre) * b; }
         // one subject at a time: a room goes back to print as the camera leaves it (its sun stays lit).
         // Beside a stair it stays in colour until the chapter flood hides it.
-        if (r.n < 15) b *= onStair ? 1 - smooth(t2, leave + 0.08, leave + 0.16) : 1 - smooth(t2, r.e + 0.02, r.e + 0.3);
+        if (r.n < 15) b *= onStair ? 1 - smooth(t2, leave + 0.02, leave + 0.1) : 1 - smooth(t2, r.e + 0.02, r.e + 0.3);
         if (proof > 0) { const f = r.floor, back = smooth(rf, 0.86 + (2 - f) * 0.11, 1.04 + (2 - f) * 0.11); b = b * (1 - proof) + back; lit = 1;
           const tg = posterOn && posterLive && goHover && goHover !== r.n ? 1 : 0;
           if (goInk[i] !== tg) { goInk[i] += (tg - goInk[i]) * 0.14; if (Math.abs(tg - goInk[i]) < 0.004) goInk[i] = tg; }
@@ -1102,6 +1368,15 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
         b = clamp(b);
         if (jumped || proof > 0 || b <= shown[i]) shown[i] = b; else shown[i] = Math.min(b, shown[i] + dt / (touch ? 0.7 : 0.32));
         s.built = shown[i]; s.lit = lit; s.fade = worldA;
+        // stepping in: the room ahead stands a little further off (a size smaller, pressed flat); as the dot lights it the
+        // camera pushes in and its near things grow toward the reader. Leaving, it falls away again. It takes its own time.
+        const awayT = proof > 0 ? 0 : st === "is-here" ? 1 - smooth(t2, r.a - 0.2, r.bEnd + 0.06) : st === "is-past" ? smooth(t2, leave - 0.04, leave + 0.26) : 1;
+        if (jumped || proof > 0) awayS[i] = awayT; else awayS[i] += clamp(awayT - awayS[i], -dt / 0.5, dt / 0.6);
+        s.away = awayS[i];
+        if (pk === 0) {
+          const z = 1 - 0.055 * io2(awayS[i]);
+          if (z !== zoomS[i]) { zoomS[i] = z; const bb3 = (manifest.rooms[i].bbox || [0, 0, 1, 0.88])[3]; s.w = c.w * z; s.h = c.h * z; s.x = c.cx - s.w / 2; s.y = c.y + bb3 * c.h - bb3 * s.h; }
+        } else zoomS[i] = -1;
         // the room's own event starts once its picture is nearly developed, and plays in its own time
         const evOn = proof > 0 || (st === "is-here" && shown[i] > 0.7);
         evK[i] = evOn ? (jumped && proof > 0 ? 1 : Math.min(1, evK[i] + dt / 2.8)) : 0;
@@ -1115,12 +1390,14 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
         evJ0[i] = ev2On ? Math.min(1, evJ0[i] + dt / 1.4) : 0;
         if (r.id === "patina") s.fx.aged = proof > 0 ? 0 : 1 - io2(evK[i]);
         else if (r.id === "verdant") s.fx.raw = proof > 0 ? 0 : 1 - io2(evK[i]);
-        else if (r.id === "atmosphere" && proof <= 0) { s.fx.light = 0.8 * Math.min(1, evK[i] * 2.5); s.fx.sweep = ((time * 0.17) % 1) * 2.9 - 0.6; }      // a shaft of daylight crosses the room, again and again
+        else if (r.id === "atmosphere" && proof <= 0) { const ak = io2(ACT[i].k); s.fx.light = 0.8 * Math.min(1, evK[i] * 2.5) + 0.35 * ak; s.fx.sweep = lerp(((time * 0.17) % 1) * 2.9 - 0.6, ACT[i].x * ASP * 0.82 + ACT[i].y * 0.57, ak); }      // a shaft of daylight crosses the room, again and again (or where the reader puts it)
+        else if (r.id === "common-ground") { if (!jumped && proof <= 0 && st === "is-here" && shown[i] >= 0.6 && ACT[i].n0 < 0.6) { ACT[i].v = 0.04; ACT[i].w = 0; } ACT[i].n0 = shown[i]; }      // the two halves arrive a hand apart, and meet
         // ink: nothing is printed until the room is near the frame
         const left = (c.x - view.x) * view.unit + vw / 2, right = left + c.w * view.unit, topY = (c.y - view.y) * view.unit + vh / 2, bot = topY + c.h * view.unit;
         const gap = Math.max(0, left - vw, -right, topY - vh, -bot) / view.unit;
         const up = smooth(rf, 0.28, 0.5);                 // climbing to the roof: the floors below come back
-        s.ink = up >= 1 ? 1 : Math.max(r.floor === camFloor ? 1 - smooth(gap, 0.55, 1.2) : 0, up);
+        s.ink = up >= 1 ? 1 : Math.max(r.floor === camFloor ? 1 - smooth(gap, 0.55, 1.2) : r.floor === camFloor + 1 ? climbK * (1 - smooth(gap, 0.1, 0.5)) : 0, up);
+        if (r.floor === camFloor) s.ink *= sinkK;
         // rooms still "in print" beside the subject are printed lighter: they wait, they do not compete
         if (proof <= 0 && up < 1) { const mine = st === "is-ahead" ? smooth(t2, r.s + 0.04, r.a - 0.02) : st === "is-past" ? 1 - smooth(t2, r.e, r.e + 0.3) : 1; s.ink *= lerp(lerp(0.82, 1, mine), 1, up); }
         // a neighbour that is mostly out of the frame goes back to print altogether, sun included: one sun per frame
@@ -1129,23 +1406,52 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
       // the sun of the room in the frame can be picked up once the room has developed and the walk is at rest
       {
         const can = here > 0 && !posterOn && !roofOn && !onStairHere(here, t2) && shown[here - 1] > 0.97 && Math.abs(speed) < 0.05 && !override;
-        if (hold.on && (!can || hold.n !== here) && !hold.back) { hold.on = false; hold.k = 0; }
+        if (hold.on && (!can || hold.n !== here) && !hold.back && !hold.fly) { hold.on = false; hold.k = 0; }
         const c = here ? stage.spriteSun(ROOMS[here - 1].id, sunPt) : null;
-        if (c && (hold.on || hold.k > 0)) {
+        const hx0 = hold.x, hy0 = hold.y;
+        if (hold.fly) {
+          // thrown: it has weight. It falls to the floor line, lands flat, and the walk takes it on from there
+          const f = hold.fly, fl = (L.floorY(ROOMS[hold.n - 1].floor) - view.y) * view.unit + vh / 2 - hold.r;
+          f.t += dt; f.vy += 3400 * dt; hold.x += f.vx * dt; hold.y += f.vy * dt; f.sq = Math.max(0, f.sq - dt * 7);
+          if (hold.y > fl && f.vy > 0) { hold.y = fl; if (f.b++ < 1 && f.vy > 420) { f.vy *= -0.36; f.vx *= 0.7; f.sq = 1; } else f.end = true; }
+          hold.r += (R0 * 1.2 - hold.r) * Math.min(1, dt * 10);
+          stage.lamp.hold = Math.round(Math.max(0, 1 - f.t / 0.3) * 100) / 100;
+          if (f.end || f.t > 1.2 || hold.x < -80 || hold.x > vw + 80) { hold.fly = null; hold.on = false; hold.k = 0; stage.lamp.hold = 0; }
+        } else if (c && (hold.on || hold.k > 0)) {
           hold.hx = c.x; hold.hy = c.y;
           if (hold.back) { hold.tx = c.x; hold.ty = c.y; }
           const e = 1 - Math.pow(hold.back ? 0.82 : 0.6, dt * 60);
           hold.x += (hold.tx - hold.x) * e; hold.y += (hold.ty - hold.y) * e;
           hold.k = hold.back ? Math.max(0, hold.k - dt / 0.32) : Math.min(1, hold.k + dt / 0.18);
           if (hold.back && hold.k <= 0) { hold.on = false; hold.back = false; }
-          hold.r = lerp(c.r, Math.max(R0 * 1.5, c.r * 0.62), io2(hold.k));
+          hold.r = lerp(c.r, Math.max(R0 * 1.5, c.r * 0.62), io2(hold.k)) * (hold.back ? 1 : 1 + 0.16 * Math.sin(Math.PI * hold.k));      // (it pops as it comes out of the picture)
           stage.lamp.id = ROOMS[here - 1].id; stage.lamp.x = hold.x; stage.lamp.y = hold.y; stage.lamp.hold = Math.round(hold.k * 100) / 100;
         } else if (stage.lamp.hold) stage.lamp.hold = 0;
-        const hk = hold.k > 0 && c ? `translate3d(${(hold.x - 50).toFixed(1)}px,${(hold.y - 50).toFixed(1)}px,0) scale(${(hold.r / 50).toFixed(4)})` : "";
+        // squash and stretch: long along its travel, flat as it lands
+        let hk = "";
+        if (hold.fly || (hold.k > 0 && c)) {
+          const sv = Math.hypot(hold.x - hx0, hold.y - hy0) / dt, st = hold.fly && hold.fly.sq > 0 ? 0 : clamp((sv - 240) / 3600, 0, 0.3), sq = hold.fly ? hold.fly.sq * 0.32 : 0;
+          const ang = st > 0.01 ? Math.atan2(hold.y - hy0, hold.x - hx0) : 0, k0 = hold.r / 50;
+          hk = `translate3d(${(hold.x - 50).toFixed(1)}px,${(hold.y - 50 + sq * hold.r).toFixed(1)}px,0) rotate(${ang.toFixed(3)}rad) scale(${(k0 * (1 + st + sq)).toFixed(4)},${(k0 * (1 - 0.55 * st - sq)).toFixed(4)})`;
+        }
         if (hk !== hold.key) { hold.key = hk; heldDot.style.transform = hk; heldDot.style.opacity = hk ? "1" : "0"; }
         const gk = can && c ? `${Math.round(c.x)}|${Math.round(c.y)}|${Math.round(Math.max(22, c.r + 6))}` : "";
         if (gk !== hold.gkey) { hold.gkey = gk; if (!gk) grab.style.display = "none"; else { const q = gk.split("|"); grab.style.display = "block"; grab.style.width = grab.style.height = 2 * q[2] + "px"; grab.style.transform = `translate3d(${q[0] - q[2]}px,${q[1] - q[2]}px,0)`; } }
-        setClass("is-holding", hold.on && !hold.back);
+        setClass("is-holding", hold.on && !hold.back && !hold.fly);
+        // the dot notices a pointer that comes near: the rim of the sun swells toward it
+        {
+          const s = here ? sprites[here - 1] : null; let bx = 0, by = 0;
+          if (s && c && can && !hold.on && !touch && ptr.on) {
+            const ddx = ptr.x - c.x, ddy = ptr.y - c.y, dd = Math.hypot(ddx, ddy), reach = c.r * 2.6 + 34;
+            if (dd < reach && dd > 1) { const m = Math.pow(1 - dd / reach, 1.4) * Math.min(1, dd / (c.r * 0.7)) * 0.5 * s.sunR * (1 + 0.12 * Math.sin(time * 5.2)); bx = (ddx / dd) * m; by = (ddy / dd) * m; }
+          }
+          if (bulgeAt >= 0 && bulgeAt !== here - 1) { sprites[bulgeAt].bulge[0] = sprites[bulgeAt].bulge[1] = 0; bulgeAt = -1; }
+          if (s) {
+            const e = 1 - Math.pow(0.84, dt * 60); s.bulge[0] += (bx - s.bulge[0]) * e; s.bulge[1] += (by - s.bulge[1]) * e;
+            if (Math.abs(s.bulge[0]) + Math.abs(s.bulge[1]) < 1e-4) s.bulge[0] = s.bulge[1] = 0; else bulgeAt = here - 1;
+          }
+        }
+        actFrame(dt, time, can && !hold.on && !filmOn ? here : 0);
       }
       if (here !== last.here) { last.here = here; if (here) streamHi(here, false); if (here >= 12) primeStreet(); }
       // announce a room only while the reader is really among the rooms (the eased story can still be passing
@@ -1154,15 +1460,15 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
       else if (!here) last.said = 0;
       // floor, chapter, tone
       let floor = 0, chapter = null;
-      if (t2 >= S.roof.s + 0.42) floor = "roof"; else if (t2 >= S.stairs[1].s + 0.6) floor = 2; else if (t2 >= S.stairs[0].s + 0.6) floor = 1;
+      if (t2 >= S.roof.s + 0.42) floor = "roof"; else floor = camFloor;
       if (t2 < 0.5) { chapter = "enter"; tone = "orange"; } else if (t2 < 1.14) { tone = "indigo"; if (t2 < 1.0) chapter = "f0"; }
       else if (t2 < 1.3) tone = "indigo";
-      for (let i = 0; i < 2; i++) { const s = t2 - S.stairs[i].s; if (s >= 0.34 && s < 0.92) tone = i ? "cobalt" : "terra"; if (s >= 0.44 && s < 0.84) chapter = i ? "f2" : "f1"; }
+      for (let i = 0; i < 2; i++) { const s = t2 - S.stairs[i].s; if (s >= CLIMB.top && s < CLIMB.small) tone = i ? "cobalt" : "terra"; if (s >= CLIMB.full - 0.02 && s < CLIMB.shrink + 0.04) chapter = i ? "f2" : "f1"; }
       if (ss >= 0.08 && ss < 0.5) tone = "orange";
       if (floor !== last.floor) { last.floor = floor; emit("floor", { floor }); }
       if (chapter !== last.chapter) { last.chapter = chapter; if (chapter) emit("chapter", { key: chapter }); }
       if (!posterOn || rf < 1.08) { if (posterLive) { posterLive = false; setClass("poster-live", false); } posterAt = null; }
-      if (posterOn !== last.poster) { last.poster = posterOn; roomLinks.forEach((a) => { if (posterOn) a.setAttribute("tabindex", "-1"); else a.removeAttribute("tabindex"); }); if (posterOn) { emit("poster", {}); streamTo(15); streamHi(15, true); primeStreet(); if (el.streetImg && el.streetImg.decode) el.streetImg.decode().catch(() => {}); } }
+      if (posterOn !== last.poster) { last.poster = posterOn; roomLinks.forEach((a) => { if (posterOn) a.setAttribute("tabindex", "-1"); else a.removeAttribute("tabindex"); }); if (posterOn) { emit("poster", {}); streamTo(15); streamHi(15, true); for (let k = 1; k <= 15; k++) loadTex(k, "lo").then((ok) => ok && loadDepth(k)); primeStreet(); if (el.streetImg && el.streetImg.decode) el.streetImg.decode().catch(() => {}); } }
       const streetOn = ss >= 0.4;
       setClass("street-live", ss >= 0.86);              // the flood has gone: the street may breathe and follow the pointer
       // pulled back, the pictures are small: their leaves lean further (in their own measure), so the poster is alive too
@@ -1171,10 +1477,21 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
       setClass("is-poster", posterOn); setClass("is-roof", roofOn && !posterOn); setClass("is-street", ss >= SF);
       setClass("is-rooms", t2 >= 1.0 && !roofOn); setClass("here-15", here === 15 && !roofOn);
       // phones and tablets: while the camera stands back at a stair, the leaving room keeps its name only
-      let onStairNow = false;
-      if (L.phone) for (let i = 0; i < 2; i++) { const s = t2 - S.stairs[i].s; if (s >= 0.1 && s < 0.98) onStairNow = true; }
+      // (and wherever the camera stands back to the section view: the entry and both climbs, on every screen)
+      let onStairNow = t2 >= 1.0 && t2 < S.rooms[0].s + 0.3;
+      for (let i = 0; i < 2; i++) { const s = t2 - S.stairs[i].s; if (s >= 0.08 && s < CLIMB.d + 0.16) onStairNow = true; }
       if (L.phone && rf >= 0.08) onStairNow = true;
       setClass("is-stair", onStairNow);
+      // a level mark that the section view carries up behind the bar's links is not drawn there
+      if (!L.phone && (onStairNow || last.datumHid)) {
+        let any = false;
+        datums.forEach((d) => {
+          const i = +d.dataset.level, sy = ((i < 3 ? L.floorY(i) : L.roofY) - view.y) * view.unit + vh / 2, hide = onStairNow && sy < L.bar + 40;
+          if (hide) any = true;
+          if (d._hid !== hide) { d._hid = hide; d.style.visibility = hide ? "hidden" : ""; }
+        });
+        last.datumHid = any;
+      }
 
       // line-work
       if (lineEls) {
@@ -1182,9 +1499,10 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
         setLine("gr", o.ground, t2 >= 0.98); setLine("grl", o.groundL, t2 >= 0.98); setLine("grr", o.groundR, t2 >= 0.98); setLine("ha", o.hatch, t2 >= 0.98);
         setLine("tl", o.towerL, t2 >= 1.02); setLine("dr", o.door, t2 >= 1.02);
         setLine("tr", o.towerR, t2 >= S.rooms[3].a); setLine("rf", o.roof, t2 >= S.roof.s + 0.2); setLine("rft", o.roofT, t2 >= S.roof.s + 0.2);
-        for (let f = 1; f < 3; f++) { const a = S.stairs[f - 1].s + 0.9, b = S.rooms[f * 5 + 4].a; setScale("fl" + f, o.floors[f], clamp(prog(t2, a, b) * 1.0 + (t2 >= a ? 0.3 : 0))); }
+        // the slab of the next floor is drawn out from the stair as the dot climbs the second flight, then runs on ahead of the walk
+        for (let f = 1; f < 3; f++) { const a = S.stairs[f - 1].s, b = S.rooms[f * 5 + 4].a; setScale("fl" + f, o.floors[f], clamp(0.3 * smooth(t2, a + CLIMB.turn - 0.06, a + CLIMB.top - 0.04) + prog(t2, a + CLIMB.d, b))); }
         for (const w of o.walls) { const n = w.f === 1 ? 9 - w.c : w.f * 5 + w.c + 2; setLine("w" + w.f + w.c, w.el, t2 >= S.rooms[n - 1].s + 0.12 && (w.f === camFloor || rf >= 0.3)); }
-        for (let i = 0; i < 3; i++) { const s = i < 2 ? S.stairs[i].s : S.roof.s; setDash("st" + i, o.stairs[i], i < 2 ? (t2 < s + 0.6 ? 0.5 * prog(t2, s + 0.02, s + 0.3) : 0.5 + 0.5 * prog(t2, s + 0.86, s + 1.14)) : prog(t2, s + 0.04, s + 0.4)); }
+        for (let i = 0; i < 3; i++) { const s = i < 2 ? S.stairs[i].s : S.roof.s; setDash("st" + i, o.stairs[i], i < 2 ? 0.5 * prog(t2, s + 0.02, s + CLIMB.hop + 0.12) + 0.5 * prog(t2, s + CLIMB.turn - 0.14, s + CLIMB.turn + 0.14) : prog(t2, s + 0.04, s + 0.4)); }
         // the drawing never runs through the chrome: it is clipped to the band between the bar and the foot
         if (o.clip) {
           const open = smooth(rf, 0.3, 0.6), sc = view.unit / U, ty0 = vh / 2 - view.y * view.unit;
@@ -1197,7 +1515,7 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
       tone = "paper";
     }
     if (zone !== 1 && last.zone === 1) setClass("is-relay", false);
-    if (zone !== 2 && last.zone === 2) { hold.on = false; hold.k = 0; hold.back = false; stage.lamp.hold = 0; heldDot.style.opacity = "0"; hold.key = ""; grab.style.display = "none"; hold.gkey = ""; setClass("is-holding", false); setClass("is-sheet", false); setClass("street-live", false); stage.life.gain = 1; setClass("here-15", false); setClass("is-rooms", false); setClass("is-stair", false); setClass("is-roof", false); setClass("is-poster", false); setClass("is-street", false); }
+    if (zone !== 2 && last.zone === 2) { actFrame(dt, time, 0); hold.fly = null; hold.on = false; hold.k = 0; hold.back = false; stage.lamp.hold = 0; heldDot.style.opacity = "0"; hold.key = ""; grab.style.display = "none"; hold.gkey = ""; setClass("is-holding", false); setClass("is-sheet", false); setClass("street-live", false); stage.life.gain = 1; setClass("here-15", false); setClass("is-rooms", false); setClass("is-stair", false); setClass("is-roof", false); setClass("is-poster", false); setClass("is-street", false); }
 
     // ── a long jump owns the dot while it runs ──
     if (override) { dOn = true; dx = override.x; dy = override.y; dr = override.r; dc = override.c; da = 1; tone = override.tone || "orange"; }
@@ -1231,7 +1549,7 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
       el.over.style.pointerEvents = mode === "world" ? "" : "none";
     }
     if (zone === 2 && !cardsInked) inkCards();
-    if (zone !== last.zone) { last.zone = zone; el.under.style.visibility = zone === 2 ? "visible" : "hidden"; setClass("in-building", zone === 2); setClass("in-cover", zone === 1); if (zone === 0) emit("leave", {}); }
+    if (zone !== last.zone) { if (zone === 0 && last.zone === 2) emit("dothandoff", { phase: "leave", sun: nav.sun() }); else if (zone === 2 && last.zone === 0) emit("dothandoff", { phase: "back", sun: nav.sun() }); last.zone = zone; el.under.style.visibility = zone === 2 ? "visible" : "hidden"; setClass("in-building", zone === 2); setClass("in-cover", zone === 1); if (zone === 0) emit("leave", {}); }
     if (zone === 2) {
       const s = view.unit / U, tx = vw / 2 - view.x * view.unit, ty = vh / 2 - view.y * view.unit;
       const tf = `translate3d(${tx.toFixed(2)}px,${ty.toFixed(2)}px,0) scale(${s.toFixed(5)})`;
@@ -1372,7 +1690,7 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
   ["wheel", "touchstart"].forEach((t) => listen(window, t, (e) => { if (glide && (direct === 1 || settling) && !(e.type === "wheel" && (e.ctrlKey || !e.deltaY))) killGlide(); }, { passive: true }));
   listen(window, "pointermove", (e) => {
     if (e.pointerType !== "mouse" || !vw) return;
-    stage.mouse.x = e.clientX / vw - 0.5; stage.mouse.y = e.clientY / vh - 0.5;
+    stage.mouse.x = e.clientX / vw - 0.5; stage.mouse.y = e.clientY / vh - 0.5; ptr.x = e.clientX; ptr.y = e.clientY; ptr.on = true;
     if (last.street && el.street) { const k = Math.round(stage.mouse.x * 120) + "|" + Math.round(stage.mouse.y * 120); if (k !== last.streetP) { last.streetP = k; el.street.style.setProperty("--px", stage.mouse.x.toFixed(3)); el.street.style.setProperty("--py", stage.mouse.y.toFixed(3)); } }
     // the poster lands in full colour; pointing at a room counts only once the pointer has really moved on the settled poster
     if (last.poster && !posterLive && p2 * S.T >= S.roof.s + 1.08) {
@@ -1381,7 +1699,7 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
     }
     if (last.zone === 2 && !last.poster) { stage.lens.x = e.clientX; stage.lens.y = e.clientY; stage.lens.r = Math.min(120, U * 0.16); } else stage.lens.r = 0;
   }, { passive: true });
-  listen(document.documentElement, "pointerleave", () => { stage.lens.r = 0; setNear(0); });
+  listen(document.documentElement, "pointerleave", () => { stage.lens.r = 0; setNear(0); ptr.on = false; });
   // A neighbouring room in print is a way in: pointing at its halftone lights it (the lens), a click walks there.
   /** The room (1…15, not the one in view) whose picture is under screen point x, y, or 0. */
   function roomUnder(x, y) {
@@ -1425,27 +1743,136 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
   };
   listen(grab, "pointerdown", (e) => {
     if (hold.on || !last.here) return;
-    if (e.pointerType === "touch") { pend = { id: e.pointerId, x: e.clientX, y: e.clientY }; return; }
+    hold.pvx = hold.pvy = 0; hold.px = e.clientX; hold.py = e.clientY; hold.pt = performance.now();
+    if (e.pointerType === "touch") {
+      // a finger: sideways lifts it, so does resting on it; up or down is the page's own swipe
+      const p = (pend = { id: e.pointerId, x: e.clientX, y: e.clientY });
+      setTimeout(() => { if (pend === p && !hold.on && last.here) { pend = null; lift({ clientX: p.x, clientY: p.y, pointerId: p.id }); } }, 170);
+      return;
+    }
     lift(e); e.preventDefault();
   });
+  // once the dot is in the hand the gesture is the hand's: the page does not scroll under it
+  listen(grab, "touchmove", (e) => { if (hold.on && !hold.back && !hold.fly && e.cancelable) e.preventDefault(); }, { passive: false });
   listen(grab, "pointermove", (e) => {
     if (pend && e.pointerId === pend.id && !hold.on) {
       const dx = e.clientX - pend.x, dy = e.clientY - pend.y;
       if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) pend = null;                  // a scroll: the page has it
       else if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2 && last.here) { const p = pend; pend = null; lift(e, p.x); }
     }
-    if (hold.on && !hold.back) { hold.tx = clamp(e.clientX - hold.ox, 8, vw - 8); hold.ty = clamp(e.clientY - hold.oy, L.bar + 8, vh - 8); }
+    if (hold.on && !hold.back && !hold.fly) {
+      hold.tx = clamp(e.clientX - hold.ox, 8, vw - 8); hold.ty = clamp(e.clientY - hold.oy, L.bar + 8, vh - 8);
+      const now = performance.now(), ms = Math.max(4, now - hold.pt);      // how fast the hand is moving, for the throw
+      hold.pvx = lerp(hold.pvx, ((e.clientX - hold.px) / ms) * 1000, 0.5); hold.pvy = lerp(hold.pvy, ((e.clientY - hold.py) / ms) * 1000, 0.5); hold.px = e.clientX; hold.py = e.clientY; hold.pt = now;
+    }
   });
   const drop = (e) => {
     pend = null;
-    if (!hold.on || hold.back) return;
-    const dx = hold.tx - hold.x0, far = e.type === "pointerup" && (Math.abs(dx) > Math.min(220, vw * 0.3) || (Math.abs(dx) > 60 && (hold.tx <= 9 || hold.tx >= vw - 9)));      // carried to the edge of a narrow screen counts as thrown
-    hold.back = true;
+    if (!hold.on || hold.back || hold.fly) return;
+    const fresh = performance.now() - hold.pt < 110, vx = fresh ? hold.pvx : 0, vy = fresh ? hold.pvy : 0;
+    const dx0 = hold.tx - hold.x0, flick = e.type === "pointerup" && Math.abs(vx) > 850 && Math.abs(vx) > Math.abs(vy) && Math.abs(dx0) > 20 && vx * dx0 > 0;
+    const dx = flick ? vx : dx0, far = flick || e.type === "pointerup" && (Math.abs(dx) > Math.min(220, vw * 0.3) || (Math.abs(dx) > 60 && (hold.tx <= 9 || hold.tx >= vw - 9)));      // carried to the edge of a narrow screen counts as thrown
     try { grab.releasePointerCapture(e.pointerId); } catch (err) { /* fine */ }
     // thrown well to one side: the dot goes on to the room that lies that way (the first floor is walked right to left)
-    if (far && !glide && !override) { const f = ROOMS[hold.n - 1].floor, fwd = (dx > 0) === (f !== 1); userDir = fwd ? 1 : -1; if (fwd) nav.next(); else nav.prev(); }
+    const f = ROOMS[hold.n - 1].floor, fwd = (dx > 0) === (f !== 1), room = hold.n + (fwd ? 1 : -1), same = room >= 1 && room <= 15 && ROOMS[room - 1].floor === f;
+    if (far && !glide && !override) {
+      userDir = fwd ? 1 : -1;
+      // (along the floor it flies and lands on the line; at the end of a floor it comes home and the walk goes on by the stair)
+      if (same) hold.fly = { vx: clamp(Math.abs(vx) > 300 ? vx * 0.5 : Math.sign(dx) * 620, -1500, 1500), vy: clamp(vy * 0.4, -700, 300) - 240, t: 0, b: 0, sq: 0, end: false }; else hold.back = true;
+      if (fwd) nav.next(); else nav.prev();
+    } else hold.back = true;
   };
   listen(grab, "pointerup", drop); listen(grab, "pointercancel", drop);
+  // ── the reader's hand on the model ──
+  const uvT = [0, 0];
+  const padUV = (e) => {
+    const b = el.stage2.getBoundingClientRect(), rc = stage.spriteRect(ROOMS[actP.n - 1].id, rcT);
+    actP.mx = Math.round(e.clientX - b.left); actP.my = Math.round(e.clientY - b.top);
+    uvT[0] = (actP.mx - rc.x) / rc.w; uvT[1] = (actP.my - rc.y) / rc.h; return uvT;
+  };
+  const padMove = (e, first) => {
+    if (!actP.n) return;
+    const A = ACT[actP.n - 1], id = ROOMS[actP.n - 1].id, uv = padUV(e), du = uv[0] - A.tx, dv = uv[1] - A.ty;
+    A.tx = uv[0]; A.ty = uv[1]; A.at = lifeT;
+    if (!A.in) { A.in = true; if (A.k <= 0) { A.x = A.tx; A.y = A.ty; } }
+    else if (!first) {
+      if (id === "verdant") { A.lvx += clamp(du, -0.08, 0.08) * 16; A.lvy += clamp(dv, -0.08, 0.08) * 11; A.v = Math.min(1, A.v + (Math.abs(du) + Math.abs(dv)) * 0.8); }
+      A.acc = (A.acc || 0) + Math.abs(du) + Math.abs(dv);
+      if (A.acc > 0.15 && !PRESS[id] && id !== "tectonics" && id !== "keystone") A.used = true;
+    }
+    if (A.down) {
+      if (id === "common-ground") { A.far = clamp((Math.abs(e.clientX - actP.x0) / rcT.w) * 0.5, 0, 0.085); if (A.far > 0.02) A.used = true; }
+      else if (id === "atelier") { inkTo(actP.mx, actP.my, false); A.used = true; }
+    }
+    if (id === "keystone" && threads && e.pointerType === "mouse") {
+      const o = manifest.rooms[12].origin;
+      threads.firstChild.setAttribute("d", `M${(uv[0] * 400).toFixed(1)} ${(uv[1] * 300).toFixed(1)}L${(o[0] * 400).toFixed(1)} ${(o[1] * 300).toFixed(1)}`); threads.classList.add("aim");
+    }
+  };
+  const padPress = (e) => {
+    const A = ACT[actP.n - 1], id = ROOMS[actP.n - 1].id;
+    A.down = true;
+    if (id === "common-ground") { A.far = 0; actP.x0 = e.clientX; }
+    else if (id === "atelier") inkTo(actP.mx, actP.my, true);
+  };
+  // a finger: the gesture is the hand's own once it has gone sideways or has rested on the model; up or down is the page's swipe
+  const padOwn = (e) => { actP.own = true; padMove(e, true); padPress(e); };
+  // A resting mouse is not a hand. The walk brings each model in under wherever the pointer was left, so the model takes
+  // the hand only once the pointer has really travelled over it (or pressed); a room always arrives as its whole picture.
+  const padWake = (e) => {
+    if (actP.n !== actP.armN) { actP.armN = actP.n; actP.armX = e.clientX; actP.armY = e.clientY; actP.awake = false; }
+    if (!actP.awake && Math.hypot(e.clientX - actP.armX, e.clientY - actP.armY) > 14) actP.awake = true;
+    return actP.awake;
+  };
+  listen(actPad, "pointerenter", (e) => { if (e.pointerType === "mouse" && padWake(e)) padMove(e, true); });
+  listen(actPad, "pointermove", (e) => {
+    if (e.pointerType === "mouse") { if (padWake(e)) padMove(e, false); return; }
+    if (e.pointerId !== actP.id || !actP.n) return;
+    if (!actP.own) { const dx = e.clientX - actP.x0, dy = e.clientY - actP.y0; if (Math.abs(dx) > 7 && Math.abs(dx) > Math.abs(dy)) padOwn(e); else return; }
+    padMove(e, false);
+  });
+  listen(actPad, "pointerleave", (e) => { if (e.pointerType !== "mouse") return; actP.mx = -1; if (threads) threads.classList.remove("aim"); if (actP.n && !ACT[actP.n - 1].down) ACT[actP.n - 1].in = false; });
+  listen(actPad, "pointerdown", (e) => {
+    if (!actP.n || e.button) return;
+    const id = ROOMS[actP.n - 1].id;
+    actP.id = e.pointerId; actP.x0 = e.clientX; actP.y0 = e.clientY; actP.t0 = performance.now(); actP.own = false;
+    if (e.pointerType === "mouse") {
+      actP.armN = actP.n; actP.awake = true;
+      padMove(e, true); padPress(e);
+      if (PRESS[id]) { e.preventDefault(); try { actPad.setPointerCapture(e.pointerId); } catch (err) { /* fine */ } }
+    } else {
+      const ev = { clientX: e.clientX, clientY: e.clientY, pointerId: e.pointerId, pointerType: e.pointerType };
+      clearTimeout(actP.timer); actP.timer = setTimeout(() => { if (actP.id === ev.pointerId && !actP.own && actP.n) padOwn(ev); }, 160);
+    }
+  });
+  const padTap = (e) => {
+    const i = actP.n - 1, A = ACT[i], id = ROOMS[i].id;
+    if (id === "tectonics") { evJ[i] = Math.min(evJ[i], touch ? 0.42 : 0.5); A.set = true; A.used = true; }
+    else if (id === "keystone" && threads) {
+      const o = manifest.rooms[i].origin, ln = threads.children[1 + (threadI++ % 6)], uv = padUV(e);
+      ln.setAttribute("d", `M${(uv[0] * 400).toFixed(1)} ${(uv[1] * 300).toFixed(1)}L${(o[0] * 400).toFixed(1)} ${(o[1] * 300).toFixed(1)}`);
+      const go = ln.getAttribute("class") === "go" ? "go2" : "go"; ln.setAttribute("class", go);
+      A.v = 0.001; A.used = true;
+    } else if (e.pointerType !== "mouse" && !PRESS[id]) A.used = true;
+  };
+  const padUp = (e) => {
+    clearTimeout(actP.timer);
+    if (!actP.n || (e.pointerType !== "mouse" && e.pointerId !== actP.id)) return;
+    const A = ACT[actP.n - 1];
+    const tap = e.type === "pointerup" && performance.now() - actP.t0 < 450 && Math.hypot(e.clientX - actP.x0, e.clientY - actP.y0) < 9;
+    if (tap && e.pointerType !== "mouse" && !actP.own) padMove(e, true);            // a tap puts the hand there
+    if (tap) padTap(e);
+    A.down = false; A.at = lifeT; actP.own = false; actP.id = -1; inkLast = null;
+    if (e.pointerType === "mouse") { try { actPad.releasePointerCapture(e.pointerId); } catch (err) { /* fine */ } }
+  };
+  listen(actPad, "pointerup", padUp); listen(actPad, "pointercancel", padUp);
+  listen(actPad, "touchmove", (e) => { if (actP.own && e.cancelable) e.preventDefault(); }, { passive: false });
+  // Palette: the pin that is pointed at (or has the focus) picks its sample out of the board
+  pinEls.forEach((pin, j) => {
+    listen(pin, "pointerenter", (e) => { if (e.pointerType === "mouse") pinHot = j; }); listen(pin, "pointerleave", () => { if (pinHot === j) pinHot = -1; });
+    listen(pin, "focus", () => { try { if (pin.matches(":focus-visible")) pinHot = j; } catch (err) { /* fine */ } }); listen(pin, "blur", () => { if (pinHot === j) pinHot = -1; });
+  });
+
   // a focused link must never scroll the sticky stage sideways (it is not a scroller)
   listen(el.stage2, "scroll", () => { if (el.stage2.scrollLeft) el.stage2.scrollLeft = 0; if (el.stage2.scrollTop) el.stage2.scrollTop = 0; });
 
@@ -1459,7 +1886,7 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
     const R = [[0.24, 0.08, 0.42], [0.8, 0.62, 0.96]];
     for (const r of S.rooms) {
       R.push([r.stop, r.bEnd - 0.03, r.n % 5 === 0 ? r.e + 0.01 : r.e - 0.12]);      // a room may be rested in only once it has developed
-      if (r.n === 5 || r.n === 10) { const s = S.stairs[r.n / 5 - 1].s; R.push([s + 0.27, s + 0.2, s + 0.33, 1], [s + 0.675, s + 0.5, s + 0.78]); }
+      if (r.n === 5 || r.n === 10) { const s = S.stairs[r.n / 5 - 1].s; R.push([s + CLIMB.turn, s + CLIMB.turn - 0.1, s + CLIMB.turn + 0.1, 1], [s + CLIMB.stop, s + CLIMB.full + 0.06, s + CLIMB.shrink - 0.04]); }
     }
     const rf = S.roof.s, ss = S.street.s;
     R.push([rf + 0.36, rf + 0.26, rf + 0.46, 1], [rf + 1.45, rf + 1.06, ss + 0.01], [ss + 1.0, ss + 0.84, S.T + 1]);
@@ -1487,9 +1914,10 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
     return to ? y2Of(to[0]) : null;
   }
   // a scroll that comes to rest between two composed frames glides on to the one ahead (touch, the scrollbar, the keys)
+  let qaFree = false;                                   // QA: the page stays wherever a script puts it (no settle), so a scrub can be photographed
   let touching = false, idleT = 0, wheelPrev = -1e9, wheelFrom = -1, barHeld = false;
   const settle = () => {
-    if (touching || glide || override || jumping || filmOn || dead) return;
+    if (touching || glide || override || jumping || filmOn || dead || qaFree) return;
     if (barHeld) { if (armIdle) armIdle(); return; }
     const y = window.scrollY; if (y <= top1 + 2 || y >= top2 + len2) return;
     let to = restAt(y, userDir);
@@ -1607,7 +2035,7 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
       gsap.from("#cover h1 .l", { yPercent: 60, opacity: 0, duration: 1.1, stagger: 0.12, ease: "power4.out", delay: 0.5 });
       gsap.from("#cover .lockup, #cover .issue-line, #cover .cover-lede, #cover .cue, #cover .play", { opacity: 0, y: 14, duration: 0.9, stagger: 0.1, delay: 1.2, clearProps: "opacity,transform" });
     },
-    streamAll,
+    streamAll: () => { streamAll(); setTimeout(() => { loadTowerDepth(); loadFigures(); }, 2600); },
     /** Undo everything, for the switch to the static tier. */
     destroy() {
       dead = true; running = false;
@@ -1621,6 +2049,7 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
       cardRows.forEach((row) => { if (row && row.parentNode) row.parentNode.removeChild(row); });
       $$(".pin", el.over).forEach((p) => { p.style.left = ""; p.style.top = ""; });
       rooms.concat(figs, pinBoxes).forEach((e) => { if (e) { ["left", "top", "width", "height"].forEach((p) => { e.style[p] = ""; }); } });
+      actPad.remove(); cue.remove(); grab.remove(); heldDot.remove(); clearTimeout(actP.timer); evBoxes.forEach((b) => b && b.remove()); masts.forEach((m) => m.style.removeProperty("--gap"));
       goNav.remove(); roomLinks.forEach((a) => a.removeAttribute("tabindex")); datums.forEach((d) => d.remove());
       el.under.textContent = ""; if (el.lines) el.lines.textContent = "";
       el.dot.removeAttribute("style"); el.canvas.style.visibility = "hidden"; el.under.removeAttribute("style"); el.over.removeAttribute("style");
@@ -1632,6 +2061,12 @@ export function initMotion({ stage, manifest, data, bus, onFatal }) {
       stage.mode = "off";
     },
     get room() { return last.here; },
+    /** The street's sun (the dot at the end of the walk) as a circle in viewport px, for whoever receives the dot below. `on`: it is on the page now. */
+    sun() { const b = el.stage2.getBoundingClientRect(); return { x: b.left + streetCircle.x, y: b.top + streetCircle.y, r: streetCircle.r, on: !!last.street && b.bottom > 0 && b.top < window.innerHeight }; },
+    /** QA: the reader's hand in room n (1…15). */
+    act: (n) => ACT[n - 1],
+    /** QA: `nav.free = true` switches the idle settle off (scripted scrubs); false puts it back. */
+    get free() { return qaFree; }, set free(v) { qaFree = !!v; },
   };
 
   /** Lay the world out again at the same size (fonts arrived: the captions and mastheads have their real measures). */

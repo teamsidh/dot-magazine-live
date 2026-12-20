@@ -22,7 +22,7 @@ function makeBus() {
 const bus = makeBus();
 const DOT = (window.DOT = {
   tier: root.classList.contains("static") ? "static" : "motion", stops: data.STOPS.map((name) => ({ name, y: 0 })), stage: null, nav: null, bus,
-  goTo() {}, at: () => null, film: { play() {}, stop() {} }, sound: { on() {}, off() {} },
+  goTo() {}, at: () => null, dot: { sun: () => null }, film: { play() {}, stop() {} }, sound: { on() {}, off() {} },
 });
 
 let nav = null, stage = null, ui = null, sound = null, uiMod = null, manifest = null, settled = false;
@@ -76,7 +76,7 @@ function toStatic(room) {
   nav = null; stage = null;
   root.classList.remove("motion", "is-loading", "is-opening"); root.classList.add("static");
   removeLoader(); coverImg();
-  DOT.tier = "static"; DOT.nav = null; DOT.stage = null;
+  DOT.tier = "static"; DOT.nav = null; DOT.stage = null; DOT.dot = { sun: () => null };
   DOT.goTo = (name) => { const m = /^r(\d\d)$/.exec(name || ""); const el = m ? $("#room-" + m[1]) : document.getElementById(name); if (el) el.scrollIntoView(); };
   DOT.at = () => null;
   bus.emit("tier", { tier: "static" });
@@ -127,10 +127,20 @@ async function boot() {
   };
   let firstLeg = Promise.resolve();
   let hurry = false, legTween = null;
+  let legDone = () => {}, goal = 0;
+  const reach = (v) => {
+    if (noload || quick || v <= goal) return;
+    goal = v;
+    if (legTween) legTween.kill();
+    legTween = gsap.to(ld, { v, duration: hurry ? 0.12 : Math.max(0.3, (v - ld.v) / 50), ease: "power1.out", onUpdate: ldUp, onComplete: () => { if (goal >= 92) legDone(); } });
+    if (hurry) legTween.timeScale(4);
+  };
   if (noload || quick) removeLoader();
   else {
     root.classList.add("is-loading"); window.scrollTo(0, 0); setInert(true);
-    firstLeg = new Promise((r) => { legTween = gsap.to(ld, { v: 68, duration: 1.0, ease: "power2.out", onUpdate: ldUp, onComplete: r }); });
+    // real progress: each milestone raises the target; the counter eases to it and never runs ahead of the work
+    firstLeg = new Promise((r) => { legDone = r; });
+    reach(8);                                                   // the page and its scripts are here
     // any key, wheel or touch hurries the loader along
     const skip = () => { hurry = true; if (legTween) legTween.timeScale(4); ["keydown", "wheel", "touchstart", "pointerdown"].forEach((t) => window.removeEventListener(t, skip)); };
     ["keydown", "wheel", "touchstart", "pointerdown"].forEach((t) => window.addEventListener(t, skip, { passive: true }));
@@ -140,26 +150,26 @@ async function boot() {
   const bail = setTimeout(() => { if (!settled) toStatic(); }, 6000);
 
   try {
-    manifest = await fetch("assets/img/manifest.json").then((r) => { if (!r.ok) throw new Error("manifest " + r.status); return r.json(); });
+    manifest = await fetch("assets/img/manifest.json").then((r) => { if (!r.ok) throw new Error("manifest " + r.status); return r.json(); }); reach(24);
     const { createStage } = await import("./stage.js");
     const { initMotion } = await import("./motion.js");
     if (settled) return;
-    const canvas = $("#stage"); mark("mods");
+    const canvas = $("#stage"); mark("mods"); reach(38);
     stage = canvas ? createStage(canvas, { paper: manifest.paper || data.TONES.paper }) : null;
     if (!stage) { clearTimeout(bail); return toStatic(); }
     const tower = manifest.tower, big = window.innerWidth >= 900 || (window.devicePixelRatio || 1) > 2.5;
-    mark("stage");
+    mark("stage"); reach(46);
     // the picture is chosen by how many device pixels it has to fill: a 1x laptop does not need the 2400 px file
     const need = Math.max(window.innerWidth / 1.6, window.innerHeight) * (window.devicePixelRatio || 1);
     const img = await loadImage(!big ? tower.src[1400] : need <= 1100 && tower.src[1600] ? tower.src[1600] : tower.src[2400]);
-    if (settled) return; mark("img");
+    if (settled) return; mark("img"); reach(78);
     // decoded off the main thread where the browser can (the cover is opaque, so no alpha is at stake)
     let pic = img;
     try { if (window.createImageBitmap) pic = await createImageBitmap(img); } catch (e) { pic = img; }
     if (settled) return;
     await breathe();
     if (stage.setCover(pic, { aspect: tower.aspect, sun: tower.sun, sunR: tower.sunR }) === false) throw new Error("cover texture");
-    if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]);
+    if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]); reach(92);
     try { if (pic !== img && pic.close) pic.close(); } catch (e) { /* fine */ }
     await breathe();
     if (settled) return;
@@ -172,6 +182,9 @@ async function boot() {
     Object.defineProperty(DOT, "stops", { get: () => nav ? nav.stops : [], configurable: true });
     DOT.goTo = (name, instant) => nav && nav.goTo(name, { instant: !!instant });
     DOT.at = () => (nav ? nav.current() : null);
+    // the dot at the end of the walk: where the street's sun is, for whoever receives it below (see window event "dot:handoff")
+    DOT.dot = { sun: () => (nav && nav.sun ? nav.sun() : null) };
+    bus.on("dothandoff", (d) => { try { window.dispatchEvent(new CustomEvent("dot:handoff", { detail: d })); } catch (e) { /* fine */ } });
     await breathe();
     if (settled !== "motion") return;
 

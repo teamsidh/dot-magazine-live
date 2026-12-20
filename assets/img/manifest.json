@@ -1038,5 +1038,369 @@
     }
    }
   ]
+ },
+ "depth": {
+  "note": "Greyscale maps made from the pictures (tools/build-depth.mjs). Each file is two halves stacked: TOP half = depth (near = white 1, far = black; paper and sun disc = 0; the model runs about 0.14 to 1 and is carried a few pixels out into the flat paper and sun so a shift does not tear), BOTTOM half = matte (1 on the model, 0 on paper and sun) for gating relief light. px = [width, height] of the whole file; each half is px[0] x px[1]/2 and has the frame and uv of the picture (rooms: the full 4:3 frame of src, not the thumb crop). Sample depth at (u, v * 0.5), matte at (u, 0.5 + v * 0.5), v clamped half a texel inside its half. Lossy WebP: read the red channel, LINEAR, CLAMP_TO_EDGE, no mipmaps. Load lazily, after the colour picture. Full notes: scratchpad/climb/r6-pictures.md",
+  "rooms": [
+   {
+    "n": 1,
+    "id": "portrait",
+    "src": "assets/img/depth/01-portrait-depth-400.webp",
+    "px": [
+     400,
+     600
+    ]
+   },
+   {
+    "n": 2,
+    "id": "atmosphere",
+    "src": "assets/img/depth/02-atmosphere-depth-400.webp",
+    "px": [
+     400,
+     600
+    ]
+   },
+   {
+    "n": 3,
+    "id": "terrain",
+    "src": "assets/img/depth/03-terrain-depth-400.webp",
+    "px": [
+     400,
+     600
+    ]
+   },
+   {
+    "n": 4,
+    "id": "common-ground",
+    "src": "assets/img/depth/04-common-ground-depth-400.webp",
+    "px": [
+     400,
+     600
+    ]
+   },
+   {
+    "n": 5,
+    "id": "patina",
+    "src": "assets/img/depth/05-patina-depth-400.webp",
+    "px": [
+     400,
+     600
+    ]
+   },
+   {
+    "n": 6,
+    "id": "atelier",
+    "src": "assets/img/depth/06-atelier-depth-400.webp",
+    "px": [
+     400,
+     600
+    ]
+   },
+   {
+    "n": 7,
+    "id": "matter",
+    "src": "assets/img/depth/07-matter-depth-400.webp",
+    "px": [
+     400,
+     600
+    ]
+   },
+   {
+    "n": 8,
+    "id": "palette",
+    "src": "assets/img/depth/08-palette-depth-400.webp",
+    "px": [
+     400,
+     600
+    ]
+   },
+   {
+    "n": 9,
+    "id": "verdant",
+    "src": "assets/img/depth/09-verdant-depth-400.webp",
+    "px": [
+     400,
+     600
+    ]
+   },
+   {
+    "n": 10,
+    "id": "tectonics",
+    "src": "assets/img/depth/10-tectonics-depth-400.webp",
+    "px": [
+     400,
+     600
+    ]
+   },
+   {
+    "n": 11,
+    "id": "interface",
+    "src": "assets/img/depth/11-interface-depth-400.webp",
+    "px": [
+     400,
+     600
+    ]
+   },
+   {
+    "n": 12,
+    "id": "school",
+    "src": "assets/img/depth/12-school-depth-400.webp",
+    "px": [
+     400,
+     600
+    ]
+   },
+   {
+    "n": 13,
+    "id": "keystone",
+    "src": "assets/img/depth/13-keystone-depth-400.webp",
+    "px": [
+     400,
+     600
+    ]
+   },
+   {
+    "n": 14,
+    "id": "almanac",
+    "src": "assets/img/depth/14-almanac-depth-400.webp",
+    "px": [
+     400,
+     600
+    ]
+   },
+   {
+    "n": 15,
+    "id": "horizon",
+    "src": "assets/img/depth/15-horizon-depth-400.webp",
+    "px": [
+     400,
+     600
+    ]
+   }
+  ],
+  "tower": {
+   "src": "assets/img/depth/tower-depth-400.webp",
+   "px": [
+    400,
+    1000
+   ]
+  },
+  "street": {
+   "src": "assets/img/depth/street-depth-480.webp",
+   "px": [
+    480,
+    540
+   ]
+  }
+ },
+ "figures": {
+  "note": "The five relay figures on the tower (tools/build-figures.mjs). All rects are [u0, v0, u1, v1] and points [u, v] in tower uv (0..1, origin top left, the frame of tower.src[*]). bbox = the figure, tight. box = the frame of the file (bbox plus a margin). Each file is two halves stacked, greyscale: TOP = matte of the figure (1 = figure), BOTTOM = motion weight of the moving part (0 at part.pivot, 1 at the tool near part.tip, feathered). px = [width, height] of the whole file at the scale of tower-2400.webp; each half is px[0] x px[1]/2 and covers box. part.box = where the weight is above zero. Move the part by rotating the sampling point about part.pivot by angle * weight, |angle| up to part.maxAngle radians (tested; twice that starts to tear), or by shifting it by weight * 2 to 3 pixels of tower-2400. Lossy WebP: read the red channel, LINEAR, CLAMP_TO_EDGE. Full notes: scratchpad/climb/r6-pictures.md",
+  "of": "tower",
+  "scalePx": [
+   1919,
+   2400
+  ],
+  "list": [
+   {
+    "n": 1,
+    "id": "learn",
+    "word": "Learn",
+    "bbox": [
+     0.1605,
+     0.8254,
+     0.2225,
+     0.915
+    ],
+    "box": [
+     0.1532,
+     0.8196,
+     0.2298,
+     0.9208
+    ],
+    "src": "assets/img/figures/figure-1-learn.webp",
+    "px": [
+     147,
+     486
+    ],
+    "part": {
+     "name": "the writing hand and pen",
+     "maxAngle": 0.07,
+     "box": [
+      0.1688,
+      0.8467,
+      0.1944,
+      0.8638
+     ],
+     "pivot": [
+      0.1954,
+      0.8504
+     ],
+     "tip": [
+      0.173,
+      0.8513
+     ]
+    }
+   },
+   {
+    "n": 2,
+    "id": "draw",
+    "word": "Draw",
+    "bbox": [
+     0.1079,
+     0.5146,
+     0.2006,
+     0.5833
+    ],
+    "box": [
+     0.1006,
+     0.5088,
+     0.2079,
+     0.5892
+    ],
+    "src": "assets/img/figures/figure-2-draw.webp",
+    "px": [
+     206,
+     386
+    ],
+    "part": {
+     "name": "the drawing arm and pencil",
+     "maxAngle": 0.07,
+     "box": [
+      0.1443,
+      0.5267,
+      0.1704,
+      0.5446
+     ],
+     "pivot": [
+      0.1725,
+      0.5375
+     ],
+     "tip": [
+      0.148,
+      0.5367
+     ]
+    }
+   },
+   {
+    "n": 3,
+    "id": "make",
+    "word": "Make",
+    "bbox": [
+     0.3736,
+     0.4158,
+     0.4242,
+     0.4983
+    ],
+    "box": [
+     0.3663,
+     0.41,
+     0.4315,
+     0.5042
+    ],
+    "src": "assets/img/figures/figure-3-make.webp",
+    "px": [
+     125,
+     452
+    ],
+    "part": {
+     "name": "the arms and the lattice block",
+     "maxAngle": 0.03,
+     "box": [
+      0.3908,
+      0.4146,
+      0.4257,
+      0.4458
+     ],
+     "pivot": [
+      0.394,
+      0.4438
+     ],
+     "tip": [
+      0.4127,
+      0.4283
+     ]
+    }
+   },
+   {
+    "n": 4,
+    "id": "finish",
+    "word": "Finish",
+    "bbox": [
+     0.1923,
+     0.6379,
+     0.2434,
+     0.725
+    ],
+    "box": [
+     0.185,
+     0.6321,
+     0.2507,
+     0.7308
+    ],
+    "src": "assets/img/figures/figure-4-finish.webp",
+    "px": [
+     126,
+     474
+    ],
+    "part": {
+     "name": "the raised arm and brush",
+     "maxAngle": 0.06,
+     "box": [
+      0.2267,
+      0.6367,
+      0.2454,
+      0.6563
+     ],
+     "pivot": [
+      0.2272,
+      0.655
+     ],
+     "tip": [
+      0.2465,
+      0.6296
+     ]
+    }
+   },
+   {
+    "n": 5,
+    "id": "live",
+    "word": "Live",
+    "bbox": [
+     0.3491,
+     0.195,
+     0.4065,
+     0.275
+    ],
+    "box": [
+     0.3418,
+     0.1892,
+     0.4138,
+     0.2808
+    ],
+    "src": "assets/img/figures/figure-5-live.webp",
+    "px": [
+     138,
+     440
+    ],
+    "part": {
+     "name": "the forearm and the roll of drawings",
+     "maxAngle": 0.05,
+     "box": [
+      0.3653,
+      0.2208,
+      0.4085,
+      0.2479
+     ],
+     "pivot": [
+      0.3663,
+      0.2425
+     ],
+     "tip": [
+      0.4044,
+      0.2275
+     ]
+    }
+   }
+  ]
  }
 }

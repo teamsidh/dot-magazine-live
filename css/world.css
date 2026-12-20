@@ -285,12 +285,14 @@ html.motion .room.is-here>.ev{opacity:1;transform:none}
 html:not(.motion) .ev,html:not(.motion) .birds{display:none !important}
 html.motion.is-poster .ev,html.motion.is-roof .ev,html.motion.is-stair .ev{opacity:0 !important}
 /* 01 Portrait: four crop marks close on the sitter, as a picture is framed */
-html.motion .ev-portrait>i{position:absolute;width:calc(var(--u,700px) * .034);height:calc(var(--u,700px) * .034);border:0 solid var(--ink);opacity:0;transition:transform 0s linear .3s,opacity .2s linear}
-html.motion .ev-portrait>i:nth-child(1){left:calc(var(--x0) - 2.2%);top:calc(var(--y0) + 1%);border-width:1.5px 0 0 1.5px;transform:translate(-26px,-26px)}
-html.motion .ev-portrait>i:nth-child(2){right:calc(var(--x1) - 2.2%);top:calc(var(--y0) + 1%);border-width:1.5px 1.5px 0 0;transform:translate(26px,-26px)}
-html.motion .ev-portrait>i:nth-child(3){left:calc(var(--x0) - 2.2%);bottom:calc(var(--y1) + 3.4%);border-width:0 0 1.5px 1.5px;transform:translate(-26px,26px)}
-html.motion .ev-portrait>i:nth-child(4){right:calc(var(--x1) - 2.2%);bottom:calc(var(--y1) + 3.4%);border-width:0 1.5px 1.5px 0;transform:translate(26px,26px)}
-html.motion .room.is-here>.ev-portrait>i{opacity:1;transform:none;transition:transform 1.1s var(--ease) .7s,opacity .4s linear .7s;animation:crop-breathe 3.6s ease-in-out 2.2s infinite alternate}
+html.motion .ev-portrait>b{position:absolute;display:block}
+html.motion .ev-portrait>b>i{position:absolute;width:calc(var(--u,700px) * .034);height:calc(var(--u,700px) * .034);border:0 solid var(--ink);opacity:0;transition:transform 0s linear .3s,opacity .2s linear}
+html.motion .ev-portrait>b>i:nth-child(1){left:0;top:0;border-width:1.5px 0 0 1.5px;transform:translate(-26px,-26px)}
+html.motion .ev-portrait>b>i:nth-child(2){right:0;top:0;border-width:1.5px 1.5px 0 0;transform:translate(26px,-26px)}
+html.motion .ev-portrait>b>i:nth-child(3){left:0;bottom:0;border-width:0 0 1.5px 1.5px;transform:translate(-26px,26px)}
+html.motion .ev-portrait>b>i:nth-child(4){right:0;bottom:0;border-width:0 1.5px 1.5px 0;transform:translate(26px,26px)}
+html.motion .room.is-here>.ev-portrait>b>i{opacity:1;transform:none;transition:transform 1.1s var(--ease) .7s,opacity .4s linear .7s;animation:crop-breathe 3.6s ease-in-out 2.2s infinite alternate}
+html.motion .room.is-here>.ev-portrait.is-led>b>i{animation:none}
 @keyframes crop-breathe{from{scale:1}to{scale:1.22}}
 /* 04 Common Ground: the two words come from opposite sides and meet */
 html.motion .mast[data-n="4"] .mast-l:first-child>span{transform:translate(-.38em,108%)}
@@ -310,15 +312,10 @@ html.motion .room.is-here>.ev-keystone>i{animation:key-ring 4.2s cubic-bezier(.2
 /* 14 Almanac: a dial over the sun; its marker travels the arc as the quarter passes */
 html.motion .ev-almanac>svg{position:absolute;left:var(--ox);top:var(--oy);width:calc(var(--u,700px) * .75 * .0827 * 3.1);aspect-ratio:1;transform:translate(-50%,-50%);overflow:visible}
 html.motion .ev-almanac .dial{fill:none;stroke:var(--cobalt);stroke-width:9;stroke-dasharray:.55 7.77;stroke-dashoffset:.28;opacity:0;transition:opacity .3s linear}
-html.motion .ev-almanac .dial-hand{transform:rotate(-70deg);opacity:0}
+html.motion .ev-almanac .dial-hand{opacity:0}
 html.motion .ev-almanac .dial-hand circle{fill:var(--orange)}
 html.motion .room.is-here>.ev-almanac .dial{opacity:1;transition:opacity .8s linear .7s}
-html.motion .room.is-here>.ev-almanac .dial-hand{opacity:1;transition:opacity .5s linear .9s;animation:dial-day 16s ease-in-out .9s infinite alternate}
-@keyframes dial-day{from{transform:rotate(-70deg)}to{transform:rotate(70deg)}}
-@media (max-width:899px){
-  html.motion .ev-portrait>i:nth-child(odd){left:calc(var(--x0) + 3.5%)}
-  html.motion .ev-portrait>i:nth-child(even){right:calc(var(--x1) + 3.5%)}
-}
+html.motion .room.is-here>.ev-almanac .dial-hand{opacity:1;transition:opacity .5s linear .9s}
 
 /* the poster: one datum per level, all on the left, outside the stair tower and above their lines */
 html.motion.is-poster .datum[data-side="right"]{opacity:0}
@@ -335,12 +332,12 @@ html.motion.is-poster .datum[data-side="left"]{transform:translateX(calc(var(--u
 }
 
 /* 15 Horizon: the horizon is drawn out from the sun, to the left and to the right, ticked like a surveyor's line */
-html.motion .ev-horizon>i{position:absolute;top:var(--oy);height:9px;margin-top:-4px;width:46%;transform:scaleX(0);transition:transform .25s linear;
+html.motion .ev-horizon>i{position:absolute;top:var(--oy);height:9px;margin-top:-4px;width:calc(46% * var(--pull,1));transform:scaleX(0);transition:transform .25s linear;
   background:linear-gradient(var(--cobalt),var(--cobalt)) 0 4px/100% 1px no-repeat,repeating-linear-gradient(90deg,var(--cobalt) 0 1px,transparent 1px 22px) 0 0/100% 9px no-repeat}
 html.motion .ev-horizon>i:first-child{right:calc(100% - var(--ox) + var(--or-w));transform-origin:100% 50%}
 html.motion .ev-horizon>i:last-child{left:calc(var(--ox) + var(--or-w));transform-origin:0 50%}
 html.motion .room.is-here>.ev-horizon>i{transform:scaleX(1);transition:transform 1.8s var(--ease) .6s}
-@media (max-width:899px){html.motion .ev-horizon>i{width:30%}}
+@media (max-width:899px){html.motion .ev-horizon>i{width:calc(30% * var(--pull,1))}}
 
 /* ───────── the poster, second pass ───────── */
 /* at rest the dot reads the sheet aloud: the room it is on shows its label in solid ink, and the dot lands beside it */
@@ -399,3 +396,42 @@ html.motion.street-live .street-img{translate:calc(var(--px) * -26px) calc(var(-
 .room-name{font-variation-settings:"opsz" 11}
 html.motion .go-label i{font-variation-settings:"opsz" 6;font-weight:500}
 html.motion.near-room,html.motion.near-room #building,html.motion.near-room #building *{cursor:pointer}
+
+/* ───────── one action in every room: the reader's hand on the model (js/motion.js, `actFrame`) ───────── */
+html.motion .act-pad{position:absolute;left:0;top:0;z-index:5;display:none;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html.motion:not(.is-rooms) .act-pad,html.motion.is-stair .act-pad{display:none !important}
+html.motion .act-pad[data-act="common-ground"]{cursor:ew-resize}
+html.motion .act-pad[data-act="atelier"]{cursor:crosshair}
+html.motion .act-pad[data-act="tectonics"],html.motion .act-pad[data-act="keystone"],html.motion .act-pad[data-act="school"]{cursor:pointer}
+/* the cue: one word in a small label. Beside a mouse pointer where a press is needed; on a phone it sits on the floor line, opposite the room's number */
+html.motion .act-cue{position:absolute;left:0;top:0;z-index:6;display:inline-flex;align-items:center;gap:6px;padding:5px 9px 5px 7px;border-radius:999px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);font:600 11px/1 var(--text);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .25s linear;will-change:transform}
+html.motion .act-cue.on{opacity:1}
+html.motion .act-cue>i{width:6px;height:6px;border-radius:50%;background:var(--orange)}
+html.motion .act-cue>b{font-weight:600}
+@media (hover:none),(pointer:coarse){html.motion .act-cue{translate:-100% -50%}}
+html.motion:not(.is-rooms) .act-cue,html.motion.is-stair .act-cue,html.motion.is-holding .act-cue{opacity:0 !important}
+/* 04 Common Ground: the two words part with the two halves */
+html.motion .mast[data-n="4"].is-here .mast-l:first-child{translate:calc(var(--gap,0px) * -1) 0}
+html.motion .mast[data-n="4"].is-here .mast-l:last-child{translate:var(--gap,0px) 0}
+/* 06 Atelier: the reader's own stroke, on the plane of the name */
+html.motion .atelier-ink{position:absolute;opacity:0;pointer-events:none;transition:opacity .4s linear}
+html.motion .atelier-ink.on{opacity:.88}
+/* 13 Keystone: threads run from where the reader points to the keystone */
+html.motion .ev-keystone>.threads{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+html.motion .ev-keystone .threads path{fill:none;stroke:var(--orange);stroke-width:1.5;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;opacity:0}
+html.motion .ev-keystone .threads path.go{animation:thread-a 4.6s cubic-bezier(.3,.7,.2,1) both}
+html.motion .ev-keystone .threads path.go2{animation:thread-b 4.6s cubic-bezier(.3,.7,.2,1) both}
+@keyframes thread-a{0%{stroke-dashoffset:1;opacity:1}8%{stroke-dashoffset:0;opacity:1}75%{stroke-dashoffset:0;opacity:.85}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes thread-b{0%{stroke-dashoffset:1;opacity:1}8%{stroke-dashoffset:0;opacity:1}75%{stroke-dashoffset:0;opacity:.85}100%{stroke-dashoffset:0;opacity:0}}
+html.motion .ev-keystone .threads path.live{stroke-width:1;stroke-dasharray:.012 .018;stroke-dashoffset:0;transition:opacity .2s linear}
+html.motion .ev-keystone .threads.aim path.live{opacity:.75}
+/* 15 Horizon: a tick closes each end of the line the reader pulls */
+html.motion .ev-horizon>i::after{content:"";position:absolute;top:-4px;width:1px;height:17px;background:var(--cobalt)}
+html.motion .ev-horizon>i:first-child::after{left:0}
+html.motion .ev-horizon>i:last-child::after{right:0}
+
+/* the section view (entry and both climbs, wide screens): the foot strip's level steps aside while floors pass under it */
+@media (min-width:900px){
+  html.motion #hud .hud-level{transition:opacity .25s linear}
+  html.motion.is-stair #hud .hud-level{opacity:0}
+}

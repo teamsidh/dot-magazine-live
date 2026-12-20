@@ -936,7 +936,7 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
   /* ── the dot at the two doors: it waits on the ground line, walks to the door the reader picks, and goes in ── */
   const walker = (() => {
     const wrap = $("#doors"), w = $("#walker"), door = { a: $("#featured"), b: $("#brands") };
-    let want = null, pos = null, back = 0, last = null;
+    let want = null, pos = null, back = 0, last = null, held = false;
     const shown = (d) => !!d && d.getClientRects().length > 0;
     const keyOf = (el) => (el && door.a && door.a.contains(el) ? "a" : el && door.b && door.b.contains(el) ? "b" : null);
     /** How far in the reader is, 0 to 1: every tick and the name for door A, the brand for door B. */
@@ -958,7 +958,7 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
       else { const rest = (mark ? mark.getBoundingClientRect().right : t.left) - box.left + 22; x = rest + (sill - rest) * progress(k); }
       pos = { x, y, rise: a.height * 0.68, k };
       w.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)";
-      w.classList.add("is-on");
+      if (!held) w.classList.add("is-on");
       w.classList.toggle("is-home", pair && !k);
     }
     function rest() { clearTimeout(back); if (w) w.classList.remove("is-in"); [door.a, door.b].forEach((d) => d && d.classList.remove("is-through")); place(); }
@@ -989,6 +989,20 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
       if (typeof ResizeObserver === "function") { const ro = new ResizeObserver(place); ro.observe(wrap); undo.push(() => ro.disconnect()); }
       // the draft opened in another tab: when the reader comes back, the dot goes in again where they can see it
       listen(document, "visibilitychange", () => { if (!document.hidden && last && Date.now() - last.at < 120000 && shown(door[last.k])) { const k = last.k; last = null; setTimeout(() => through(k, true), 350); } });
+      // The hand-off (motion tier): while the reader is in the building the dot is the street's sun, so it is not here.
+      // It arrives on this ground line when the line is well in view, and leaves again if the reader walks back up
+      // (window event "dot:handoff", phase "back"). With no event and in the plain tiers it simply waits here.
+      if (tier === "motion" && !reducedMotion() && typeof IntersectionObserver === "function" && typeof w.animate === "function") {
+        held = true;
+        const arrive = () => {
+          if (!held) return; held = false; place();
+          try { w.animate([{ scale: "0" }, { scale: "1.4", offset: 0.55 }, { scale: "1" }], { duration: 560, easing: "cubic-bezier(.2,.7,.3,1)" }); } catch (e) { /* it is simply there */ }
+        };
+        const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting && e.intersectionRatio >= 0.98)) arrive(); }, { rootMargin: "0px 0px -9% 0px", threshold: [0.98, 1] });   // the whole door head, so its ground line is in view
+        $$(".door-top", wrap).forEach((t) => io.observe(t));
+        listen(window, "dot:handoff", (e) => { if (!e.detail) return; if (e.detail.phase === "back") { held = true; w.classList.remove("is-on"); } else if (e.detail.phase === "leave") arrive(); });
+        undo.push(() => { io.disconnect(); held = false; });
+      }
       place();
     });
     return { place, through, rest, want: (k) => { want = k; if (w && w.classList.contains("is-in")) rest(); else place(); } };
@@ -1206,7 +1220,9 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
       if (!form.getAttribute("action")) { form.setAttribute("action", WA); form.setAttribute("method", "get"); form.setAttribute("target", "_blank"); }
       form.noValidate = true;                                     // our own inline message, not the browser's bubble
       if (brand) brand.setAttribute("aria-required", "true");
-      [brand, product].forEach((input) => listen(input, "input", () => { updateB(); remember(); if (input === brand) brandOk(false); }));
+      const swing = () => { if (!liveTag || reducedMotion()) return; liveTag.classList.remove("is-typed"); void liveTag.offsetWidth; liveTag.classList.add("is-typed"); };
+      listen(liveTag, "animationend", (e) => { if (e.animationName === "tag-typed") liveTag.classList.remove("is-typed"); });
+      [brand, product].forEach((input) => listen(input, "input", () => { updateB(); remember(); if (input === brand) brandOk(false); swing(); }));
       listen(form, "submit", (e) => {
         if (!brandOk(true)) { e.preventDefault(); focusQuiet(brand); return; }
         // composed here, synchronously; the browser's own form submission opens the draft (no window.open)
@@ -1242,6 +1258,106 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
     listen(document, "pointerdown", (e) => { if (isOpen() && e.target.closest && !e.target.closest("#takeMenu, #barTake")) { state.barHold = 0; close(false); } }, true);
     listen(document, "focusin", (e) => { if (isOpen() && e.target.closest && !e.target.closest("#takeMenu, #barTake")) { state.barHold = 0; close(false); } });
     listen(window, "resize", () => { if (isOpen() && !isPhone()) close(false); });
+  });
+
+  /* ── the closing image: the dot comes to rest as the full stop of the last line, then of the mark ── */
+  // Motion tier only. The line and the mark wait unlit (html.end-armed); the dot drops onto "alone", rests there as
+  // its full stop, and when the mark is in view crosses to it and becomes the logo's own full stop. Played once.
+  // Every step has a timer behind it, so a hidden tab or a missing animation still ends on the finished frame.
+  part("ending", () => {
+    const foot = $(".foot"), fly = $("#endDot"), ball = fly ? fly.firstElementChild : null;
+    const line = $(".foot-line"), stop = line ? $(".stop", line) : null, mark = $(".foot-mark"), img = mark ? $("img", mark) : null;
+    if (tier !== "motion" || reducedMotion() || !foot || !fly || !ball || !stop || !img || typeof fly.animate !== "function" || typeof IntersectionObserver !== "function") return;
+    let SLOW = 1; try { SLOW = Math.max(1, +new URLSearchParams(location.search).get("endslow") || 1); } catch (e) { SLOW = 1; }   // QA: ?endslow=8 plays the ending slowly
+    const BASE = 240, DOT = { x: 0.5829, y: 0.852, d: 0.0678 };      // the mark's full stop, as fractions of the logo's box
+    let phase = 0, seenMark = false, anims = [], timers = [], due = false;
+    const cls = (c) => root.classList.add(c);
+    const at = () => {
+      const f = foot.getBoundingClientRect(), s = stop.getBoundingClientRect(), m = img.getBoundingClientRect();
+      return {
+        top: Math.max(0, -f.top),                                    // the highest point of the footer still on screen
+        a: { x: s.left + s.width / 2 - f.left, y: s.top + s.height / 2 - f.top, k: s.width / BASE },
+        b: { x: m.left + m.width * DOT.x - f.left, y: m.top + m.height * DOT.y - f.top, k: (m.width * DOT.d) / BASE },
+      };
+    };
+    const put = (p) => { fly.style.transform = `translate(${p.x.toFixed(2)}px,${p.y.toFixed(2)}px)`; ball.style.transform = `scale(${p.k.toFixed(4)})`; };
+    const clear = () => { anims.forEach((a) => { try { a.cancel(); } catch (e) { /* fine */ } }); anims = []; timers.forEach(clearTimeout); timers = []; due = false; };
+    const run = (el, frames, opts) => { const a = el.animate(frames, Object.assign({ fill: "both" }, opts)); anims.push(a); return a; };
+    const H = BASE / 2;
+    // a disc of scale (kx, ky), dy below its resting centre; `foot` keeps its lowest point on the resting disc's baseline
+    const tf = (dy, kx, ky = kx, foot = 0) => `translateY(${(dy + (foot ? (foot - ky) * H : 0)).toFixed(2)}px) scale(${kx.toFixed(4)},${ky.toFixed(4)})`;
+    /** Where the dot may come from without touching a letter: the clear column between the line and the footer's
+        links (wide screens), or the open baseline to the right of "alone" (phones). */
+    const way = (g) => {
+      const f = foot.getBoundingClientRect(), a = g.a, r = a.k * H, nav = $(".foot-nav", foot), n = nav ? nav.getBoundingClientRect() : null;
+      let textR = 0;                                                 // the right edge of the lines set above the last one
+      try { const rg = document.createRange(); rg.selectNodeContents(line); Array.from(rg.getClientRects()).forEach((q) => { if (q.bottom - f.top < a.y - r) textR = Math.max(textR, q.right - f.left); }); } catch (e) { textR = f.width; }
+      const beside = n && n.left - f.left > a.x && n.top - f.top < a.y + r + 8 && n.bottom - f.top > a.y - r - 8;
+      if (!beside) return { mode: "roll", xs: f.width + r + 12 };
+      const xs = Math.min(n.left - f.left - 40, a.x + 380), xl = Math.max(a.x + (xs - a.x) * 0.55, textR + 30);
+      return xl < xs - 8 ? { mode: "fall", xs, xl } : { mode: "pop" };
+    };
+    /** The dot arrives and comes to rest as the full stop of the line. */
+    function drop() {
+      if (phase) return; phase = 1;
+      const g = at(), a = g.a, k = a.k, w = way(g), tr = (x) => ({ transform: `translate(${x.toFixed(2)}px,${a.y.toFixed(2)}px)` });
+      let T = 1000 * SLOW, lit = 0.9;
+      fly.classList.add("is-on"); put(a);
+      if (w.mode === "fall") {
+        // down the clear column, onto the baseline of the line, and along it to the end of the sentence
+        const F = 0.4; T = 1180 * SLOW;
+        run(fly, [Object.assign(tr(w.xs), { easing: "linear" }), Object.assign(tr(w.xl), { offset: F, easing: "cubic-bezier(.3,.6,.4,1)" }), tr(a.x)], { duration: T });
+        run(ball, [
+          { transform: tf(g.top - 30 - a.y, k), easing: "cubic-bezier(.5,0,.95,.6)" },
+          { transform: tf(0, k * 1.2, k * 0.8, k), offset: F, easing: "cubic-bezier(.2,.7,.3,1)" },
+          { transform: tf(-k * H * 1.1, k), offset: F + 0.13, easing: "cubic-bezier(.5,0,.85,.6)" },
+          { transform: tf(0, k * 1.06, k * 0.94, k), offset: F + 0.26, easing: "ease-out" },
+          { transform: tf(0, k), offset: F + 0.34 },
+          { transform: tf(0, k) },
+        ], { duration: T });
+      } else if (w.mode === "roll") {
+        T = 1050 * SLOW;
+        run(fly, [tr(w.xs), tr(a.x)], { duration: T, easing: "cubic-bezier(.2,.75,.25,1)" });
+      } else {
+        T = 520 * SLOW; lit = 0.5;
+        run(ball, [{ transform: tf(0, 0.0001) }, { transform: tf(0, k * 1.25), offset: 0.6 }, { transform: tf(0, k) }], { duration: T, easing: "cubic-bezier(.2,.7,.3,1)" });
+      }
+      timers.push(setTimeout(() => { cls("end-line"); snd("tick"); }, T * lit));
+      timers.push(setTimeout(() => { if (phase !== 1) return; phase = 2; clear(); put(at().a); if (seenMark) later(cross, 380 * SLOW); }, T + 30));
+    }
+    /** From the line to the mark: one throw. It passes behind the letters and takes its place under the T, and the mark lights. */
+    function cross() {
+      if (phase !== 2) return; phase = 3; clear();
+      const g = at(), a = g.a, b = g.b, D = b.y - a.y, far = Math.hypot(b.x - a.x, D);
+      const T = Math.round(Math.max(820, Math.min(1250, 620 + far * 0.75))) * SLOW, HIT = 0.76;
+      // a true parabola: x runs evenly, y leaves the line with a small hop of L px and falls. As a timing curve,
+      // y(t) = v·t + (1 − v)·t² is cubic-bezier(1/3, v/3, 2/3, v/3 + 1/3).
+      const L = D > 60 ? 26 : 0, v = D > 60 ? -(2 * L + 2 * Math.sqrt(L * L + L * D)) / D : 0;
+      const arc = `cubic-bezier(.3333,${(v / 3).toFixed(4)},.6667,${(v / 3 + 1 / 3).toFixed(4)})`;
+      cls("end-stop");                                               // the line keeps its own full stop as the dot leaves it
+      put(b);
+      run(fly, [{ transform: `translate(${a.x}px,${b.y}px)` }, { transform: `translate(${b.x}px,${b.y}px)` }], { duration: T * HIT, easing: "linear" });
+      run(ball, [
+        { transform: tf(a.y - b.y, a.k), easing: arc },
+        { transform: tf(0, b.k * 1.09, b.k * 0.87, b.k), offset: HIT, easing: "cubic-bezier(.2,.7,.3,1)" },
+        { transform: tf(0, b.k * 0.975, b.k * 1.035, b.k), offset: 0.89, easing: "ease-in-out" },
+        { transform: tf(0, b.k) },
+      ], { duration: T });
+      timers.push(setTimeout(() => { cls("end-mark-lit"); snd("tick"); }, T * HIT));
+      timers.push(setTimeout(() => { if (phase !== 3) return; phase = 4; clear(); cls("end-mark-lit"); cls("end-mark"); fly.classList.remove("is-on"); io.disconnect(); }, T + 60));
+    }
+    function later(fn, ms) { if (due) return; due = true; timers.push(setTimeout(() => { due = false; fn(); }, ms)); }
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (e.target === line && e.isIntersecting && e.intersectionRatio >= 0.6) drop();
+        if (e.target === mark && e.isIntersecting && e.intersectionRatio >= 0.7) { seenMark = true; if (phase === 2) later(cross, 200 * SLOW); else if (!phase) drop(); }
+      });
+    }, { threshold: [0.6, 0.7, 0.9] });
+    root.classList.add("end-armed");
+    io.observe(line); io.observe(mark);
+    // the dot at rest follows a resize
+    listen(window, "resize", () => { if (phase === 2) put(at().a); });
+    undo.push(() => { io.disconnect(); clear(); phase = 9; fly.classList.remove("is-on"); root.classList.remove("end-armed", "end-line", "end-stop", "end-mark-lit", "end-mark"); });
   });
 
   /* ── the loader steps aside for the first wheel, key or touch, once the page under it is ready ──── */

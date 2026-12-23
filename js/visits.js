@@ -1,0 +1,38 @@
+
+(() => {
+  if (location.hostname !== "dot-magazine.dezignbank.com") return;
+  const KEY = "phc_u8V5CZcSx6UfMzocudv9j8ABBMWjtxwHvmULgaZpULK8", waiting = [];
+  let counter = null;
+  const count = (action) => { if (counter) counter.capture("magazine_action", { action }); else waiting.push(action); };
+  const start = () => {
+    const s = document.createElement("script");
+    s.src = "https://us-assets.i.posthog.com/static/array.js"; s.async = true; s.crossOrigin = "anonymous";
+    s.onload = () => {
+      window.posthog.init(KEY, {
+        api_host: "https://us.i.posthog.com", ui_host: "https://us.posthog.com", defaults: "2026-08-30",
+        persistence: "sessionStorage", person_profiles: "identified_only",
+        capture_pageview: "history_change", capture_pageleave: true,
+        autocapture: false, rageclick: false, capture_dead_clicks: false, capture_heatmaps: false, capture_exceptions: false, capture_performance: false,
+        disable_session_recording: true, disable_surveys: true, advanced_disable_flags: true, disable_external_dependency_loading: true,
+        loaded: (p) => { p.register({ application: "dot-magazine" }); counter = p; waiting.splice(0).forEach(count); },
+      });
+    };
+    document.head.append(s);
+  };
+  const soon = () => (window.requestIdleCallback ? requestIdleCallback(start, { timeout: 2000 }) : setTimeout(start, 600));
+  if (document.readyState === "complete") soon(); else addEventListener("load", soon, { once: true });
+  addEventListener("click", (e) => {
+    const t = e.target instanceof Element ? e.target.closest("a[href], button") : null; if (!t) return;
+    const href = t.getAttribute("href") || "", door = t.closest("#featured") ? "project" : t.closest("#brands") ? "brand" : "other";
+    if (/^https:\/\/wa\.me\//.test(href)) { if (!e.defaultPrevented) count("whatsapp_" + door); }
+    else if (/^mailto:/.test(href)) { if (!e.defaultPrevented) count("email_" + door); }
+    else if (/#featured$/.test(href)) count("go_to_get_featured");
+    else if (/#brands$/.test(href)) count("go_to_request_to_join");
+    else if (/^sample\//.test(href)) count("open_sample");
+    else if (t.id === "play") count("play_film");
+    else if (t.matches("[data-save]")) count("card_save");
+    else if (t.matches("[data-share]")) count("card_share");
+    else if (t.matches("[data-film]")) count("card_film");
+    else if (t.matches(".brands")) count("brands_switch");
+  });
+})();

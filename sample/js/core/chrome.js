@@ -79,6 +79,7 @@ export function init(ctx) {
   document.body.append(measure);
   function fitRails() {
     doc.classList.toggle("large",measure.offsetWidth>19);
+    if (doc.classList.contains("is-immersive")) return;
     const bottom = reach.offsetHeight - parseFloat(getComputedStyle(reach).paddingBottom) + (innerWidth<700 ? 4:6);
     const top = bar.offsetHeight - parseFloat(getComputedStyle(bar).paddingTop);
     if (bottom>0) doc.style.setProperty("--reach",bottom+"px");
@@ -171,7 +172,7 @@ export function init(ctx) {
     if (!a) return;
     returnFocus = null; sheet.classList.remove("is-closing");
     const rel = ctx.router.relOf(a.href), r = rel == null ? null : ctx.router.parse(rel), cur = ctx.router.current;
-    if (!r || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (cur && r.path === cur.path && (r.hash || "") === (cur.hash || ""))) sheet.close();
+    if (!r || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || ctx.router.same(r, cur)) sheet.close();
     else sheet.dataset.leaving = "1";
   });
   contentsBtn.addEventListener("click", () => (sheet.open ? closeContents() : openContents()));
@@ -242,7 +243,7 @@ export function init(ctx) {
     "Open all six project details.", "Tap through the project.", "See the tower from street to stair.",
     "Choose a point to see its detail.", "Drag the line to compare.", "Send this exact view.",
     "Play two silent project films.", "Switch on to see product names.", "Open a material for four views.",
-    "Compare full and half pages.", "Find a picture by theme.", "Frame one picture four ways.", "See what comes next."
+    "Compare full and half pages.", "Find a picture by theme.", "Make a card your own.", "See what comes next."
   ];
   function updateTrail(){
     for(const a of cards) {
@@ -337,7 +338,7 @@ export function init(ctx) {
       el.querySelector(".facts")?.scrollIntoView({block:"center"});
       more?.focus({preventScroll:true});
     }
-    if(n==="15") ctx.share?.focusInline?.();
+    if(n==="15") ctx.cardStudio?.focus();
     if(n==="02" && cause==="start") openContents();
     showFeature(n);
   });

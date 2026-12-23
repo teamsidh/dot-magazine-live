@@ -5,7 +5,7 @@ export function init(ctx) {
     {target:"contents",text:()=>"Open Contents to find all ten pages and sixteen features."},
     {target:"brands",page:"07",text:()=>`Turn Brands on. ${fine() ? "Hover over" : "Tap"} the picture once to see every product name.`},
     {target:"picture",page:"03",text:()=>`${fine() ? "Click" : "Tap"} the reader to zoom in or share just this picture.`},
-    {target:"studio",page:"09",text:()=>"Choose a page, product or picture. Share its link or make a card."}
+    {target:"studio",page:"09",text:()=>"Make a card your own. Change its words, picture, look, paper and shape, then save it."}
   ];
   let origin, serial = 0;
   const background = ["issue","bar","reach"].map(id=>document.getElementById(id));
@@ -35,7 +35,7 @@ export function init(ctx) {
   let index = -1, isOpen = false, returnFocus = null;
   const visible = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && getComputedStyle(el).visibility !== "hidden"; };
   function targetOf(name) {
-    if(name==="studio") return ctx.pageEl("09").querySelector(".seg--fmt");
+    if(name==="studio") return ctx.pageEl("09").querySelector(".popup__tabs");
     if (name === "picture") {
       for (const id of ctx.turn.current.pages) {
         const el = ctx.pageEl(id);
@@ -95,7 +95,7 @@ export function init(ctx) {
     const scroller = ctx.pageEl(page);
     if (step.page) scroller.scrollTop=0;
     if (step.target==="brands") ctx.tags?.preview(scroller);
-    if (step.target==="studio") { ctx.share.focusInline(); targetOf("studio")?.scrollIntoView({block:"nearest"}); ctx.feature("15"); }
+    if (step.target==="studio") { ctx.cardStudio.focus(); ctx.feature("15"); }
     nEl.textContent = index + 1;
     text.textContent = step.text();
     pips.forEach((p,k) => p.classList.toggle("is-on",k<=index));

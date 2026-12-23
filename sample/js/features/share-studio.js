@@ -242,12 +242,6 @@ export function init(ctx) {
       this.st = { format: "story", blur: false };
       this.render();
       this.bind();
-      if (root.matches('[data-ui="share-studio"]') && "IntersectionObserver" in window) {
-        this.waitForPreview = new IntersectionObserver(entries => {
-          if (entries.some(e => e.isIntersecting)) this.activate();
-        }, {rootMargin:"100px"});
-        this.waitForPreview.observe(this.frame.parentElement);
-      }
       this.setSubject(initial);
     }
     render() {
@@ -364,18 +358,12 @@ export function init(ctx) {
       this.scale = scale;
       return scale;
     }
-    activate() {
-      if (!this.waitForPreview) return;
-      this.waitForPreview.disconnect();
-      this.waitForPreview = null;
-      this.redraw();
-    }
     redraw() {
       cancelAnimationFrame(this.raf);
       const token = this.token = (this.token || 0) + 1;
       this.raf = requestAnimationFrame(async () => {
         const scale = this.size();
-        if (!scale || this.waitForPreview) return;
+        if (!scale) return;
         const snapshot = { ...this.st };
         await fonts();
         if (token !== this.token) return;
@@ -445,9 +433,6 @@ export function init(ctx) {
     }
     bind() {
       const app = this.app;
-      const announce = () => { if (app.closest(".pictures")) ctx.feature?.("15"); };
-      app.addEventListener("focusin", announce);
-      app.addEventListener("pointerdown", announce);
       app.addEventListener("change", e => {
         const t = e.target;
         if (t.name === this.id + "-fmt") {
@@ -654,7 +639,7 @@ export function init(ctx) {
     animation.oncancel = animation.onfinish = () => overlay.remove();
   }
   const snapshot = img => img?.naturalWidth && { src: img.currentSrc, rect: img.getBoundingClientRect() };
-  let shareSheet, studioSheet, sheetStudio, inline;
+  let shareSheet, studioSheet, sheetStudio;
   function open(subject = { kind: "issue" }) {
     const d = describe(subject);
     if (!d) return;
@@ -689,35 +674,9 @@ export function init(ctx) {
     };
     shareSheet.show();
   }
-  const inlineHost = () => ctx.pageEl("09")?.querySelector('[data-ui="share-studio"]');
-  function mountInline() {
-    if (inline) return inline;
-    const host = inlineHost();
-    if (!host) return null;
-    inline = new Studio(host, { kind: "picture", id: "tower" });
-    return inline;
-  }
-  function focusInline() {
-    const s = mountInline();
-    if (!s) return;
-    s.activate();
-    s.size();
-    const heading = s.root.querySelector("h2");
-    if (!ctx.guide?.isOpen) heading.focus({ preventScroll: true });
-    s.root.scrollIntoView({ block: "start", behavior: "instant" });
-    if (!ctx.guide?.isOpen) ctx.feature?.("15");
-  }
   function studio(subject = { kind: "issue" }, img, from = snapshot(img)) {
-    if (ctx.router.current?.kind === "page" && ctx.router.current.page === "09" && inlineHost()) {
-      const s = mountInline();
-      s.picker.open = false;
-      s.setSubject(subject);
-      focusInline();
-      fly(s, from);
-      return;
-    }
     if (!studioSheet) {
-      studioSheet = makeSheet("studio", "Share studio");
+      studioSheet = makeSheet("studio", "Make a card");
       const box = document.createElement("div");
       box.className = "studio studio--sheet";
       studioSheet.body.append(box);
@@ -729,14 +688,10 @@ export function init(ctx) {
     studioSheet.show();
     fly(sheetStudio, from);
   }
-  ctx.bus.on("view", ({ pages }) => {
-    if (pages.includes("09") && ctx.guide?.isOpen) mountInline();
-  });
-  ctx.bus.on("route", ({ route }) => {
+  ctx.bus.on("route", () => {
     settle();
     shareSheet?.hide();
     studioSheet?.hide();
-    if (route.kind === "page" && route.page === "09") mountInline();
   });
-  ctx.share = { open, studio, describe, focusInline };
+  ctx.share = { open, studio, describe, copy };
 }

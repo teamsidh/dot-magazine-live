@@ -65,6 +65,7 @@ async function boot() {
     isSpread: () => mq(issue.spreadQuery).matches,
     overlays: new Map(),
     share: null,
+    cardStudio: null,
   };
   ctx.overlays.register = (kind, api) => ctx.overlays.set(kind, api);
   window.__dot = ctx;
@@ -98,7 +99,7 @@ async function boot() {
     await share();
     if (source === ctx.router.current) ctx.share[key](...args);
   }]));
-  ctx.prepare = async ({page,kind}) => {
+  ctx.prepare = async ({page,kind,card}, cause) => {
     const tasks = [];
     if (page <= "02") tasks.push(style("opening"));
     if (["03","04"].includes(page)) tasks.push(style("feature"));
@@ -106,7 +107,7 @@ async function boot() {
     if (page === "04") tasks.push(feature("stack").then(() => Promise.all([feature("hotspots"),feature("reveal")])));
     if (page >= "05") tasks.push(style("commerce"));
     if (page >= "05" && page <= "08") tasks.push(style("places"),feature("tags").then(() => feature("moodboard")));
-    if (page === "09") tasks.push(share(), feature("pictures"));
+    if (page === "09") tasks.push(share(), feature("pictures"), style("pop-up-card").then(() => feature("pop-up-card/studio")).then(() => card && ctx.cardStudio?.open(card,cause)));
     if (kind === "story") tasks.push(feature("story"));
     if (kind === "product") tasks.push(feature("product"));
     if (kind === "picture" || kind === "product" || ["03","04"].includes(page)) tasks.push(style("loupe"),feature("loupe"));
@@ -120,7 +121,7 @@ async function boot() {
   ctx.fullscreen = fullscreen.init(ctx);
   ctx.cues = cues.init(ctx);
   const entry = ctx.router.parse(ctx.router.relOf(location.href));
-  await ctx.prepare(entry || {page:"01"});
+  await ctx.prepare(entry || {page:"01"}, "start");
   ctx.router.start();
   doc.classList.add("is-ready");
 }

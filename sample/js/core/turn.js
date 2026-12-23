@@ -87,6 +87,7 @@ export function init(ctx) {
   const div = (cls) => { const d = document.createElement("div"); d.className = cls; return d; };
   const deg = (r) => (r * 180) / Math.PI;
   function copy(el) {
+    bus.emit("copy", { el });
     const c = el.cloneNode(true);
     c.removeAttribute("id");
     c.dataset.state = "flip";

@@ -72,7 +72,6 @@ html:not(.js) :is(.pictures__jump,.index__more,.index__chips,.index__card),.js .
 }
 @media (min-width:700px) and (max-width:1099px) { .pictures__head .display { font-size:clamp(2.5rem,6vw,4rem) } }
 .studio { display:grid; gap:var(--s4); align-content:start; min-width:0; container-type:inline-size; overflow-wrap:anywhere }
-.pictures > .studio { scroll-margin-top:env(safe-area-inset-top) }
 @media (max-width:1099px) {
   .pictures .studio { border-top:1px solid var(--rule); padding-top:var(--s4); margin-top:var(--s4) }
 }
@@ -209,13 +208,6 @@ html:not(.js) :is(.pictures__jump,.index__more,.index__chips,.index__card),.js .
   .share-sheet__panel { width:min(30rem,95vw); border-radius:16px }
   .share-sheet--studio .share-sheet__panel { width:min(64rem,95vw) }
 }
-@media (max-width:699px) {
-  .pictures .studio { gap:var(--s2); padding-top:var(--s2) }
-  .pictures .studio__mat { height:clamp(186px,calc(100svh - 590px),340px) }
-  .pictures .studio__app,.pictures .studio__controls { gap:var(--s2) }
-  .pictures .studio__subject { column-gap:var(--s2) }
-  .pictures .studio__subject-name { font-size:1.3rem }
-}
 @media (max-width:699px) and (min-height:811px) {
   .index__grid li { --square:96px }
   .index__grid { row-gap:20px }
@@ -230,8 +222,4 @@ html:not(.js) :is(.pictures__jump,.index__more,.index__chips,.index__card),.js .
   .studio__controls:has(.studio__pick:not([open])) .studio__blur { grid-column:1 }
   .studio__blur:not([hidden]) + .studio__pick:not([open]) { grid-column:2; border:0; justify-self:end }
   .studio__pick summary { gap:4px }
-}
-@media (min-width:700px) and (max-width:1099px) {
-  .js .pictures > .studio { min-height:calc(100svh - var(--bar) - var(--reach) - var(--s5) - var(--s3)) }
-  .pictures .studio__mat { height:min(52svh,75cqw) }
 }

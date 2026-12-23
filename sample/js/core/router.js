@@ -3,6 +3,7 @@ export function init(ctx) {
   const { issue } = ctx;
   const bySlug = new Map(issue.pages.map((p) => [p.slug, p]));
   const productIds = new Set(issue.products.map((p) => p.id));
+  const pictureIds = new Set(Object.keys(issue.pictures));
   const reserved = new Set(issue.reserved || ["story", "finish", "share"]);
   let current = null, depth = 0, generation = 0;
   const returns = new Map();
@@ -19,13 +20,13 @@ export function init(ctx) {
     writeAddress();
     const ticket = ++generation;
     settle();
-    try { await ctx.prepare(r); } catch (e) { console.error(e); location.assign(ctx.url(r.path) + r.hash); return; }
+    try { await ctx.prepare(r, cause); } catch (e) { console.error(e); location.assign(address(r)); return; }
     if (ticket !== generation) return;
     const { source, replace } = extra;
     function commit() {
       if (ticket !== generation) return;
       if (cause === "go") {
-        const url = ctx.url(r.path) + (r.hash || "");
+        const url = address(r);
         if (!replace) {
           returns.set(depth, { source: source || document.activeElement, scrolls: ctx.turn.current.pages.map(id => [id,ctx.pageEl(id).scrollTop]) });
           depth++;
@@ -66,7 +67,7 @@ export function init(ctx) {
       const page = ctx.pageEl(r.page);
       const candidates = r.kind === "product" ? ".study.is-current .pic__img"
         : r.kind === "picture" ? ".loupe__box img" : r.kind === "story" ? ".story img"
-        : r.kind === "finish" ? ".door__art img" : r.hash === "#feature-15" ? ".studio canvas" : ".pic__img,.index__item img,.feature-card img";
+        : r.kind === "finish" ? ".door__art img" : r.hash === "#feature-15" ? ".popup__card canvas" : ".pic__img,.index__item img,.feature-card img";
       to = [...(r.kind === "page" ? page : document).querySelectorAll(candidates)].find(el => {
         const b=el.getBoundingClientRect();
         return b.width && b.bottom > 0 && b.top < innerHeight && !el.closest("[inert]") && getComputedStyle(el).visibility !== "hidden";
@@ -79,18 +80,27 @@ export function init(ctx) {
       if (transition === vt) transition = null;
     });
   }
+  const address = (r) => ctx.url(r.path) + (r.search || "") + (r.hash || "");
+  const same = (a, b) => !!a && !!b && ["path", "search", "hash"].every((k) => (a[k] || "") === (b[k] || ""));
+  function cardOf(search) {
+    const asked = new URLSearchParams(search), known = new URLSearchParams(), pic = asked.get("card"), shape = asked.get("shape");
+    if (pictureIds.has(pic)) known.set("card", pic);
+    if (issue.cardShapes.includes(shape)) known.set("shape", shape);
+    return `${known}` && { card: { pic: known.get("card"), shape: known.get("shape") }, search: `?${known}`, hash: "#feature-15" };
+  }
   function parse(rel) {
     rel = String(rel ?? "");
-    let hash = "";
+    let hash = "", search = "";
     const h = rel.indexOf("#"); if (h >= 0) { hash = rel.slice(h); rel = rel.slice(0, h); }
-    rel = rel.replace(/\?.*$/, "").replace(/index\.html$/, "").replace(/^\.?\/+/, "");
+    const s = rel.indexOf("?"); if (s >= 0) { search = rel.slice(s); rel = rel.slice(0, s); }
+    rel = rel.replace(/index\.html$/, "").replace(/^\.?\/+/, "");
     if (rel && !rel.endsWith("/")) rel += "/";
     if (rel === "") return { kind: "page", page: "01", path: "", hash };
     const m = rel.match(/^p\/([^/]+)\/(?:([^/]+)\/)?(?:([^/]+)\/)?$/);
     if (!m) return null;
     const page = bySlug.get(m[1]); if (!page) return null;
     const [, , a, b] = m;
-    if (!a) return { kind: "page", page: page.id, path: rel, hash };
+    if (!a) return { kind: "page", page: page.id, path: rel, hash, ...(page.id === "09" && cardOf(search)) };
     if (a === "story" && !b) return { kind: "story", page: page.id, path: rel, hash };
     if (a === "finish" && !b && page.id === "10") return { kind: "finish", page: "10", path: rel, hash };
     if (page.id === "07" && productIds.has(a)) {
@@ -121,7 +131,7 @@ export function init(ctx) {
     const b = ctx.base.pathname;
     let p = decodeURIComponent(u.pathname);
     if (!p.startsWith(b)) { if (p + "/" === b) p = b; else return null; }
-    return p.slice(b.length) + u.hash;
+    return p.slice(b.length) + u.search + u.hash;
   }
   const relFromLocation = () => relOf(location.href) ?? "";
   const descEl = document.querySelector('meta[name="description"]');
@@ -131,11 +141,11 @@ export function init(ctx) {
     ctx.bus.emit("route", { route, prev, cause, ...extra });
   }
   const api = {
-    parse, format, relOf,
+    parse, format, relOf, same,
     get current() { return current; },
     start() {
       const r = parse(relFromLocation()) || { kind: "page", page: "01", path: "", hash: "" };
-      history.replaceState({ dot: 0 }, "", ctx.url(r.path) + (r.hash || ""));
+      history.replaceState({ dot: 0 }, "", address(r));
       emit(r, "start");
     },
     go(target, { replace = false, origin, via, source } = {}) {
@@ -145,7 +155,7 @@ export function init(ctx) {
         r = rel == null ? null : parse(rel);
       } else if (target) r = { hash: "", ...target, path: target.path ?? format(target) };
       if (!r) return false;
-      if (current && r.path === current.path && (r.hash || "") === (current.hash || "")) return false;
+      if (same(r, current)) return false;
       change(r, "go", {origin, via, replace, source});
       return true;
     },
@@ -168,7 +178,7 @@ export function init(ctx) {
     const rel = relOf(a.href); if (rel == null) return;
     const r = parse(rel); if (!r) return;
     e.preventDefault();
-    if (current && r.path === current.path && (r.hash || "") === (current.hash || "")) return;
+    if (same(r, current)) return;
     api.go(r, { source:a, origin: { x: e.clientX, y: e.clientY }, via: "tap" });
   });
   return api;

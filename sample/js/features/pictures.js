@@ -3,6 +3,7 @@ export function init(ctx) {
   const page = ctx.pageEl("09");
   const index = page?.querySelector('[data-ui="pictures"]');
   if (!index) return;
+  const studio = () => ctx.prepare({ page: "09" }).then(() => ctx.cardStudio);
   const filters = page.querySelector(".index__chips");
   filters.addEventListener("click", e => {
     const button = e.target.closest(".index__chip");
@@ -26,8 +27,8 @@ export function init(ctx) {
     const card = e.target.closest(".index__card");
     if (card) {
       const item = card.closest("li").querySelector(".index__item");
-      ctx.share.studio({ kind: "picture", id: item.dataset.pic }, item.querySelector("img"));
+      studio().then((s) => s.picture(item.dataset.pic, item.querySelector("img")));
     }
   });
-  page.querySelector(".pictures__jump").addEventListener("click", () => ctx.share.focusInline());
+  page.querySelector(".pictures__jump").addEventListener("click", () => studio().then((s) => s.focus()));
 }

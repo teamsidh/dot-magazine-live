@@ -4,12 +4,15 @@
   const KEY = "phc_u8V5CZcSx6UfMzocudv9j8ABBMWjtxwHvmULgaZpULK8", waiting = [];
   let counter = null;
   const count = (action) => { if (counter) counter.capture("magazine_action", { action }); else waiting.push(action); };
+  let visit = "dot-" + Array.from(crypto.getRandomValues(new Uint8Array(14)), (n) => (n % 36).toString(36)).join(""), from = "";
   try {
-    const from = new URLSearchParams(location.search).get("utm_source");
-    if (/^[a-z]{2,16}([-_][a-z]{2,16}){0,2}$/.test(from || "")) sessionStorage.setItem("dot_from", from);
-    const kept = sessionStorage.getItem("dot_from"), account = document.getElementById("account");
-    if (kept && account) { const to = new URL(account.href); to.searchParams.set("utm_term", kept); account.href = to.href; }
+    const asked = new URLSearchParams(location.search).get("utm_source");
+    if (/^[a-z]{2,16}([-_][a-z]{2,16}){0,2}$/.test(asked || "")) sessionStorage.setItem("dot_from", asked);
+    from = sessionStorage.getItem("dot_from") || "";
+    visit = sessionStorage.getItem("dot_visit") || visit; sessionStorage.setItem("dot_visit", visit);
   } catch (err) {   }
+  const account = document.getElementById("account");
+  if (account) { const to = new URL(account.href); to.searchParams.set("utm_id", visit); if (from) to.searchParams.set("utm_term", from); account.href = to.href; }
   const start = () => {
     const s = document.createElement("script");
     s.src = "https://us-assets.i.posthog.com/static/array.js"; s.async = true; s.crossOrigin = "anonymous";
@@ -20,7 +23,7 @@
         capture_pageview: "history_change", capture_pageleave: true,
         autocapture: false, rageclick: false, capture_dead_clicks: false, capture_heatmaps: false, capture_exceptions: false, capture_performance: false,
         disable_session_recording: true, disable_surveys: true, advanced_disable_flags: true, disable_external_dependency_loading: true,
-        loaded: (p) => { p.register({ application: "dot-magazine" }); counter = p; waiting.splice(0).forEach(count); },
+        loaded: (p) => { p.register({ application: "dot-magazine", dot_visit: visit }); counter = p; waiting.splice(0).forEach(count); },
       });
     };
     document.head.append(s);

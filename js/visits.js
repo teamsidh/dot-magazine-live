@@ -4,6 +4,12 @@
   const KEY = "phc_u8V5CZcSx6UfMzocudv9j8ABBMWjtxwHvmULgaZpULK8", waiting = [];
   let counter = null;
   const count = (action) => { if (counter) counter.capture("magazine_action", { action }); else waiting.push(action); };
+  try {
+    const from = new URLSearchParams(location.search).get("utm_source");
+    if (/^[a-z]{2,16}([-_][a-z]{2,16}){0,2}$/.test(from || "")) sessionStorage.setItem("dot_from", from);
+    const kept = sessionStorage.getItem("dot_from"), account = document.getElementById("account");
+    if (kept && account) { const to = new URL(account.href); to.searchParams.set("utm_term", kept); account.href = to.href; }
+  } catch (err) {   }
   const start = () => {
     const s = document.createElement("script");
     s.src = "https://us-assets.i.posthog.com/static/array.js"; s.async = true; s.crossOrigin = "anonymous";
@@ -26,6 +32,8 @@
     const href = t.getAttribute("href") || "", door = t.closest("#featured") ? "project" : t.closest("#brands") ? "brand" : "other";
     if (/^https:\/\/wa\.me\//.test(href)) { if (!e.defaultPrevented) count("whatsapp_" + door); }
     else if (/^mailto:/.test(href)) { if (!e.defaultPrevented) count("email_" + door); }
+    else if (/^https:\/\/app\.dezignbank\.com\/signup/.test(href)) count("create_account");
+    else if (/^https:\/\/app\.dezignbank\.com/.test(href)) count("visit_dezignbank");
     else if (/#featured$/.test(href)) count("go_to_get_featured");
     else if (/#brands$/.test(href)) count("go_to_request_to_join");
     else if (/^sample\//.test(href)) count("open_sample");

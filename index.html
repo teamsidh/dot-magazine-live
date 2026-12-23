@@ -356,59 +356,74 @@ w.addEventListener("hashchange",function(){if(c.contains("is-loading")){c.add("t
   </section>
 
   
-  <link rel="stylesheet" href="css/gallery.css">
-  <section id="sample" aria-labelledby="sample-title" data-sample="sample/" data-kit="assets/gallery/">
-    <script>(function(s,c,h){
-if(!c.contains("motion")||!("WebGL2RenderingContext" in window))return;s.classList.add("has-js");if(location.hash!=="#sample")return;var q=h&&h[0]>.03?+h[0]||0:0,r;if(q)s.classList.add("is-back");
-r=s.getBoundingClientRect();scrollTo(0,Math.round(r.top+pageYOffset+q*(r.height-innerHeight)))})(document.getElementById("sample"),document.documentElement.classList,history.state&&history.state.dotSample)</script>
+  <link rel="stylesheet" href="css/popup.css">
+  <section id="sample" aria-labelledby="sample-title" data-sample="sample/" data-walk="(prefers-reduced-motion: no-preference) and (min-width: 900px) and (min-height: 561px), (prefers-reduced-motion: no-preference) and (min-height: 621px)">
+    <script>(function(s,c){
+if(c.contains("motion")&&"WebGL2RenderingContext" in window&&"IntersectionObserver" in window&&window.CSS&&CSS.supports("width","1cqw"))s.classList.add(matchMedia(s.dataset.walk).matches?"is-live":"is-low")})(document.getElementById("sample"),document.documentElement.classList)</script>
+    
+    <i class="sp-lid" aria-hidden="true"></i>
+    <div class="sp-walk">
+      <div class="sp-stage">
+        <canvas class="sp-canvas" data-kit="assets/popup/kit/" data-art="assets/popup/art/" role="img" aria-label="The sample magazine lies open, and its printed buildings stand up from the pages."></canvas>
+        <svg class="sp-hits" aria-hidden="true" focusable="false">
+          <a data-at="0 R" data-to="./" href="sample/" tabindex="-1"><polygon points=""/><title>Open the sample magazine</title></a>
+          <a data-at="1 L" data-to="p/03-take-a-seat/" href="sample/p/03-take-a-seat/" tabindex="-1"><polygon points=""/><title>Open page 03 of the sample</title></a>
+          <a data-at="1 R" data-to="p/04-in-pictures/" href="sample/p/04-in-pictures/" tabindex="-1"><polygon points=""/><title>Open page 04 of the sample</title></a>
+          <a data-at="2 L" data-to="p/05-courtyard/" href="sample/p/05-courtyard/" tabindex="-1"><polygon points=""/><title>Open page 05 of the sample</title></a>
+          <a data-at="2 R" data-to="p/06-courtyard/" href="sample/p/06-courtyard/" tabindex="-1"><polygon points=""/><title>Open page 06 of the sample</title></a>
+          <a data-at="3 L" href="#featured" tabindex="-1"><polygon points=""/><title>Get featured</title></a>
+          <a data-at="3 R" href="#brands" tabindex="-1"><polygon points=""/><title>Request to join</title></a>
+        </svg>
+        <span class="sp-tag" aria-hidden="true"><i></i><em>Your brand</em></span>
+
+        <img class="sp-peek" alt="" aria-hidden="true" width="450" height="637">
+
+        <p class="sp-eyebrow">Sample edition · Issue 01</p>
+
+        <div class="sp-stop is-on">
+          <div class="sp-copy">
+            <h2 id="sample-title" tabindex="-1">See it before <em>it launches<b class="stop">.</b></em></h2>
+            <p>Ten sample pages show how the magazine will look and what it can do. <span class="nb">Opens in your browser.</span></p>
+          </div>
+          <picture class="sp-still"><source media="(max-width:899px)" srcset="assets/popup/art/still-0-s.webp" width="549" height="624"><img src="assets/popup/art/still-0.webp" width="1098" height="1248" loading="lazy" decoding="async" alt="A closed copy of DOT. Magazine lies on paper. On its cover, a stone tower wears glasses and a hat in front of an orange sun."></picture>
+        </div>
+
+        <p class="sp-acts">
+          <a class="sp-btn" data-to="./" href="sample/">Open the sample magazine <span class="arr" aria-hidden="true">→</span></a>
+          <a class="sp-link" href="#join">Go to Take part <span class="arr" aria-hidden="true">→</span></a>
+        </p>
+
+        <div class="sp-stop">
+          <div class="sp-copy">
+            <h3>Your <em>project<b class="stop">.</b></em></h3>
+            <p class="sp-ways">An <span class="nb"><a data-to="p/03-take-a-seat/" href="sample/p/03-take-a-seat/">opening picture with its facts</a>,</span> <a data-to="p/04-in-pictures/" href="sample/p/04-in-pictures/">many views</a> and <span class="nb"><a data-to="p/09-pictures/" href="sample/p/09-pictures/">share cards</a>.</span></p>
+          </div>
+          <picture class="sp-still"><source media="(max-width:899px)" srcset="assets/popup/art/still-1-s.webp" width="842" height="591"><img src="assets/popup/art/still-1.webp" width="1404" height="986" loading="lazy" decoding="async" alt="The magazine open at an architect’s feature. The tower stands up from the right page in layers of cut paper, in front of the orange sun of its own page."></picture>
+        </div>
+
+        <div class="sp-stop" data-ink="terra">
+          <div class="sp-copy">
+            <h3>Your <em>ad<b class="stop">.</b></em></h3>
+            <p class="sp-ways"><span class="nb"><a data-to="p/05-courtyard/" href="sample/p/05-courtyard/" aria-label="The Courtyard, double page">The Courtyard</a>,</span> <span class="nb"><a data-to="p/08-the-room/" href="sample/p/08-the-room/" aria-label="The Room, full page" data-peek="face-08-s.webp">The Room</a>,</span> <span class="nb"><a data-to="p/08-the-room/" href="sample/p/08-the-room/" aria-label="The Window, half page" data-peek="face-08-window-s.webp">The Window</a>,</span> <a data-to="p/07-the-dot/" href="sample/p/07-the-dot/" aria-label="The Dot, a tag on your product" data-peek="face-07-s.webp">The Dot</a> or <span class="nb"><a data-to="p/10-the-facade/" href="sample/p/10-the-facade/" aria-label="The Façade, back cover" data-peek="face-10-s.webp">The Façade</a>.</span></p>
+          </div>
+          <picture class="sp-still"><source media="(max-width:899px)" srcset="assets/popup/art/still-2-s.webp" width="842" height="508"><img src="assets/popup/art/still-2.webp" width="1404" height="847" loading="lazy" decoding="async" alt="The magazine open at The Courtyard, a brand’s double page. Walls, stairs and a tree stand up across both pages, and the sun rises behind the arcade."></picture>
+        </div>
+
+        <div class="sp-stop" data-ink="cobalt">
+          <div class="sp-copy">
+            <h3>Now picture <em>yours<b class="stop">.</b></em></h3>
+            <p class="sp-ways">Architects, <span class="nb"><a href="#featured">get featured</a>.</span><br>Brands, <span class="nb"><a href="#brands">request to join</a>.</span></p>
+          </div>
+          <picture class="sp-still"><source media="(max-width:899px)" srcset="assets/popup/art/still-3-s.webp" width="842" height="618"><img src="assets/popup/art/still-3.webp" width="1404" height="1030" loading="lazy" decoding="async" alt="The last pages are empty: Your project on the left, Your brand on the right. The outline of one building stands across both, and a figure lifts the orange dot towards it."></picture>
+        </div>
+      </div>
+    </div>
+    <div class="sp-foot"><p class="sp-fine">Sample edition. Illustrations, not real projects.</p></div>
 
     
-    <div class="s-bar">
-      <a class="btn s-open" data-to="./" href="sample/"><span>Open the sample magazine <span class="arr" aria-hidden="true">→</span></span> <small>Opens in your browser</small></a>
-      <p class="s-note">Sample edition. Illustrations, not real projects.</p>
-      <a class="s-link s-skip" href="#join"><span><span class="s-more">Skip to </span>Take part <span aria-hidden="true">↓</span></span></a>
-    </div>
-
-    <div class="s-stage">
-      <picture class="s-poster" aria-hidden="true">
-        <source media="(max-aspect-ratio: 11/10)" srcset="assets/gallery/hall-tall.webp" width="1000" height="1320">
-        <img src="assets/gallery/hall-wide.webp" width="2200" height="1320" alt="" loading="lazy" decoding="async">
-      </picture>
-      <canvas class="s-canvas" aria-hidden="true"></canvas>
-
-      <div class="s-title" data-stop="title">
-        <div class="s-words">
-          <p class="s-eyebrow">Sample edition · Issue 01</p>
-          <h2 class="s-h" id="sample-title" tabindex="-1"><span>See it before</span> <em>it launches<b class="stop">.</b></em></h2>
-          <p class="s-line">Ten sample pages show how the magazine will look and what it can do.</p>
-          <p class="s-cue">Scroll to walk in <span aria-hidden="true">↓</span></p>
-        </div>
-        <a class="s-door" data-to="p/01-cover/" href="sample/p/01-cover/"><span class="vh">Open the sample at its cover</span></a>
-      </div>
-
-      <ol class="s-works" aria-label="Pages of the sample">
-        <li class="s-work" data-work="04"><a aria-label="One tower, many views. Page 04 of the sample" data-to="p/04-in-pictures/#feature-06" href="sample/p/04-in-pictures/#feature-06"><span class="s-print" data-print="04"><img src="assets/gallery/still-04.webp" width="780" height="1180" loading="lazy" decoding="async" alt="A page of the sample, “One tower, many views.” A tower steps out of the paper."></span></a><a class="s-cap" data-to="p/03-take-a-seat/#feature-04" href="sample/p/03-take-a-seat/#feature-04"><span class="s-side">Your project</span> <span class="s-what">Opening picture, project facts, many <span class="s-tie">views <span class="arr" aria-hidden="true">→</span></span></span></a></li>
-        <li class="s-work" data-work="08"><a data-to="p/08-the-room/#feature-13" href="sample/p/08-the-room/#feature-13"><span class="s-print" data-print="08"><img src="assets/gallery/still-08.webp" width="780" height="1180" loading="lazy" decoding="async" alt="A full page in cobalt, “The Room”, signed “Your brand”. An open room steps out of the paper."></span><span class="s-cap"><span class="s-side">Your ad</span> <span class="s-what">The Room, full page. The Window, half <span class="s-tie">page <span class="arr" aria-hidden="true">→</span></span></span></span></a></li>
-        <li class="s-work" data-work="10"><a data-to="p/10-the-facade/#feature-16" href="sample/p/10-the-facade/#feature-16"><span class="s-print" data-print="10"><img src="assets/gallery/still-10.webp" width="780" height="1180" loading="lazy" decoding="async" alt="The back cover, “The Façade”, signed “Your brand”. A curator hangs it before an orange sun."></span><span class="s-cap"><span class="s-side">Your ad</span> <span class="s-what">The Façade, back <span class="s-tie">cover <span class="arr" aria-hidden="true">→</span></span></span></span></a></li>
-        <li class="s-work is-wide" data-work="05"><a data-to="p/05-courtyard/#feature-11" href="sample/p/05-courtyard/#feature-11"><span class="s-print" data-print="05"><picture><source media="(max-width: 699px) and (orientation: portrait)" srcset="assets/gallery/still-05-tall.webp" width="862" height="640"><img src="assets/gallery/still-05.webp" width="1536" height="968" loading="lazy" decoding="async" alt="A double page, “The Courtyard”, signed “Your brand”. The courtyard stands out into the room and a visitor looks at it. One product carries an orange dot."></picture></span><span class="s-cap"><span class="s-side">Your ad</span> <span class="s-what">The Courtyard, a double <span class="s-tie">page <span class="arr" aria-hidden="true">→</span></span></span></span></a><a class="s-tag" data-to="p/07-the-dot/#feature-12" href="sample/p/07-the-dot/#feature-12"><span><i>Your brand</i><small>The Dot, on your <span class="s-tie">product <span class="arr" aria-hidden="true">→</span></span></small></span></a></li>
-        <li class="s-work is-wide is-share" data-work="cards">
-          <a class="s-page" aria-label="Every picture, its own link. Page 09 of the sample" data-to="p/09-pictures/#feature-14" href="sample/p/09-pictures/#feature-14"><span class="s-print" data-print="09"><img src="assets/gallery/still-page.webp" width="780" height="1180" loading="lazy" decoding="async" alt=""></span></a>
-          <p class="s-side s-made">Made to share.</p>
-          <div class="s-strip">
-            <p class="vh">The tower steps out of page 09. Then one card opens out of the next, each with the same tower: an upright story, a post and a wide card.</p>
-            <a class="s-cards" tabindex="-1" aria-hidden="true" data-to="p/09-pictures/#feature-15" href="sample/p/09-pictures/#feature-15"><span class="s-print" data-print="cards"><picture><source media="(max-width: 699px) and (orientation: portrait)" srcset="assets/gallery/still-09-tall.webp" width="864" height="752"><img src="assets/gallery/still-09.webp" width="1680" height="788" loading="lazy" decoding="async" alt=""></picture></span></a>
-            <p class="s-names"><span>Instagram story</span> <span>Instagram post</span> <span>LinkedIn and Facebook</span></p>
-          </div>
-          <a class="s-cap" data-to="p/09-pictures/#feature-15" href="sample/p/09-pictures/#feature-15"><span class="s-what"><span class="s-every">Every picture becomes a card<span class="s-for"> for Instagram, LinkedIn or Facebook</span>. </span><b class="s-tie">Make a card <span class="arr" aria-hidden="true">→</span></b></span></a>
-        </li>
-      </ol>
-
-      <div class="s-end" data-stop="end">
-        <h3 class="s-h"><span>Now picture</span> <em>yours<b class="stop">.</b></em></h3>
-        <p class="s-pages"><img src="assets/gallery/still-end.webp" width="1215" height="966" loading="lazy" decoding="async" alt="An open double page, “Your project” and “Your brand”. The outline of one building rises across both."><a class="s-half" tabindex="-1" aria-hidden="true" href="#featured"><span class="s-print" data-print="yp"></span></a><a class="s-half" tabindex="-1" aria-hidden="true" href="#brands"><span class="s-print" data-print="ya"></span></a></p>
-        <p class="s-doors"><a class="s-link" data-under="yp" href="#featured"><span>Get featured <span class="arr" aria-hidden="true">→</span></span></a> <a class="s-link" data-under="ya" href="#brands"><span>Request to join <span class="arr" aria-hidden="true">→</span></span></a></p>
-      </div>
-    </div>
+    <script>(function(s,p){
+if(!s.classList.contains("is-live")||location.hash!=="#sample")return;var q=p&&+p[0]>.03?+p[0]:0,e=s.querySelectorAll(".sp-stop"),n=q&&e[p[1]]?+p[1]:0,r=s.getBoundingClientRect();
+for(var i=0;i<e.length;i++)e[i].classList.toggle("is-on",i===n);scrollTo(0,Math.round(r.top+pageYOffset+q*(r.height-innerHeight)))})(document.getElementById("sample"),history.state&&history.state.dotSample)</script>
   </section>
 
   

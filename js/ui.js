@@ -52,7 +52,7 @@ export function addressAtBoot(data = DATA) {
   }
   return out;
 }
-export function initUI({ tier = null, nav = null, bus = null, data = null, manifest = null, sound = null, hall = null, under = null, stay = false } = {}) {
+export function initUI({ tier = null, nav = null, bus = null, data = null, manifest = null, sound = null, sample = null, under = null, stay = false } = {}) {
   data = data || DATA;
   const root = document.documentElement;
   const STOPS = data.STOPS || DATA.STOPS;
@@ -292,7 +292,7 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
   const hashFor = (name) => (name === "cover" || !name ? "" : /^r\d\d$/.test(name) ? "#room-" + name.slice(1) : "#" + name);
   const urlFor = (hash) => location.pathname + location.search + (hash || "");
   function pushHash(hash) {
-    if (hall) hall.keep(true);
+    if (sample) sample.keep(true);
     if (under) under.keep(true);
     try { if ((location.hash || "") !== (hash || "")) history.pushState({ dot: 1 }, "", urlFor(hash)); } catch (e) {   }
   }
@@ -766,12 +766,12 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
       whenArrived(ret, "join", 2500).then(() => { const r = leftBy && leftBy.getBoundingClientRect(); focusQuiet(r && r.height && r.bottom > 0 && r.top < innerHeight ? leftBy : $("#join-title")); });
       return;
     }
-    const place = target.name === "sample" && hall ? hall.place() : null;
+    const place = target.name === "sample" && sample ? sample.place() : null;
     const ret = go(target, { push: false, focus: false, at: place ? place[0] : 0 });
     if (target.type !== "stop") return;
     const a = document.activeElement;
     if (a && a !== document.body && a.closest && a.closest("#bar, #rail")) return;
-    if (place) whenArrived(ret, "sample", 2500).then(() => { const l = hall.link(); if (l && current() === "sample") focusQuiet(l); });
+    if (place) whenArrived(ret, "sample", 2500).then(() => { const l = sample.link(); if (l && current() === "sample") focusQuiet(l); });
     else if (target.focusEl) focusQuiet(target.focusEl);
     else whenArrived(ret, target.name, 2500).then(() => { if (current() === target.name) focusAtStop(target.name); });
   });
@@ -1361,7 +1361,7 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
       const y = under ? under.place() : null;
       if (y !== null) { if (target.type === "door") selectDoor(target.el.id); go(resolve("#join"), { instant: true, focus: false, down: y - pageY($("#join")) }); state.cur = "join"; showBar(); return; }
       if (target.type === "door") { go(target, { instant: true }); return; }
-      const place = target.name === "sample" && hall ? hall.place() : null;
+      const place = target.name === "sample" && sample ? sample.place() : null;
       if (target.name !== now || !want.restored || place) { try { state.nav.goTo(target.name, { instant: true, at: place ? place[0] : 0 }); } catch (e) {   } state.cur = target.name; }
       if (target.name === "join") showBar();
       if (want.restored || (place && place[0] > 0.03)) return;

@@ -29,53 +29,68 @@ const holdOpening = () => {
 const coverPic = $("img.cover-img");
 const endWait = () => { const l = $("#loader"); if (l) l.remove(); root.classList.remove("is-loading", "is-late", "to-walk", "to-below"); };
 const coverImg = () => { if (coverPic && coverPic.dataset.src && !coverPic.src.includes("/tower-")) { coverPic.src = coverPic.dataset.src; coverPic.removeAttribute("data-src"); } };
-const hallEl = $("#sample"), hallMq = matchMedia("(prefers-reduced-motion: no-preference) and (min-height: 520px)");
-let gallery = null, galleryFile = null, lowHall = false;
-const walking = () => !!hallEl && hallEl.classList.contains("has-js") && hallMq.matches;
-const plainHall = () => { if (gallery) { gallery.destroy(); gallery = null; } else if (hallEl) hallEl.classList.remove("has-js", "is-live", "is-back"); };
-const stillHall = (turn) => { if (walking() || !spot) noteSpot(true); lowHall = !hallMq.matches; turn(); gallery = null; if (settled === "motion") holdSpot(); };
-const wakeHall = () => {
-  if (!hallMq.matches || settled !== "motion" || gallery) return;
-  if (!hallEl.classList.contains("has-js")) { if (!lowHall || (spot && spot.hall)) return; hallEl.classList.add("has-js"); holdSpot(); }
-  lowHall = false;
-  if (galleryFile) { galleryFile = null; hall.want(); }
+const sampleEl = $("#sample"), sampleMq = matchMedia(sampleEl && sampleEl.dataset.walk || "not all"), sampleStops = sampleEl ? Array.from(sampleEl.querySelectorAll(".sp-stop")) : [];
+let popup = null, popupFile = null, asked = false, lowWindow = !!sampleEl && sampleEl.classList.contains("is-low");
+const walking = () => !!sampleEl && sampleEl.classList.contains("is-live") && sampleMq.matches;
+const plainSample = () => { if (popup) { popup.destroy(); popup = null; } else if (sampleEl) sampleEl.classList.remove("is-live"); };
+const stillSample = (turn) => {
+  const s = history.state || {}, q = location.hash === "#sample" && walking() && !s.dotSample ? s.dotStill : null;
+  if (walking() || !spot) noteSpot(true);
+  lowWindow = !sampleMq.matches; turn(); popup = null; if (settled !== "motion") return;
+  if (!Number.isFinite(q)) { holdSpot(); return; }
+  spot = null; const go = () => window.scrollTo(0, Math.round(pageTop(sampleEl) + q * (sampleEl.offsetHeight - window.innerHeight))); go(); requestAnimationFrame(go);
+};
+const roomy = () => {
+  const p = document.createElement("div"); p.style.cssText = "position:absolute;visibility:hidden;width:0;height:100svh"; document.body.append(p);
+  const h = p.offsetHeight || window.innerHeight; p.remove();
+  return matchMedia(sampleEl.dataset.walk.replace(/min-height:\s*(\d+)px/g, (_, n) => (h >= +n ? "min-width:0px" : "max-width:0px"))).matches;
+};
+const wakeSample = () => {
+  if (!sampleMq.matches || settled !== "motion" || popup) return;
+  if (!sampleEl.classList.contains("is-live")) {
+    const r = sampleEl.getBoundingClientRect(); if (!lowWindow || (r.top < window.innerHeight && r.bottom > 0) || !roomy()) return;
+    sampleEl.classList.add("is-live"); holdSpot();
+  }
+  lowWindow = false;
+  if (asked) { popupFile = null; sample.want(); }
 };
 const idle = (fn, ms) => { if (window.requestIdleCallback) requestIdleCallback(fn, { timeout: ms }); else setTimeout(fn, 60); };
-const hallAt = () => {
-  const h = window.innerHeight, r = hallEl.getBoundingClientRect(), st = walking() ? $("#sample .s-stage").offsetHeight : h;
+const sampleAt = () => {
+  const h = window.innerHeight, r = sampleEl.getBoundingClientRect(), st = walking() ? $("#sample .sp-stage").offsetHeight : h;
   return r.top > 8 || r.bottom < h * 0.5 ? null : -r.top / Math.max(1, r.height - st);
 };
-const hall = {
+const sample = {
   want() {
-    if (galleryFile || settled === "static" || !walking()) return galleryFile;
-    if (hallEl.getBoundingClientRect().top < -40) hallEl.classList.add("is-back");
-    const mine = galleryFile = import("./gallery.js").then((m) => new Promise((r) => idle(r, 400)).then(() => {
-      if (settled === "static" || !walking() || gallery || mine !== galleryFile) return;
-      gallery = m.init(hallEl, { quiet: () => !!(ui && ui.quiet), change: stillHall });
-      const net = navigator.connection; if (!(net && net.saveData)) gallery.warm();
-    })).catch((e) => { console.warn("[main] gallery", e); if (settled !== "static") stillHall(plainHall); });
-    return galleryFile;
+    asked = true;
+    if (popupFile || settled === "static" || !walking()) return popupFile;
+    if (sampleEl.getBoundingClientRect().bottom < window.innerHeight * 1.5) sampleStops.forEach((e, i) => e.classList.toggle("is-on", i === sampleStops.length - 1));
+    const mine = popupFile = import("./sample.js").then((m) => new Promise((r) => idle(r, 400)).then(() => {
+      if (settled === "static" || !walking() || popup || mine !== popupFile) return;
+      popup = m.init(sampleEl, { quiet: () => !!(ui && ui.quiet), change: stillSample, turned: () => noteSoon() });
+      const net = navigator.connection; if (!(net && net.saveData)) popup.warm();
+    })).catch((e) => { console.warn("[main] sample", e); if (settled !== "static") stillSample(plainSample); });
+    return popupFile;
   },
-  ready: (ms) => Promise.race([Promise.resolve(hall.want()).then(() => (gallery ? gallery.seen(ms) : null)), new Promise((r) => setTimeout(r, ms))]),
+  ready: (ms) => Promise.race([Promise.resolve(sample.want()).then(() => (popup ? popup.seen(ms) : null)), new Promise((r) => setTimeout(r, ms))]),
   keep(sure) {
-    if (gallery) { gallery.keep(sure); return; }
-    if (settled !== "motion" || walking() || !hallEl) return;
-    const q = hallAt(); if (q === null || (!sure && location.hash !== "#sample")) return;
-    try { history.replaceState({ ...history.state, dotStill: +q.toFixed(5) }, "", location.pathname + location.search + "#sample"); } catch (e) {   }
+    if (popup) { popup.keep(sure); return; }
+    if (settled !== "motion" || walking() || !sampleEl) return;
+    const q = sampleAt(); if (q === null || (!sure && location.hash !== "#sample")) return;
+    try { history.replaceState({ ...history.state, dotStill: +q.toFixed(5), dotSample: null }, "", location.pathname + location.search + "#sample"); } catch (e) {   }
   },
   place() {
-    const s = history.state || {}, p = walking() ? s.dotSample : [s.dotStill];
+    const s = history.state || {}, p = s.dotSample || [s.dotStill];
     return Array.isArray(p) && p.every(Number.isFinite) ? p : null;
   },
-  link: () => (gallery ? gallery.link : null),
+  link: () => (popup ? popup.link : null),
 };
-if (hallEl) {
-  if (location.hash === "#sample" || qs.get("at") === "sample") hall.want();
-  bus.on("floor", ({ floor }) => { if (floor === 2 || floor === "roof") hall.want(); });
-  bus.on("stop", ({ name }) => { if (/^(poster|street|sample)$/.test(name)) hall.want(); else if (name === "join") setTimeout(() => idle(() => hall.want(), 1500), 1500); });
-  hallEl.addEventListener("click", (e) => { if (e.target.closest("a")) hall.keep(true); }, true);
-  window.addEventListener("pagehide", () => hall.keep());
-  try { hallMq.addEventListener("change", wakeHall); } catch (e) {   }
+if (sampleEl) {
+  if (location.hash === "#sample" || qs.get("at") === "sample") sample.want();
+  bus.on("floor", ({ floor }) => { if (floor === 2 || floor === "roof") sample.want(); });
+  bus.on("stop", ({ name }) => { if (/^(poster|street|sample)$/.test(name)) sample.want(); else if (name === "join") setTimeout(() => idle(() => sample.want(), 1500), 1500); });
+  sampleEl.addEventListener("click", (e) => { if (e.target.closest("a")) sample.keep(true); }, true);
+  window.addEventListener("pagehide", () => sample.keep());
+  try { sampleMq.addEventListener("change", () => { if (sampleMq.matches) wakeSample(); else if (settled !== "static" && sampleEl.classList.contains("is-live")) stillSample(plainSample); }); } catch (e) {   }
 }
 const BELOW = /^#(join|featured|brands|ask)$/;
 const under = {
@@ -96,11 +111,11 @@ window.addEventListener("pagehide", () => under.keep());
 let spot = null, spotLock = 0, spotT = 0;
 const inView = (el, h) => { const r = el.getBoundingClientRect(); return r.height > 0 && r.bottom > 8 && r.top < h - 8; };
 const pageTop = (el) => el.getBoundingClientRect().top + window.scrollY;
-function hallSpot(h) {
-  if (!hallEl) return null;
-  const r = hallEl.getBoundingClientRect(); if (r.top > h * 0.5 || r.bottom < 8) return null;
-  if (walking()) { const el = (gallery && gallery.el) || $("#sample .s-title"); return { hall: true, el, top: el.matches(".s-title") ? 0 : 72, off: r.bottom, y: pageTop(hallEl), tall: r.height, q: -r.top / Math.max(1, r.height - $("#sample .s-stage").offsetHeight) }; }
-  for (const el of document.querySelectorAll("#sample .s-title,#sample .s-work,#sample .s-end")) { const e = el.getBoundingClientRect(); if (e.height > 0 && e.bottom > h * 0.3) return { hall: true, el, top: e.top, off: r.bottom, y: pageTop(el) }; }
+function sampleSpot(h) {
+  if (!sampleEl) return null;
+  const r = sampleEl.getBoundingClientRect(); if (r.top > h * 0.5 || r.bottom < 8) return null;
+  if (walking()) { const el = (popup && popup.el) || sampleEl; return { sample: true, el, top: el === sampleEl ? 0 : 72, off: r.bottom, y: pageTop(sampleEl), tall: r.height, q: -r.top / Math.max(1, r.height - $("#sample .sp-stage").offsetHeight) }; }
+  for (const el of document.querySelectorAll("#sample .sp-copy,#sample .sp-still")) { const e = el.getBoundingClientRect(); if (e.height > 0 && e.bottom > h * 0.3) return { sample: true, el, top: e.top, off: r.bottom, y: pageTop(el) }; }
   return null;
 }
 function plainSpot(h) {
@@ -109,23 +124,23 @@ function plainSpot(h) {
 }
 function findSpot() {
   const join = $("#join"), h = window.innerHeight; if (!join) return null;
-  const jt = join.getBoundingClientRect().top; if (jt > h * 0.6) return hallSpot(h) || (settled === "static" ? plainSpot(h) : null);
+  const jt = join.getBoundingClientRect().top; if (jt > h * 0.6) return sampleSpot(h) || (settled === "static" ? plainSpot(h) : null);
   const a = document.activeElement;
   let el = a && a !== document.body && a.closest && a.closest("#join,.foot") && !a.matches("#join") && inView(a, h) ? a : null;
   if (!el) { let first = null; for (const e of document.querySelectorAll("#join h2,#join h3,#join h4,#join p,#join li,#join .field,#join .check,#join summary,#join .btn,.foot a,.foot p")) { const r = e.getBoundingClientRect(); if (r.height <= 0 || r.top < 40 || r.top > h - 8) continue; first = first || e; if (r.top > h * 0.3) { el = e; break; } } el = el || first; }
   return { el: el || join, top: (el || join).getBoundingClientRect().top, off: jt, used: !!el && el === a, y: pageTop(el || join) };
 }
 const noteSpot = (now) => { if (now === true || performance.now() >= spotLock) spot = findSpot(); };
-const noteSoon = () => { clearTimeout(spotT); spotT = setTimeout(() => { noteSpot(); under.keep(); }, 140); };
+const noteSoon = () => { clearTimeout(spotT); spotT = setTimeout(() => { noteSpot(); under.keep(); if (!popup) sample.keep(); }, 140); };
 function putSpot(sure) {
   if (!spot) return;
-  if (!spot.hall) { if (sure !== true && !spot.held && !spot.used && Math.abs(pageTop(spot.el) - spot.y) < 1) return; spot.held = true; }
+  if (!spot.sample) { if (sure !== true && !spot.held && !spot.used && Math.abs(pageTop(spot.el) - spot.y) < 1) return; spot.held = true; }
   else {
-    const walk = walking(), at = pageTop(spot.tall ? hallEl : spot.el);
-    if (sure !== true && !spot.held && walk === !!spot.tall && Math.abs(at - spot.y) < 1 && (!walk || Math.abs(hallEl.offsetHeight - spot.tall) < 2)) return;
+    const walk = walking(), at = pageTop(spot.tall ? sampleEl : spot.el);
+    if (sure !== true && !spot.held && walk === !!spot.tall && Math.abs(at - spot.y) < 1 && (!walk || Math.abs(sampleEl.offsetHeight - spot.tall) < 2)) return;
     spot.held = true;
     if (walk) {
-      const y = spot.tall ? Math.round(pageTop(hallEl) + spot.q * (hallEl.offsetHeight - $("#sample .s-stage").offsetHeight)) : pageTop(hallEl);
+      const y = spot.tall ? Math.round(pageTop(sampleEl) + spot.q * (sampleEl.offsetHeight - $("#sample .sp-stage").offsetHeight)) : pageTop(sampleEl);
       if (Math.abs(y - window.scrollY) > 1) window.scrollTo(0, Math.max(0, y)); return;
     }
   }
@@ -160,7 +175,6 @@ const onShort = () => {
 let shortNote = null;
 const noteShort = () => {
   if (!shortStatic || settled !== "static") return;
-  requestAnimationFrame(() => root.style.setProperty("--note", (shortNote ? shortNote.offsetHeight : 40) + "px"));
   if (!shortNote) {
     const main = $("#main"); if (!main) return;
     shortNote = document.createElement("p"); shortNote.className = "short-note"; shortNote.setAttribute("role", "note");
@@ -183,7 +197,7 @@ const progAsk = () => { if (!progQ) { progQ = true; requestAnimationFrame(() => 
 if (progEls.length) { window.addEventListener("scroll", progAsk, { passive: true }); window.addEventListener("resize", progAsk, { passive: true }); }
 function startUI(tier, stay = false) {
   if (ui || !uiMod || typeof uiMod.initUI !== "function") return;
-  try { ui = uiMod.initUI({ tier, nav, bus, data, manifest, sound, hall, under, stay }); } catch (e) { console.warn("[main] ui", e); }
+  try { ui = uiMod.initUI({ tier, nav, bus, data, manifest, sound, sample, under, stay }); } catch (e) { console.warn("[main] ui", e); }
   if (ui && ui.film) DOT.film = { play: () => ui.film.play(), stop: () => ui.film.stop() };
   progAsk();
 }
@@ -194,7 +208,7 @@ const plainOf = (stop) => {
 function toStatic(stop) {
   if (settled === "static") return;
   if (settled !== "motion" || !spot) noteSpot();
-  const took = !settled; settled = "static"; plainHall();
+  const took = !settled; settled = "static"; plainSample();
   try { if (window.gsap) window.gsap.killTweensOf("*"); } catch (e) {   }
   try { if (nav) nav.destroy(); } catch (e) { console.warn("[main] destroy", e); }
   try { if (window.ScrollTrigger) window.ScrollTrigger.getAll().forEach((t) => t.kill()); } catch (e) {   }
@@ -282,7 +296,7 @@ async function boot() {
     else { const m = /^#room-(\d\d)$/.exec(location.hash); if (m) want = "r" + m[1]; else if (data.STOPS.includes(location.hash.slice(1))) want = location.hash.slice(1); }
     noteSpot(); const stay = !!spot && !!window.__dotMoved;
     root.classList.remove("to-walk");
-    nav = motionMod.initMotion({ stage, manifest, data, bus, hall, onFatal: () => toStatic(nav && nav.current()) }); mark("motion");
+    nav = motionMod.initMotion({ stage, manifest, data, bus, sample, onFatal: () => toStatic(nav && nav.current()) }); mark("motion");
     clearTimeout(bail);
     settled = "motion";
     stage.onContextLost(() => toStatic(nav && nav.current()));
@@ -295,7 +309,7 @@ async function boot() {
     bus.on("dothandoff", (d) => { try { window.dispatchEvent(new CustomEvent("dot:handoff", { detail: d })); } catch (e) {   } });
     if (stay) holdSpot(); else if (!want) window.scrollTo(0, 0);
     const straight = !!want || stay || qs.has("noload");
-    if (straight) { nav.intro(true); endWait(); if (spot) { nav.goTo(spot.hall ? "sample" : "join", { instant: true }); putSpot(true); [root, $("#bar")].forEach((e) => { if (e) e.setAttribute("data-act", "below"); }); $("#bar").classList.add("is-solid"); } }
+    if (straight) { nav.intro(true); endWait(); if (spot) { nav.goTo(spot.sample ? "sample" : "join", { instant: true }); putSpot(true); [root, $("#bar")].forEach((e) => { if (e) e.setAttribute("data-act", "below"); }); $("#bar").classList.add("is-solid"); } }
     await breathe();
     if (settled !== "motion") return;
     startUI("motion", stay); mark("ui");

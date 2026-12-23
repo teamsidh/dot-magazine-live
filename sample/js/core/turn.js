@@ -93,6 +93,9 @@ export function init(ctx) {
     c.inert = true;
     for (const k of ["transform", "transformOrigin", "opacity", "clipPath", "zIndex", "willChange"]) c.style[k] = "";
     for (const img of c.querySelectorAll("img")) { img.loading = "eager"; img.decoding = "sync"; img.removeAttribute("data-warm"); }
+    for (const r of c.querySelectorAll("input[type=radio]")) r.removeAttribute("name");
+    const drawn = el.querySelectorAll("canvas");
+    c.querySelectorAll("canvas").forEach((k, i) => { try { if (drawn[i].width && drawn[i].height) k.getContext("2d").drawImage(drawn[i], 0, 0); } catch {} });
     const live = el.querySelectorAll("video");
     c.querySelectorAll("video").forEach((v, i) => {
       const o = live[i];

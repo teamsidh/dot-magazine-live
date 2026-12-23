@@ -23,7 +23,7 @@ const hex = (h) => { const v = parseInt(h.slice(1), 16); return [(v >> 16) & 255
 const RGB = Object.fromEntries(Object.entries(INK).map(([k, v]) => [k, hex(v)]));
 const mix3 = (a, b, k, out) => { out[0] = lerp(a[0], b[0], k); out[1] = lerp(a[1], b[1], k); out[2] = lerp(a[2], b[2], k); return out; };
 const pad = (n) => String(n).padStart(2, "0");
-export function initMotion({ stage, manifest, data, bus, hall = null, onFatal }) {
+export function initMotion({ stage, manifest, data, bus, sample = null, onFatal }) {
   const root = document.documentElement;
   const $ = (s, p = document) => p.querySelector(s);
   const $$ = (s, p = document) => Array.from(p.querySelectorAll(s));
@@ -32,7 +32,7 @@ export function initMotion({ stage, manifest, data, bus, hall = null, onFatal })
     cover: $("#cover"), stage1: $("#cover .act-stage"), building: $("#building"), stage2: $("#building .act-stage"),
     under: $("#under"), over: $("#over"), lines: $("#lines"), dot: $("#dot"), canvas: $("#stage"), hud: $("#hud"),
     hudLevel: $("#hud .hud-level"), lift: $("#lift"), poster: $("#poster"), street: $("#street"), streetImg: $("#street .street-img"),
-    join: $("#join"), relay: $("#relay"), callout: $("#relay .callout"), hall: $("#sample"),
+    join: $("#join"), relay: $("#relay"), callout: $("#relay .callout"), sample: $("#sample"),
   };
   for (const k of ["cover", "stage1", "building", "stage2", "under", "over", "dot", "canvas"]) if (!el[k]) throw new Error("motion: missing #" + k);
   const rooms = ROOMS.map((r) => $("#room-" + pad(r.n)));
@@ -337,7 +337,7 @@ export function initMotion({ stage, manifest, data, bus, hall = null, onFatal })
   const awaitLo = (n, ms = 1200) => { wantNow = n; return Promise.race([loadTex(n, "lo"), new Promise((r) => setTimeout(r, ms))]); };
   let vw = 0, vh = 0, L = null, U = 1, R0 = 5.5, capR = 0.7;
   let cam2 = [], cam1 = [], pieces = [], streetCircle = { x: 0, y: 0, r: 100 }, posterView = null;
-  let top1 = 0, len1 = 1, top2 = 0, len2 = 1, hallY = 0, hallLen = 1, joinY = 0, stops = [], pendingY = -1, heldY = -1;
+  let top1 = 0, len1 = 1, top2 = 0, len2 = 1, sampleY = 0, sampleLen = 1, joinY = 0, stops = [], pendingY = -1, heldY = -1;
   const view = stage.view;
   const mk = (wx, wy, sx, sy, unit) => ({ x: wx - (sx - vw / 2) / unit, y: wy + (vh / 2 - sy) / unit, unit });
   const sunW = (n) => { const c = L.cells[n - 1], m = manifest.rooms[n - 1]; return [c.x + m.origin[0] * c.w, c.y + m.origin[1] * c.h, m.sunR * c.h]; };
@@ -741,11 +741,11 @@ export function initMotion({ stage, manifest, data, bus, hall = null, onFatal })
   function measureBelow() {
     const y = window.scrollY;
     joinY = el.join ? el.join.getBoundingClientRect().top + y : top2 + len2 + vh;
-    hallY = el.hall ? el.hall.getBoundingClientRect().top + y : joinY;
-    const st = el.hall && el.hall.classList.contains("has-js") && $(".s-stage", el.hall);
-    hallLen = Math.max(1, joinY - hallY - (st && st.offsetHeight || vh));
+    sampleY = el.sample ? el.sample.getBoundingClientRect().top + y : joinY;
+    const st = el.sample && el.sample.classList.contains("is-live") && $(".sp-stage", el.sample);
+    sampleLen = Math.max(1, joinY - sampleY - (st && st.offsetHeight || vh));
   }
-  const belowY = (name) => Math.round(name === "sample" ? hallY : joinY);
+  const belowY = (name) => Math.round(name === "sample" ? sampleY : joinY);
   function measure() {
     const b = el.stage2;
     const w = b.clientWidth || window.innerWidth, h = b.clientHeight || window.innerHeight;
@@ -753,7 +753,7 @@ export function initMotion({ stage, manifest, data, bus, hall = null, onFatal })
     let keep = null;
     if (!first && (sized || heldY >= 0)) {
       const y = heldY >= 0 ? heldY : window.scrollY; heldY = -1;
-      keep = y >= joinY - 2 ? { z: 0, v: y - joinY } : y >= hallY - 2 ? { z: 3, v: (y - hallY) / hallLen } : y > top2 + len2 ? { z: 4, v: (y - hallY) / vh } : y >= top2 ? { z: 2, v: (y - top2) / len2 } : { z: 1, v: (y - top1) / len1 };
+      keep = y >= joinY - 2 ? { z: 0, v: y - joinY } : y >= sampleY - 2 ? { z: 3, v: (y - sampleY) / sampleLen } : y > top2 + len2 ? { z: 4, v: (y - sampleY) / vh } : y >= top2 ? { z: 2, v: (y - top2) / len2 } : { z: 1, v: (y - top1) / len1 };
     }
     if (sized) {
       vw = w; vh = h;
@@ -802,7 +802,7 @@ export function initMotion({ stage, manifest, data, bus, hall = null, onFatal })
     nav.stops = stops;
     scrollY = y0; dirty = true;
     if (keep) {
-      pendingY = Math.round(keep.z === 0 ? joinY + keep.v : keep.z === 3 ? hallY + keep.v * hallLen : keep.z === 4 ? hallY + keep.v * vh : keep.z === 2 ? top2 + clamp(keep.v) * len2 : top1 + clamp(keep.v) * len1);
+      pendingY = Math.round(keep.z === 0 ? joinY + keep.v : keep.z === 3 ? sampleY + keep.v * sampleLen : keep.z === 4 ? sampleY + keep.v * vh : keep.z === 2 ? top2 + clamp(keep.v) * len2 : top1 + clamp(keep.v) * len1);
       window.scrollTo(0, pendingY); scrollY = pendingY; direct = 2;
     }
   }
@@ -1455,9 +1455,9 @@ export function initMotion({ stage, manifest, data, bus, hall = null, onFatal })
   const current = () => (last.stop >= 0 && stops[last.stop] ? stops[last.stop].name : stops.length ? stops[0].name : "cover");
   function nearest(y = window.scrollY) {
     let best = 0, bd = Infinity; for (let i = 0; i < stops.length; i++) { const d = Math.abs(stops[i].y - y); if (d < bd) { bd = d; best = i; } }
-    return stops[best].name === "join" && y < joinY - vh * 0.5 && y > hallY ? best - 1 : best;
+    return stops[best].name === "join" && y < joinY - vh * 0.5 && y > sampleY ? best - 1 : best;
   }
-  function far(y) { const a = Math.min(y, window.scrollY), b = Math.max(y, window.scrollY); return !!el.hall && b - a > vh * 1.3 && b > hallY + vh * 0.3 && a < joinY - vh * 1.2; }
+  function far(y) { const a = Math.min(y, window.scrollY), b = Math.max(y, window.scrollY); return !!el.sample && b - a > vh * 1.3 && b > sampleY + vh * 0.3 && a < joinY - vh * 1.2; }
   function fullStop(node) {
     try {
       const r = node.getBoundingClientRect(), cs = getComputedStyle(node), c = document.createElement("canvas").getContext("2d"); c.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
@@ -1468,8 +1468,8 @@ export function initMotion({ stage, manifest, data, bus, hall = null, onFatal })
   function jumpNow(y) { killGlide(); window.scrollTo(0, y); scrollY = y; dirty = true; direct = 2; frame(lastTime + 0.016); if (ScrollTrigger) ScrollTrigger.update(); }
   function goTo(name, opts = {}) {
     const i = indexOf(name); if (i < 0) return Promise.resolve(false);
-    if (name === "sample" && hall) hall.want();
-    const at = name === "sample" && opts.at > 0 ? opts.at : 0, y = stops[i].y + Math.round(at * hallLen) + (name === "join" && opts.down || 0), m = /^r(\d\d)$/.exec(name), n = m ? +m[1] : name === "f0" || name === "enter" ? 1 : name === "f1" ? 6 : name === "f2" ? 11 : 0;
+    if (name === "sample" && sample) sample.want();
+    const at = name === "sample" && opts.at > 0 ? opts.at : 0, y = stops[i].y + Math.round(at * sampleLen) + (name === "join" && opts.down || 0), m = /^r(\d\d)$/.exec(name), n = m ? +m[1] : name === "f0" || name === "enter" ? 1 : name === "f1" ? 6 : name === "f2" ? 11 : 0;
     if (opts.instant) {
       if (jumping) { jumping.kill(); jumping = null; override = null; }
       jumpTo = -1; jumpWait = null;
@@ -1502,7 +1502,7 @@ export function initMotion({ stage, manifest, data, bus, hall = null, onFatal })
         jumping.pause();
         override.r = 1e5;
         jumpNow(y);
-        (n ? awaitLo(n) : stops[i].name === "sample" && hall ? hall.ready(1000) : Promise.resolve()).then(() => {
+        (n ? awaitLo(n) : stops[i].name === "sample" && sample ? sample.ready(1000) : Promise.resolve()).then(() => {
           if (!override) return;
           if (n) streamHi(n, false);
           const keep = override; keep.land = true; override = null; direct = 2; probing = true; frame(lastTime + 0.016); probing = false; override = keep;
@@ -1512,7 +1512,7 @@ export function initMotion({ stage, manifest, data, bus, hall = null, onFatal })
           else if (last.zone === 2 && D.on) { tg.x = D.sx; tg.y = D.sy; tg.r = D.r; }
           else if (last.zone === 2 && SUN.on) { tg.x = SUN.x; tg.y = SUN.y; tg.r = SUN.r; }
           else if (last.zone === 2 && n && !last.street) { const c = stage.spriteSun(ROOMS[n - 1].id); if (c) { tg.x = c.x; tg.y = c.y; tg.r = c.r; } }
-          else if (last.zone === 0 && (name === "join" || name === "sample") && y === stops[i].y) { const s = $("h2 .stop", name === "join" ? el.join : el.hall), c = s && fullStop(s); if (c) { tg.x = c.x; tg.y = c.y; tg.r = c.r; } }
+          else if (last.zone === 0 && (name === "join" || name === "sample") && y === stops[i].y) { const s = $("h2 .stop", name === "join" ? el.join : el.sample), c = s && fullStop(s); if (c) { tg.x = c.x; tg.y = c.y; tg.r = c.r; } }
           else if (name === "street") { tg.x = streetCircle.x; tg.y = streetCircle.y; tg.r = streetCircle.r; }
           else if (last.zone === 1) { const c = stage.coverSunCircle(); if (c.x > -c.r && c.x < vw + c.r && c.y > -c.r && c.y < vh + c.r) { tg.x = c.x; tg.y = c.y; tg.r = c.r; } }
           if (floodTo) gsap.to(override.c, { 0: floodTo[0], 1: floodTo[1], 2: floodTo[2], duration: 0.3, ease: "power1.inOut", onComplete: done });
@@ -1818,12 +1818,12 @@ export function initMotion({ stage, manifest, data, bus, hall = null, onFatal })
   ScrollTrigger.config({ ignoreMobileResize: true });
   listen(window, "resize", () => { if (!dead && heldY < 0 && (el.stage2.clientWidth !== vw || Math.abs(el.stage2.clientHeight - vh) > 2)) heldY = scrollY; });
   if (touch) { let bh = el.building.offsetHeight; listen(window, "resize", () => { const h = el.building.offsetHeight; if (dead || h === bh) return; bh = h; ScrollTrigger.refresh(); }); }
-  if (el.hall && typeof ResizeObserver === "function") {
+  if (el.sample && typeof ResizeObserver === "function") {
     const ro = new ResizeObserver(() => {
       if (dead || el.stage2.clientWidth !== vw || Math.abs(el.stage2.clientHeight - vh) > 2) return;
       const was = joinY; measureBelow(); if (Math.abs(joinY - was) < 1) return; stops.forEach((s) => { if (s.name === "sample" || s.name === "join") s.y = belowY(s.name); }); dirty = true;
     });
-    ro.observe(el.hall); offs.push(() => ro.disconnect());
+    ro.observe(el.sample); offs.push(() => ro.disconnect());
   }
   ScrollTrigger.addEventListener("refreshInit", measure);
   const afterRefresh = () => { if (pendingY >= 0) { const y = pendingY; pendingY = -1; window.scrollTo(0, y); scrollY = y; dirty = true; direct = 2; } };

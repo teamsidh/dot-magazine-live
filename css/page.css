@@ -1242,3 +1242,18 @@ picture.lockup-pic{display:contents}
   html.doors-live .door.is-lit .lamp,html.doors-live .door.is-lit .lamp::after{animation:none}
   #doors .door.has-leaf .arch-in::after,.elig-tower::after,.elig .check .box::after{transition:none}
 }
+html.motion #sample::before{content:"";position:absolute;left:var(--rail);right:0;bottom:100%;height:10svh;pointer-events:none;background:linear-gradient(to top,var(--paper),color-mix(in srgb,var(--paper) 74%,transparent) 26%,color-mix(in srgb,var(--paper) 26%,transparent) 62%,transparent)}
+#sample.is-live{--stay:76svh}
+#sample.is-live .sp-walk{margin-bottom:var(--stay)}
+html #sample.is-live .sp-stage{margin-bottom:calc(var(--stay)*-1)}
+#sample.is-live.is-gl .sp-canvas{transition:none}
+#sample.is-live .sp-lid{clip-path:inset(0);transition:clip-path .35s var(--ease)}
+html:has(.bar.is-hidden) #sample.is-live .sp-lid{clip-path:inset(0 0 100%)}
+@media (min-width:900px){html #sample .sp-foot p{line-height:20px}}
+@supports (font:-apple-system-body){html{overflow-anchor:none}}
+@media (max-width:899px){
+  html #sample:not(.is-live) .sp-stop:not(:first-of-type):not(:last-of-type) .sp-still{-webkit-mask-image:linear-gradient(to top,transparent,#000 28px);mask-image:linear-gradient(to top,transparent,#000 28px)}
+  #sample.is-live{--stay:92svh}
+  html #sample.is-gl .sp-tag{--tag-h:max(74px,min(27cqw,44cqh - 206px))}
+  #sample.is-live .sp-canvas{-webkit-mask-image:linear-gradient(to top,transparent,#000 48px);mask-image:linear-gradient(to top,transparent,#000 48px)}
+}

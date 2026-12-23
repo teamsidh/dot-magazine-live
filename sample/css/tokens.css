@@ -1,0 +1,52 @@
+
+@font-face{font-family:"Bodoni Moda";src:url(../assets/fonts/bodoni-moda.woff2) format("woff2");font-weight:400 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Bodoni Moda";src:url(../assets/fonts/bodoni-moda-italic.woff2) format("woff2");font-weight:400 900;font-style:italic;font-display:swap}
+@font-face{font-family:"Poppins";src:url(../assets/fonts/poppins-400.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Poppins";src:url(../assets/fonts/poppins-600.woff2) format("woff2");font-weight:600;font-style:normal;font-display:swap}
+:root{
+  --paper:#F6F1E7;
+  --paper-2:#EDE5D6;
+  --ink:#141312;
+  --ink-2:#3A3733;
+  --orange:#E8490F;
+  --indigo:#1D2F55;
+  --terracotta:#8F3418;
+  --cobalt:#1F48B8;
+  --rule:rgba(20,19,18,.18);
+  --rule-on-dark:rgba(246,241,231,.24);
+  --scrim:rgba(20,19,18,.72);
+  --display:"Bodoni Moda","Didot","Bodoni 72",Georgia,serif;
+  --text:"Poppins",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --t-mega:clamp(3.5rem, 1.2rem + 10vw, 11rem);
+  --t-display:clamp(2.75rem, 1.4rem + 5.6vw, 7rem);
+  --t-h2:clamp(1.75rem, 1.2rem + 2.2vw, 3.25rem);
+  --t-h3:clamp(1.25rem, 1.05rem + .8vw, 1.75rem);
+  --t-lede:clamp(1.125rem, 1.02rem + .45vw, 1.4rem);
+  --t-body:clamp(1rem, .96rem + .2vw, 1.125rem);
+  --t-label:1rem;
+  --t-ui:1rem;
+  --lh-tight:1.02; --lh-head:1.12; --lh-body:1.55;
+  --track-caps:.065em;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:64px; --s9:96px; --s10:128px;
+  --cols:4;
+  --margin:24px;
+  --gutter:16px;
+  --measure:34rem;
+  --bar:60px;
+  --reach:116px;
+  --tap:44px;
+  --dot:56px;
+  --ease-out:cubic-bezier(.16,1,.3,1);
+  --ease-in:cubic-bezier(.7,0,.84,0);
+  --ease-io:cubic-bezier(.65,0,.35,1);
+  --ease-turn:cubic-bezier(.6,.05,.35,1);
+  --ease-follow:cubic-bezier(.22,.7,.3,1);
+  --t-instant:100ms; --t-fast:160ms; --t-ui:200ms; --t-mid:320ms; --t-cue:480ms; --t-sheet:420ms; --t-turn:640ms; --t-develop:700ms;
+  --z-page:1; --z-tags:5; --z-chrome:40; --z-overlay:60; --z-sheet:70; --z-guide:80; --z-stop:90;
+}
+@media (min-width:700px){ :root{ --reach:76px; --cols:8; --margin:40px; --gutter:24px; } }
+@media (min-width:1100px){ :root{ --cols:12; --margin:clamp(48px, 5vw, 112px); --gutter:clamp(24px, 2vw, 40px); } }
+@media (min-width:2000px){ :root{ --measure:40rem; } }
+@media (prefers-reduced-motion: reduce){
+  :root{ --t-instant:1ms; --t-fast:1ms; --t-ui:1ms; --t-mid:120ms; --t-cue:1ms; --t-sheet:120ms; --t-turn:160ms; --t-develop:1ms; }
+}

@@ -1,0 +1,121 @@
+
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+export { esc };
+export function createMarkup(issue, manifest, root = "") {
+  const pages = new Map(issue.pages.map((p) => [p.id, p]));
+  const products = new Map(issue.products.map((p) => [p.id, p]));
+  const features = new Map(issue.features.map((f) => [f.n, f]));
+  const P = issue.pictures;
+  const path = {
+    page: (id) => `p/${pages.get(id).slug}/`,
+    pic(id) {
+      const p = P[id]; if (!p) throw new Error(`unknown picture ${id}`);
+      if (p.product) return `p/${pages.get("07").slug}/${p.product}/${p.study}/`;
+      return `p/${pages.get(p.home).slug}/${id}/`;
+    },
+    product: (id, study) => `p/${pages.get("07").slug}/${id}/${study ? study + "/" : ""}`,
+    story: (pageId) => `p/${pages.get(pageId).slug}/story/`,
+    finish: () => `p/${pages.get("10").slug}/finish/`,
+    link: (name) => issue.links[name],
+  };
+  const href = (kind, a, b) => { const s = root + path[kind](a, b); return /^[a-z]+:\/\//i.test(s) ? new URL(s).href : s; };
+  const src = (id, w, phone) => `${root}assets/pics/${id}${phone ? "-phone" : ""}-${w}.webp`;
+  const srcset = (id, widths, phone) => widths.map((w) => `${src(id, w, phone)} ${w}w`).join(", ");
+  const parseOpts = (s = "") => Object.fromEntries(s.split(";").filter(Boolean).map((kv) => { const i = kv.indexOf("="); return i < 0 ? [kv.trim(), true] : [kv.slice(0, i).trim(), kv.slice(i + 1).trim()]; }));
+  function img(id, o = {}) {
+    const m = manifest[id], p = P[id];
+    if (!m || !p) throw new Error(`picture ${id} is not derived; run node tools/derive.mjs`);
+    const sizes = o.sizes || "100vw";
+    const load = o.eager ? 'fetchpriority="high"' : 'loading="lazy"';
+    const tag = `<img class="pic__img${o.cls ? " " + esc(o.cls) : ""}" src="${src(id, m.widths[0])}" srcset="${srcset(id, m.widths)}" sizes="${esc(sizes)}" width="${m.w}" height="${m.h}" alt="${esc(o.alt ?? p.alt)}" ${load} decoding="async">`;
+    if (!m.phone) return tag;
+    return `<picture><source media="(max-width: 699px)" srcset="${srcset(id, m.phone.widths, true)}" sizes="${esc(sizes)}" width="${m.phone.w}" height="${m.phone.h}">${tag}</picture>`;
+  }
+  function tagsFor(id) {
+    const tags = P[id].tags || [];
+    if (!tags.length) return "";
+    return `<div class="pic__tags" data-tags aria-label="Products in this picture">` + tags.map((t) => {
+      const pr = products.get(t.product);
+      return `<a class="tag" href="${href("product", t.product)}" data-product="${t.product}" style="--x:${t.x};--y:${t.y}">` +
+        `<span class="tag__dot" aria-hidden="true">${pr.n}</span><span class="tag__name">${esc(pr.name)}</span><span class="tag__brand">${esc(pr.brand)}</span></a>`;
+    }).join("") + `</div>`;
+  }
+  function pic(id, o = {}) {
+    const p = P[id], m = manifest[id];
+    if (!p) throw new Error(`unknown picture ${id}`);
+    const cls = ["pic", `pic--${p.kind}`, o.class, o.quiet ? "pic--quiet" : ""].filter(Boolean).join(" ");
+    const attrs = [`class="${esc(cls)}"`, `data-pic="${id}"`, `data-kind="${p.kind}"`, `data-home="${p.home}"`];
+    if (p.product) attrs.push(`data-product="${p.product}"`, `data-study="${p.study}"`);
+    if (p.develop && m.ht) attrs.push(`data-develop`, `data-ht="${root}assets/pics/${id}-ht.png"`);
+    if (m.video) attrs.push(`data-video="${root}${m.video}"`);
+    const image = img(id, o);
+    const inner = o.nolink ? image : `<a class="pic__open" href="${href("pic", id)}" aria-label="Open picture: ${esc(p.label)}">${image}</a>`;
+    const play = m.video ? `<a class="pic__play" href="${root}${m.video}">Play the loop</a>` : "";
+    const cap = o.nocap ? "" : `<figcaption class="pic__cap"><span class="pic__caption">${esc(p.caption)}</span> <span class="pic__credit">${esc(p.credit || issue.credit)}</span>${play}</figcaption>`;
+    return `<figure ${attrs.join(" ")}><div class="pic__frame">${inner}${tagsFor(id)}</div>${cap}</figure>`;
+  }
+  const thumb = (id, o = {}) => {
+    if (id === "seat") return `<img class="thumb" src="${root}assets/pics/seat-phone-640.webp" alt="${esc(o.alt ?? "")}" width="640" height="480" loading="lazy" decoding="async">`;
+    const s = Number(o.size || 360);
+    return `<img class="thumb" src="${root}assets/pics/${id}-t${s}.webp" srcset="${root}assets/pics/${id}-t360.webp 360w, ${root}assets/pics/${id}-t720.webp 720w" sizes="${esc(o.sizes || s / 2 + "px")}" width="${s}" height="${s}" alt="${esc(o.alt ?? "")}" loading="lazy" decoding="async">`;
+  };
+  function featureLine(n) {
+    const f = features.get(n); if (!f) throw new Error(`unknown feature ${n}`);
+    return `<p class="feature-line" data-feature="${n}"><span class="feature-line__n">Feature ${n} · ${esc(f.name)}</span> <span class="feature-line__t">${esc(f.line)}</span></p>`;
+  }
+  function featuresList() {
+    return `<ol class="features" data-ui="features">` + issue.features.map((f) => {
+      const art = f.thumb ? thumb(f.thumb, { sizes: "(min-width: 1100px) 160px, 96px" }) : `<span class="feature-card__icon" data-icon="${f.icon}" aria-hidden="true"></span>`;
+      const dest = f.n === "05" ? href("story","03") : f.n === "16" ? href("finish") : href("page",f.page)+"#feature-"+f.n;
+      return `<li><a id="tile-${f.n}" class="feature-card" href="${dest}" data-feature="${f.n}" data-page="${f.page}">${art}` +
+        `<span class="feature-card__n">${f.n}</span> <span class="feature-card__name">${esc(f.name)}</span>` +
+        ` <span class="feature-card__page">Page ${f.page}</span><span class="vh seen-label"></span></a></li>`;
+    }).join("") + `</ol>`;
+  }
+  function wrapPage(page, inner) {
+    const i = issue.pages.indexOf(page), prev = issue.pages[i - 1], next = issue.pages[i + 1];
+    const attrs = [`class="page page--${page.id} tone-${page.tone}"`, `id="p${page.id}"`, `data-page="${page.id}"`, `data-slug="${page.slug}"`,
+      `aria-label="Page ${page.id} of ${issue.pages.length}: ${esc(page.title)}"`];
+    if (page.spread) attrs.push(`data-spread-side="${page.spread}"`);
+    const turn = `<nav class="page__turn" aria-label="Pages">` +
+      (prev ? `<a href="${href("page", prev.id)}" rel="prev">Page ${prev.id}: ${esc(prev.title)}</a>` : `<span></span>`) +
+      (next ? `<a href="${href("page", next.id)}" rel="next">Page ${next.id}: ${esc(next.title)}</a>` : `<a href="${href("finish")}">The full magazine</a>`) + `</nav>`;
+    return `<article ${attrs.join(" ")}>\n${inner.trim()}\n${turn}\n</article>`;
+  }
+  function meta(r) {
+    const site = issue.title, page = pages.get(r.page);
+    const studyName = (st) => issue.studyNames?.[st] || st;
+    switch (r.kind) {
+      case "root": return { title: `${site} · ${issue.issueLine} · ${issue.edition}`, description: issue.description, heading: page.headline || page.title };
+      case "page":
+        if (r.page === "01" && !r.path) return meta({ ...r, kind: "root" });
+        return { title: `${page.title} · ${site}, ${issue.issueLine}`, description: page.description, heading: page.title };
+      case "picture": { const p = P[r.pic]; return { title: `${p.label} · ${page.title} · ${site}`, description: `${p.caption} ${p.credit || issue.credit}`, heading: p.label }; }
+      case "product": {
+        const pr = products.get(r.product);
+        if (r.study) { const p = P[pr.studies[r.study]]; return { title: `${pr.name}, ${studyName(r.study).toLowerCase()} · ${pr.brand} · ${site}`, description: `${p.caption} Sample product study.`, heading: `${pr.name}: ${studyName(r.study)}` }; }
+        return { title: `${pr.name} · ${pr.brand} · ${site}`, description: `${pr.line} Sample product page.`, heading: pr.name };
+      }
+      case "story": return { title: `Read as Story · ${page.title} · ${site}`, description: "The architect's feature as a full-screen, tap-through story.", heading: `Read as Story: ${page.title}` };
+      case "finish": return { title: `${issue.finish.title} · ${site}`, description: issue.finish.offers.join(" "), heading: issue.finish.title };
+    }
+    return { title: site, description: issue.description, heading: site };
+  }
+  const strings = { root, issueLine: issue.issueLine, backedBy: issue.backedBy, edition: issue.edition, credit: issue.credit, provenance: issue.provenance };
+  function expand(html) {
+    return html.replace(/\{\{\s*([a-zA-Z]+)(?::([^}|]*))?(?:\|([^}]*))?\s*\}\}/g, (all, name, arg = "", opts) => {
+      const o = parseOpts(opts);
+      switch (name) {
+        case "pic": return pic(arg.trim(), o);
+        case "img": return img(arg.trim(), o);
+        case "thumb": return thumb(arg.trim(), o);
+        case "feature": return featureLine(arg.trim());
+        case "features": return featuresList();
+        case "sample": return `<span class="chip chip--sample">Sample</span>`;
+        case "href": { const [kind, a, b] = arg.split(":"); return kind === "link" ? root + path.link(a) : href(kind, a, b); }
+        default: if (name in strings) return esc(strings[name]); throw new Error(`unknown token ${all}`);
+      }
+    });
+  }
+  return { path, href, src, img, pic, thumb, featureLine, featuresList, wrapPage, expand, esc, meta };
+}

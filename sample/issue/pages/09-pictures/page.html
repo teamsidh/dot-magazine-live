@@ -1,0 +1,100 @@
+
+<div class="pictures" data-cues="ring .index__chip[aria-pressed=true]; ring .index__card; ring+nudge .pictures__jump; ring .studio [data-save]">
+  <header class="pictures__head">
+    <div class="pictures__top"><p class="kicker">Pictures</p><button type="button" class="pictures__jump">Share studio <span aria-hidden="true" data-cue-arrow>↓</span></button></div>
+    <h1 class="display">Every picture, its own link<span class="stop">.</span></h1>
+  </header>
+  <div class="index__chips" role="group" aria-label="Filter pictures">
+    <button class="index__chip" type="button" data-group="" aria-pressed="true">All</button>
+    <button class="index__chip" type="button" data-group="street" aria-pressed="false">Street</button>
+    <button class="index__chip" type="button" data-group="gathering" aria-pressed="false">Gathering</button>
+    <button class="index__chip" type="button" data-group="making" aria-pressed="false">Making</button>
+    <button class="index__chip" type="button" data-group="light" aria-pressed="false">Light</button>
+  </div>
+  <div class="index" data-ui="pictures">
+    <section class="index__group" data-group="street" aria-labelledby="g-street">
+      <header><h2 class="h3" id="g-street">Street</h2>
+        <button class="index__more" type="button" aria-expanded="false" aria-controls="list-street">See all 3<span class="vh"> in Street</span></button>
+      </header>
+      <ul class="index__grid" id="list-street">
+        <li>
+          <a class="index__item" href="{{href:pic:floor-place}}" data-pic="floor-place">{{thumb:floor-place|sizes=(min-width: 700px) 104px, 124px}}<span class="index__label">The place</span></a>
+          <button type="button" class="index__card">Make a card<span class="vh"> of The place</span></button>
+        </li>
+        <li>
+          <a class="index__item" href="{{href:pic:patina}}" data-pic="patina">{{thumb:patina|sizes=(min-width: 700px) 104px, 124px}}<span class="index__label">Work at height</span></a>
+          <button type="button" class="index__card">Make a card<span class="vh"> of Work at height</span></button>
+        </li>
+        <li>
+          <a class="index__item" href="{{href:pic:verdant}}" data-pic="verdant">{{thumb:verdant|sizes=(min-width: 700px) 104px, 124px}}<span class="index__label">From roof to ground</span></a>
+          <button type="button" class="index__card">Make a card<span class="vh"> of From roof to ground</span></button>
+        </li>
+      </ul>
+    </section>
+    <section class="index__group" data-group="gathering" aria-labelledby="g-gathering">
+      <header><h2 class="h3" id="g-gathering">Gathering</h2>
+        
+      </header>
+      <ul class="index__grid" id="list-gathering">
+        <li>
+          <a class="index__item" href="{{href:pic:school}}" data-pic="school">{{thumb:school|sizes=(min-width: 700px) 104px, 124px}}<span class="index__label">Places to sit</span></a>
+          <button type="button" class="index__card">Make a card<span class="vh"> of Places to sit</span></button>
+        </li>
+        <li>
+          <a class="index__item" href="{{href:pic:portrait}}" data-pic="portrait">{{thumb:portrait|sizes=(min-width: 700px) 104px, 124px}}<span class="index__label">The studio</span></a>
+          <button type="button" class="index__card">Make a card<span class="vh"> of The studio</span></button>
+        </li>
+      </ul>
+    </section>
+    <section class="index__group" data-group="making" aria-labelledby="g-making">
+      <header><h2 class="h3" id="g-making">Making</h2>
+        <button class="index__more" type="button" aria-expanded="false" aria-controls="list-making">See all 4<span class="vh"> in Making</span></button>
+      </header>
+      <ul class="index__grid" id="list-making">
+        <li>
+          <a class="index__item" href="{{href:pic:atelier}}" data-pic="atelier">{{thumb:atelier|sizes=(min-width: 700px) 104px, 124px}}<span class="index__label">Scale and making</span></a>
+          <button type="button" class="index__card">Make a card<span class="vh"> of Scale and making</span></button>
+        </li>
+        <li>
+          <a class="index__item" href="{{href:pic:matter}}" data-pic="matter">{{thumb:matter|sizes=(min-width: 700px) 104px, 124px}}<span class="index__label">Materials</span></a>
+          <button type="button" class="index__card">Make a card<span class="vh"> of Materials</span></button>
+        </li>
+        <li>
+          <a class="index__item" href="{{href:pic:tectonics}}" data-pic="tectonics">{{thumb:tectonics|sizes=(min-width: 700px) 104px, 124px}}<span class="index__label">Assembly</span></a>
+          <button type="button" class="index__card">Make a card<span class="vh"> of Assembly</span></button>
+        </li>
+        <li>
+          <a class="index__item" href="{{href:pic:floor-hand}}" data-pic="floor-hand">{{thumb:floor-hand|sizes=(min-width: 700px) 104px, 124px}}<span class="index__label">The hand</span></a>
+          <button type="button" class="index__card">Make a card<span class="vh"> of The hand</span></button>
+        </li>
+      </ul>
+    </section>
+    <section class="index__group" data-group="light" aria-labelledby="g-light">
+      <header><h2 class="h3" id="g-light">Light</h2>
+        <button class="index__more" type="button" aria-expanded="false" aria-controls="list-light">See all 3<span class="vh"> in Light</span></button>
+      </header>
+      <ul class="index__grid" id="list-light">
+        <li>
+          <a class="index__item" href="{{href:pic:almanac}}" data-pic="almanac">{{thumb:almanac|sizes=(min-width: 700px) 104px, 124px}}<span class="index__label">Light and geometry</span></a>
+          <button type="button" class="index__card">Make a card<span class="vh"> of Light and geometry</span></button>
+        </li>
+        <li>
+          <a class="index__item" href="{{href:pic:interface}}" data-pic="interface">{{thumb:interface|sizes=(min-width: 700px) 104px, 124px}}<span class="index__label">Drawing and picture</span></a>
+          <button type="button" class="index__card">Make a card<span class="vh"> of Drawing and picture</span></button>
+        </li>
+        <li>
+          <a class="index__item" href="{{href:pic:floor-idea}}" data-pic="floor-idea">{{thumb:floor-idea|sizes=(min-width: 700px) 104px, 124px}}<span class="index__label">The idea</span></a>
+          <button type="button" class="index__card">Make a card<span class="vh"> of The idea</span></button>
+        </li>
+      </ul>
+    </section>
+  </div>
+  {{feature:14}}
+  <section class="studio" data-ui="share-studio" aria-labelledby="studio-title">
+    <header class="studio__head" data-guide="studio">
+      <h2 class="h2" id="studio-title" tabindex="-1">Share studio<span class="stop">.</span></h2>
+      {{feature:15}}
+    </header>
+    <p class="studio__nojs">The share studio makes cards in the browser, so it needs JavaScript. Every picture above still has its own link.</p>
+  </section>
+</div>

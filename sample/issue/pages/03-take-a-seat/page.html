@@ -1,0 +1,31 @@
+
+<div class="opener" data-cues="plus .opener__hero .pic__open; ring+nudge [data-action=tower]; ring .opener__story; ring .facts__more">
+  <div class="opener__art" id="feature-03" data-ui="reader" data-feature="03">
+    {{pic:seat|class=opener__hero pic--fill;sizes=(min-width: 900px) 145svh, (min-width: 700px) 125vw, 100vw}}
+  </div>
+  <div class="opener__text">
+    <header class="opener__head">
+      <p class="kicker">The architect's feature</p>
+      <h1 class="display opener__title">Take a seat<span class="stop">.</span></h1>
+      <p class="lede">A stair that turns into a place to read.</p>
+      <p class="opener__byline">Words and pictures <span class="ph">Your studio</span></p>
+    </header>
+    <div class="opener__actions">
+      <a class="btn btn--solid" data-action="tower" href="{{href:page:04}}">See the whole tower <span aria-hidden="true" data-cue-arrow>→</span></a>
+      <a class="opener__story" data-action="story" data-ui="story" data-feature="05" href="{{href:story:03}}"><span class="opener__story-dot" aria-hidden="true"></span>Read as Story</a>
+    </div>
+    <section class="facts is-collapsed" id="feature-04" data-ui="facts" data-feature="04" aria-labelledby="facts-title">
+      <h2 class="facts__title label" id="facts-title">Project facts {{sample}}</h2>
+      <dl class="facts__list" id="facts-list">
+        <div><dt>Location</dt><dd><span class="ph">Your studio</span></dd></div>
+        <div><dt>Year</dt><dd><span class="ph">Your studio</span></dd></div>
+        <div><dt>Area</dt><dd><span class="ph">Your studio</span></dd></div>
+        <div><dt>Team</dt><dd><span class="ph">Your studio</span></dd></div>
+        <div><dt>Materials</dt><dd><span class="ph">Your studio</span></dd></div>
+        <div><dt>Quote</dt><dd><span class="ph">Your studio</span></dd></div>
+      </dl>
+      <button class="facts__more" type="button" aria-controls="facts-list" aria-expanded="false">All facts</button>
+    </section>
+    {{feature:03}}
+  </div>
+</div>

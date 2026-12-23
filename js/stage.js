@@ -1,109 +1,75 @@
-// DOT. Magazine · the WebGL stage.
-//
-// One fixed, transparent canvas that sits BETWEEN two DOM layers: giant mastheads are under it and must show
-// through wherever a picture is transparent; captions and line-work are above it. Everything is drawn with
-// premultiplied alpha. Raw WebGL2, with a WebGL1 fallback. No library.
-//
-// Two programs:
-//   'cover'  the tower picture: image-space camera, luminance pseudo-depth pointer parallax, raking light,
-//            paper grain, edge feather to paper and the circular reveal from its sun (ported from v3).
-//   'world'  the fifteen room pictures as sprites in world units. A room that is still "in print" is a
-//            halftone of round dots in its floor's ink, sun included (a pale disc with a firmer rim). When
-//            the dot lights the sun (`lit` 0 → 1) the sun alone turns to true colour; as the room is built
-//            (`built` 0 → 1) full colour develops outwards from it: dots swell, bridge and open into the picture.
-//            A sprite with no texture yet draws only a flat disc in its tone where its sun will be.
-//
-// Coordinates. World: x right, y DOWN, any unit. Screen: CSS px from the top-left of the canvas.
-//   sx = (x - view.x) * view.unit + width / 2      sy = (y - view.y) * view.unit + height / 2
-//
-// Nothing here allocates per frame, and render() draws only when something it shows has changed.
 
 const LUMA = [0.299, 0.587, 0.114];
-
-/** The look. Every number the shaders use, in one place. `stage.look` is a live copy you may tune. */
 export const LOOK = {
-  // ── halftone ("in print") ──────────────────────────────────────────────────────────────────────
-  angle: 30,            // screen angle in degrees. The grid is fixed to the picture and centred on its sun.
-  paperCut: 0.035,      // darkness (0 = paper, 1 = black) below this prints no dot of its own
-  tone: 0.8,            // tone curve: printed coverage = toneGain * darkness^tone (mid sandstone ≈ 45%)
-  toneGain: 1.25,       // levels: scales that coverage (clamped to 1)
-  toneHi: 1.0,          // levels: darkness that already prints solid (white point of the ink)
-  crisp: 1.0,           // local contrast: each dot is pushed away from the tone of its wider neighbourhood by this much
-  minCover: 0.12,       // matted pictures: at least this coverage wherever the picture is opaque, so white walls still print
-  shadow: 0.5,          // translucent pixels (the soft cast shadow) print at this fraction of their darkness
-  dotMax: 0.575,        // dot radius = dotMax * sqrt(coverage), in cells (0.564 makes coverage exact; 0.5 = neighbours touch)
-  gain: 0.06,           // ink gain: dots closer than about half of this (in cells) bridge with a soft neck
-  toneLod: -0.8,        // mip bias of the tone taps; 0 = one texel per cell (softest), negative = more detail
-  edge: 0.72,           // half width of a dot's anti-aliased edge, in device px
-  minDot: 0.9,          // a dot is never drawn smaller than this radius (device px): it fades instead of flickering
-  flat: [2.4, 4.6],     // device px per cell: below the first the screen is a flat tint, above the second it is dots
-  // ── the sun before the dot lights it (`lit` = 0) ───────────────────────────────────────────────
-  sunPale: 0.13,        // coverage printed inside the unlit sun disc (its orange would otherwise print as a heavy blot)
-  sunRim: 0.46,         // coverage of the ring of dots at its rim
-  sunRimCells: 1.15,    // width of that rim, in cells
-  sunKey: [0.26, 0.44], // how near #E8490F a pixel must be to count as sun (rgb distance: all sun … none)
-  sunOnly: 0.04,        // `built` over which the sun-only rule lets go: at rest whatever stands in front of the lit sun stays in print
-  litIn: 0.15,          // `lit` over which the colour disc opens from nothing
-  placeholder: 0.3,     // a sprite with no texture yet: opacity of the flat tone disc drawn at its sun (0 = draw nothing)
-  // ── development frontier ───────────────────────────────────────────────────────────────────────
-  sunPad: 1.03,         // the colour disc at rest is this much larger than the sun, so the sun's own edge is clean
-  restBand: 1.25,       // width of the frontier at rest, in cells
-  band: 0.17,           // width of the frontier while developing, in picture heights ...
-  bandCells: 4.5,       // ... but never fewer cells than this
-  bandIn: 0.10,         // `built` over which the frontier widens from restBand to band and its noise fades in
-  noise: 0.045,         // how far the frontier wanders, in picture heights
-  noiseFreq: [3.1, 8.3],// two octaves of that wander, in cycles per picture height
-  jitter: 0.24,         // each cell develops a little early or late (fraction of the band)
-  swell: 0.42,          // ink dots grow by this much just ahead of the colour ...
-  swellAt: 0.36,        // ... reaching it at this point of the band (0 = outer edge, 1 = full colour)
-  inkOut: 0.66,         // ... and the ink is gone by this point
-  colourIn: 0.10,       // colour dots start to open at this point of the band ...
-  colourFull: 0.80,     // ... and have merged into the picture by this point
-  colourDot: 0.74,      // radius of a fully open colour dot, in cells (0.707 covers the cell)
-  colourGoo: 0.26,      // how softly neighbouring colour dots flow together (cells)
-  floor: 0.84,          // from here to 1 the picture also fades in per pixel, so the join is seamless
-  inkGate: 0.2,         // `ink` over which the sun fades in when a room is first discovered
-  // ── lens ───────────────────────────────────────────────────────────────────────────────────────
-  lensEdge: 12,         // soft edge of the lens in CSS px ...
-  lensCells: 1.7,       // ... but never narrower than this many cells, so dots can open at its rim
-  // ── shared ─────────────────────────────────────────────────────────────────────────────────────
-  grain: 0.022,         // paper grain, peak to peak (±0.011), only where something is drawn
-  parallax: [0.002, 0.010],   // rooms: uv shift per unit pointer = a + b * depth, depth = 1 − luminance
+  angle: 30,
+  paperCut: 0.035,
+  tone: 0.8,
+  toneGain: 1.25,
+  toneHi: 1.0,
+  crisp: 1.0,
+  minCover: 0.12,
+  shadow: 0.5,
+  dotMax: 0.575,
+  gain: 0.06,
+  toneLod: -0.8,
+  edge: 0.72,
+  minDot: 0.9,
+  flat: [2.4, 4.6],
+  sunPale: 0.13,
+  sunRim: 0.46,
+  sunRimCells: 1.15,
+  sunKey: [0.26, 0.44],
+  sunOnly: 0.04,
+  litIn: 0.15,
+  placeholder: 0.3,
+  sunPad: 1.03,
+  restBand: 1.25,
+  band: 0.17,
+  bandCells: 4.5,
+  bandIn: 0.10,
+  noise: 0.045,
+  noiseFreq: [3.1, 8.3],
+  jitter: 0.24,
+  swell: 0.42,
+  swellAt: 0.36,
+  inkOut: 0.66,
+  colourIn: 0.10,
+  colourFull: 0.80,
+  colourDot: 0.74,
+  colourGoo: 0.26,
+  floor: 0.84,
+  inkGate: 0.2,
+  lensEdge: 12,
+  lensCells: 1.7,
+  grain: 0.022,
+  parallax: [0.002, 0.010],
   coverParallax: [0.004, 0.016],
-  coverLight: 0.035,    // raking light that follows the pointer on the cover
-  coverGrainEdge: 0.16, // cover: grain on bare paper fades out over this fraction of the picture toward its edges (no visible rectangle)
-  mipBias: -0.5,        // picture sampling: stay on the sharp level until the picture is drawn 1.4× smaller
-  feather: 0.02,        // pictures fade to nothing over this fraction at their edges
-  // ── life at rest: a living collage, never a wobble filter (all of it scaled by stage.life.amount) ──
-  sway: 0.0021,         // foliage: how far green things lean in the wind, in picture widths
-  breath: 0.0042,       // the sun: heat shimmer on its rim, in picture heights
-  glow: 0.03,           // ... and how much its light swells
-  shimmer: 0.055,       // blue planes (water, glaze, cloth): moving light, as a fraction of their brightness
-  inkBreath: 0.05,      // rooms in print: the dots swell and thin in a slow wave
-  speedStretch: 0.9,    // halftone at full scroll speed: dots stretch this much along the camera's travel (and swell a little)
-  speedTwist: 9,        // ... and the screen angle turns by up to this many degrees with sideways travel
-  misreg: 0.012,        // ... and the colour plates slip apart by this much (picture heights) along the travel
-  inkRough: 0.9,        // printed dots have a rough edge, this many device px; the developed picture is clean
-  sunLight: 0.8,        // the lit sun lights the model: strength of the relief shading that turns toward it
-  // ── real depth (a room with a depth map; without one it falls back to the luminance parallax above) ──
-  depthFocus: 0.6,      // the depth that stands still (about where a model meets its plinth): nearer things travel one way, further ones the other
-  depthPointer: 0.065,   // parallax per unit of pointer (−0.5…0.5), in picture heights per unit of depth
-  depthTravel: 0.085,   // parallax per unit of camera travel (stage.life.vx, vy: −1…1)
-  depthMax: 0.04,       // … and the eye's offset is never more than this (times a depth of at most 0.4: 0.016 of the picture)
-  depthStep: 0.1,       // stepping in: far away (sprite.away = 1) near things are this much smaller about the model's foot, per unit of depth
-  depthRelief: 1.0,     // relief shading from the depth map, lit from the room's sun (times sunLight and the sprite's light)
-  depthDevelop: 5,    // while a room develops, the nearest things lead the furthest by about this many widths of the frontier
-  coverDepth: [0.004, 0.02],   // the cover with its depth map: uv shift per unit pointer = a + b * depth
+  coverLight: 0.035,
+  coverGrainEdge: 0.16,
+  mipBias: -0.5,
+  feather: 0.02,
+  sway: 0.0021,
+  breath: 0.0042,
+  glow: 0.03,
+  shimmer: 0.055,
+  inkBreath: 0.05,
+  speedStretch: 0.9,
+  speedTwist: 9,
+  misreg: 0.004,
+  inkRough: 0.9,
+  sunLight: 0.8,
+  depthFocus: 0.6,
+  depthPointer: 0.065,
+  depthTravel: 0.085,
+  depthMax: 0.04,
+  depthStep: 0.1,
+  depthRelief: 1.0,
+  depthDevelop: 5,
+  coverDepth: [0.004, 0.02],
 };
-
-// ───────────────────────────────────────────────── shaders ────────────────────────────────────────────────
-
 const VS_COVER = `
 ATTR vec2 aPos;
 void main(){ gl_Position = vec4(aPos * 2. - 1., 0., 1.); }`;
-
-// The cover. Same maths as v3; the only changes are that paper is now transparent (premultiplied output)
-// and that the raking light falls on the model only, because it can no longer light the page around it.
 const FS_COVER = `
 uniform sampler2D uTex;
 uniform vec2 uRes, uC, uM, uSun;
@@ -213,7 +179,6 @@ void main(){
   rgb += (h(gl_FragCoord.xy + uCam.z) - .5) * uOpt.y * a * gm;
   FRAG = vec4(clamp(rgb, 0., a), a);
 }`;
-
 const VS_WORLD = `
 ATTR vec2 aPos;
 uniform vec4 uRect;    /* clip-space x, y of the top-left corner, then width and (negative) height */
@@ -222,9 +187,6 @@ void main(){
   vUv = aPos;
   gl_Position = vec4(uRect.xy + aPos * uRect.zw, 0., 1.);
 }`;
-
-// A room picture. `n` below is the development field: 0 at the outer edge of the frontier, 1 where the
-// picture is in full colour. It is a disc around the sun (plus a little noise) united with the lens.
 const FS_WORLD = `
 uniform sampler2D uTex;
 uniform vec3 uTone;
@@ -257,14 +219,12 @@ uniform vec4 uFoot;    /* where the model stands, uv x, y: the dolly grows from 
 uniform vec4 uAct;     /* the reader's hand in this room: kind (the room's number, 0 = none), strength 0…1, a, b */
 uniform vec4 uAct2;    /* … c, d; then zw: the sun leans toward a pointer that comes near (a vector in picture heights, 0 = at rest) */
 VARY vec2 vUv;
-
 float gR, gB, gAmp, gNz, gCells, gAsp, gRmin, gLead;
 float depthAt(vec2 uv){ vec2 c = clamp(uv, 0., 1.); return TEXC(uDepth, vec2(c.x, c.y * uDp.y), 0.).r; }
 /* the matte in the bottom half: 1 on the model, 0 on the paper and on the sun */
 float matteAt(vec2 uv){ vec2 c = clamp(uv, 0., 1.); return TEXC(uDepth, vec2(c.x, 1. - uDp.y + c.y * (2. * uDp.y - .5)), 0.).r; }
 /* how far a thing at depth z travels, per unit of the eye's offset (nothing travels where there is nothing) */
 float travel(float z){ return (z - uDp.z) * smoothstep(.04, .28, z); }
-
 float h21(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vnoise(vec2 x){
   vec2 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
@@ -273,7 +233,6 @@ float vnoise(vec2 x){
 float grainHash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float smin(float a, float b, float k){ float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
 float sq(float x){ return x * x; }
-
 /* how much of a premultiplied sample is the orange of the sun (0…1) */
 float sunny(vec4 s){
   if (s.a < .02) return 0.;
@@ -298,7 +257,6 @@ float coverage(vec4 s, float kWide, vec2 pc){
 }
 float dotRadius(float c){ return uA.z * sqrt(max(c, 0.)); }
 float lensField(vec2 p){ return (uLens.z + .5 * uLens.w - length(p - uLens.xy)) / uLens.w; }
-
 /* One cell of the screen: (ink dot signed distance, ink opacity, colour dot signed distance, colour opacity) */
 vec4 cell(vec2 id, vec2 q){
   vec2 pc = uSun.xy + vec2(uRot.x * id.x - uRot.y * id.y, uRot.y * id.x + uRot.x * id.y) / gCells;
@@ -330,7 +288,6 @@ float blend4(vec4 sd, vec4 op, float k){
   vec4 w = max(vec4(0.), 1. - (sd - m) / k); w *= w;
   return dot(w, op) / (w.x + w.y + w.z + w.w);
 }
-
 void main(){
   gAsp = uExt.x; gCells = uGrid.x; gR = uSun.z; gB = uSun.w; gNz = 0.; gAmp = uState.z / gB;
   float cellPx = uGrid.y, reach = uExt.z;
@@ -338,7 +295,6 @@ void main(){
   vec2 p = vec2(vUv.x * gAsp, vUv.y);
   float d = length(p - uSun.xy);
   float nLo = uC.x - reach, nHi = max(1., uD.y + reach);
-
   /* with a depth map the room develops front to back: what stands nearest the reader comes into colour first */
   float dz = 0.; gLead = 0.;
   if (uDp.x > 0.) { dz = depthAt(vUv); gLead = uDp.w * (dz - .55) * smoothstep(.04, .28, dz); }
@@ -350,7 +306,6 @@ void main(){
   }
   float nL = -1e3;
   if (uLens.z > 0.) { nL = lensField(p); n = max(n, nL); }
-
   /* the picture, where any of it can show */
   vec4 C = vec4(0.);
   float covC = 0., pm = 1.;
@@ -408,7 +363,7 @@ void main(){
         fxA = smoothstep(0., .3, kk);
       } else {
         /* Interface: the picture resolves from coarse pixels, as a machine draws it */
-        float kk = uFx2.y, N = mix(16., 150., kk * kk);
+        float kk = uFx2.y, N = mix(44., 190., kk * kk);
         vec2 q = vec2(N * gAsp, N);
         uv2 = mix((floor(uv2 * q) + .5) / q, uv2, smoothstep(.82, 1., kk));
       }
@@ -573,7 +528,6 @@ void main(){
     if (uLamp.w > 0.) C *= 1. - .86 * uLamp.w * sunny(C) * (1. - smoothstep(1.0, 1.08, d / max(uG.x, 1e-4)));
     covC = smoothstep(uC.z, 1., n);
   }
-
   /* the screen: ink dots, and the colour dots that open inside the frontier */
   float covT = 0.;
   if (n < nHi || pm < .999) {
@@ -606,14 +560,11 @@ void main(){
     }
     covT = t1; covC = max(covC, c2);
   }
-
   vec4 o = C * (covC * pm * uState.w);
   o += vec4(uTone, 1.) * (covT * (1. - o.a));
   o.rgb = clamp(o.rgb + (grainHash(gl_FragCoord.xy + uPtr.z) - .5) * uPtr.w * o.a, 0., o.a);
   FRAG = o * uState.y;
 }`;
-
-// A sprite that has no texture yet: a flat disc where its sun will be. uCol is premultiplied.
 const FS_DISC = `
 uniform vec4 uCol;
 uniform float uPx;     /* radius of the disc in device px */
@@ -622,13 +573,8 @@ void main(){
   float d = length(vUv - .5) * 2. * (uPx + 1.);
   FRAG = uCol * (1. - smoothstep(uPx - .75, uPx + .75, d));
 }`;
-
-// ───────────────────────────────────────────────── helpers ────────────────────────────────────────────────
-
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-
-/** '#1D2F55' | [29,47,85] | [0.11,0.18,0.33] → [r,g,b] in 0…1 */
 export function toRgb(c) {
   if (typeof c === 'string') {
     let h = c.trim().replace('#', '');
@@ -639,30 +585,10 @@ export function toRgb(c) {
   const big = c[0] > 1 || c[1] > 1 || c[2] > 1;
   return big ? [c[0] / 255, c[1] / 255, c[2] / 255] : [c[0], c[1], c[2]];
 }
-
-/**
- * v3 `place`: the cover camera that puts picture point (u, v) at screen position (sx, sy), each −0.5…0.5
- * from the centre of a vw × vh stage, at a zoom (picture height / stage height).
- */
 export function coverPlace(u, v, sx, sy, zoom, vw, vh, aspect) {
   return { cx: u - (sx * (vw / vh)) / (aspect * zoom), cy: v - sy / zoom, zoom };
 }
-
-// WebGL1 can only build mipmaps for power-of-two textures. Pick the size that keeps most of the detail.
 const potFor = (n) => { let p = 1; while (p < n * 0.75) p *= 2; return p; };
-
-// ───────────────────────────────────────────────── the stage ──────────────────────────────────────────────
-
-/**
- * @param {HTMLCanvasElement} canvas  the fixed #stage canvas
- * @param {object} options
- * @param {number[]|string} options.paper       page paper, [r,g,b] 0…1 or a hex string
- * @param {boolean} [options.forceGL1]          testing: skip WebGL2
- * @param {boolean} [options.forceNoLod]        testing: WebGL1 without EXT_shader_texture_lod
- * @param {number}  [options.maxPixels=7.5e6]   drawing-buffer budget; the pixel ratio drops to stay under it
- * @param {boolean} [options.failIfMajorPerformanceCaveat=false]
- * @returns the stage, or null if WebGL is unavailable
- */
 export function createStage(canvas, options = {}) {
   const paper = toRgb(options.paper || '#F6F1E7');
   const attrs = {
@@ -676,45 +602,36 @@ export function createStage(canvas, options = {}) {
     if (gl) gl2 = true; else gl = canvas.getContext('webgl', attrs) || canvas.getContext('experimental-webgl', attrs);
   } catch (e) { gl = null; }
   if (!gl) return null;
-
   const look = Object.assign({}, LOOK, { coverDepth: LOOK.coverDepth.slice(), sunKey: LOOK.sunKey.slice(), flat: LOOK.flat.slice(), noiseFreq: LOOK.noiseFreq.slice(), parallax: LOOK.parallax.slice(), coverParallax: LOOK.coverParallax.slice() });
   const view = { x: 0, y: 0, unit: 1 };
   const cover = { cx: 0.35, cy: 0.5, zoom: 1, reveal: 0 };
   const mouse = { x: 0, y: 0 };
   const lens = { x: 0, y: 0, r: 0 };
-  const lamp = { x: 0, y: 0, id: null, hold: 0 };   // the sun, held by the reader: where it is (stage px), whose it is, 0…1
+  const lamp = { x: 0, y: 0, id: null, hold: 0 };
   const halftone = { cells: 48 };
-  const grain = { coverFps: 30, worldFps: 0 };   // how often the grain alone redraws a still picture (0 = it rests)
-  // Life at rest. `amount` 0…1 scales all of it (0 = a still picture, and no redraws); `fps` is how often a resting
-  // frame is redrawn; `vx, vy` is the camera's travel (−1…1 each, screen axes), which stretches the halftone.
-  const life = { amount: 0, fps: 30, vx: 0, vy: 0, gain: 1 };          // gain: extra lean of the leaves when the pictures are drawn small
-  const drift = { x: 0, y: 0 };                  // added to the pointer: a slow drift, or the tilt of a phone
+  const grain = { coverFps: 30, worldFps: 0 };
+  const life = { amount: 0, fps: 30, vx: 0, vy: 0, gain: 1 };
+  const drift = { x: 0, y: 0 };
   const sprites = [];
   const byId = new Map();
   const stats = { frames: 0, skipped: 0, drawn: 0, culled: 0, textures: 0, bytes: 0 };
   const info = { webgl2: gl2, lod: true, highp: true, renderer: '', software: false, maxTextureSize: 0 };
-
   let mode = 'off';
-  let width = 1, height = 1, dpr = 1;          // CSS size of the stage and the pixel ratio actually used
-  let sizeW = 0, sizeH = 0;                    // explicit size given to resize(), if any
-  let dprCap = 0;                              // 0 = automatic (2, or 1.5 under 900px)
+  let width = 1, height = 1, dpr = 1;
+  let sizeW = 0, sizeH = 0;
+  let dprCap = 0;
   let lost = false, dead = false, dirty = true;
   let mx = 0, my = 0, lastT = -1, grainTick = -1, grainTime = 0, lifeTime = 0;
-  let snap = new Float64Array(64);             // what the last drawn frame showed
+  let snap = new Float64Array(64);
   let lodExt = false, maxTex = 2048, maxDim = 4096;
   let progCover = null, progWorld = null, progDisc = null, quad = null;
   let coverTex = null, coverAspect = 0.8, coverSunR = 0.2, coverVersion = 0;
-  let coverDepth = null, blackTex = null;                      // the cover's depth map; one black texel for samplers with nothing to read
-  // The figures of the cover picture (the relay), one alive at a time: `figure.i` says which (−1 = none) and
-  // `figure.angle` (radians) how far its moving part is turned about its pivot just now. 0 = the picture as painted.
-  const figures = [];                            // per figure: { t (texture), box [u0,v0,u1,v1], pivot [u,v] }
+  let coverDepth = null, blackTex = null;
+  const figures = [];
   const figure = { i: -1, angle: 0 };
   const coverSun = [0.352, 0.272];
   const lostFns = [], restoredFns = [];
   let scratch = null;
-
-  // ── GL set-up ────────────────────────────────────────────────────────────────────────────────
-
   function compile(type, src) {
     const s = gl.createShader(type);
     gl.shaderSource(s, src); gl.compileShader(s);
@@ -759,12 +676,10 @@ export function createStage(canvas, options = {}) {
     const dbg = gl.getExtension('WEBGL_debug_renderer_info');
     info.renderer = String((dbg && gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || '');
     info.software = /swiftshader|llvmpipe|software|basic render/i.test(info.renderer);
-
     progCover = program(VS_COVER, FS_COVER, ['uTex', 'uRes', 'uC', 'uM', 'uSun', 'uCam', 'uOpt', 'uPar', 'uPaper', 'uLife', 'uTexA', 'uTexB', 'uRectA', 'uRectB', 'uDet', 'uDepth', 'uDp', 'uFigT', 'uFigBox', 'uFig']);
     progWorld = program(VS_WORLD, FS_WORLD, ['uTex', 'uRect', 'uTone', 'uInkW', 'uSun', 'uState', 'uGrid', 'uLens', 'uExt', 'uPtr', 'uRot', 'uA', 'uB', 'uC', 'uD', 'uE', 'uF', 'uG', 'uH', 'uLife', 'uVel', 'uFx', 'uFx2', 'uLamp', 'uMis', 'uDepth', 'uDp', 'uEye', 'uFoot', 'uAct', 'uAct2']);
     progDisc = program(VS_WORLD, FS_DISC, ['uRect', 'uCol', 'uPx']);
     if (!progCover || !progWorld || !progDisc) return false;
-
     quad = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, quad);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
@@ -773,7 +688,6 @@ export function createStage(canvas, options = {}) {
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.SCISSOR_TEST);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.clearColor(0, 0, 0, 0);
-    // a sampler must never look at an empty unit: sprites without a depth map read this one black texel
     blackTex = gl.createTexture();
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, blackTex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
@@ -782,16 +696,12 @@ export function createStage(canvas, options = {}) {
     return true;
   }
   if (!setup()) return null;
-
-  // ── textures ─────────────────────────────────────────────────────────────────────────────────
-
-  /** Upload a decoded image (or ImageBitmap made with premultiplyAlpha:'premultiply', or a canvas). */
   function upload(image, wantMips, isSprite) {
     const w = image.naturalWidth || image.videoWidth || image.width, h = image.naturalHeight || image.videoHeight || image.height;
     if (!w || !h) return null;
     let tw = w, th = h, mips = wantMips && info.lod;
     if (mips && !gl2) {
-      if (isSprite) { tw = potFor(w); th = potFor(h); } else mips = false;      // GL1: the cover stays as v3 had it
+      if (isSprite) { tw = potFor(w); th = potFor(h); } else mips = false;
     }
     const lim = Math.min(maxTex, 4096);
     if (tw > lim || th > lim) { const k = Math.min(lim / tw, lim / th); tw = Math.max(1, Math.round(tw * k)); th = Math.max(1, Math.round(th * k)); if (mips && !gl2) { tw = potFor(tw / 0.76) > lim ? lim : potFor(tw); th = potFor(th); } }
@@ -811,7 +721,7 @@ export function createStage(canvas, options = {}) {
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); }
-    catch (e) { gl.deleteTexture(tex); if (src === scratch) scratch.width = scratch.height = 1; return null; }   // e.g. a tainted image
+    catch (e) { gl.deleteTexture(tex); if (src === scratch) scratch.width = scratch.height = 1; return null; }
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -827,11 +737,6 @@ export function createStage(canvas, options = {}) {
     if (!lost) gl.deleteTexture(t.tex);
     stats.textures--; stats.bytes -= t.bytes;
   }
-
-  // ── public: pictures ─────────────────────────────────────────────────────────────────────────
-
-  // Sharper cuts of parts of the cover picture (the relay close-ups), in two slots. `rect` is [u0, v0, u1, v1] in the
-  // picture; `detail.mix` (0…1) is how much of them shows. Without them the cover picture alone is drawn, as before.
   const details = [null, null];
   const detail = { mix: 0 };
   function setDetail(slot, image, rect) {
@@ -844,11 +749,6 @@ export function createStage(canvas, options = {}) {
     details[slot] = { t, rect: rect.slice(0, 4) }; dirty = true;
     return true;
   }
-
-  /**
-   * The cover's depth map: a picture whose TOP HALF is the depth of the cover picture (white = near). It fades in over
-   * the luminance guess the cover used before. Pass null to take it away: the cover is then drawn exactly as before.
-   */
   function setCoverDepth(image) {
     if (lost || dead) return false;
     if (!image) { if (coverDepth) { release(coverDepth); coverDepth = null; dirty = true; } return true; }
@@ -857,12 +757,6 @@ export function createStage(canvas, options = {}) {
     release(coverDepth); coverDepth = t; t.k = 0; dirty = true;
     return true;
   }
-
-  /**
-   * A figure of the cover picture that can move (manifest.figures.list[i]): `image` has the figure's matte in its top
-   * half and the weight of its moving part in the bottom half (0 at the pivot … 1 at the tool); `box` is the frame of
-   * that file in the picture and `pivot` the point the part turns about, both in picture uv. null takes it away.
-   */
   function setFigure(i, image, o = {}) {
     if (lost || dead || !(i >= 0 && i < 8)) return false;
     const old = figures[i];
@@ -874,7 +768,6 @@ export function createStage(canvas, options = {}) {
     figures[i] = { t, box: o.box.slice(0, 4), pivot: o.pivot.slice(0, 2) }; dirty = true;
     return true;
   }
-
   function setCover(image, o = {}) {
     if (lost || dead) return false;
     if (o.aspect) coverAspect = o.aspect;
@@ -885,18 +778,6 @@ export function createStage(canvas, options = {}) {
     release(coverTex); coverTex = t; coverVersion++; dirty = true;
     return true;
   }
-
-  /**
-   * Add a room picture. World rectangle, top-left origin, y down.
-   * @param {object} o  { id, x, y, w, h, tone, origin:[u,v], sunR, alpha, built, ink, fade, lit, cells }
-   * @returns the live sprite. Mutable state, read every frame:
-   *   built 0…1  halftone → full colour, developing outward from the sun (default 0)
-   *   lit   0…1  the sun: 0 = still in print (a pale disc of dots with a firmer rim, in the floor tone),
-   *              1 = lit by the dot (true colour; whatever stands in front of it stays in print). Default 1.
-   *   ink   0…1  scales the dots and the sun (0 = nothing visible)        fade 0…1  final opacity
-   *   cells      dot rows across this picture; 0 = stage.halftone.cells
-   * Until setTexture() gives it a picture, a sprite draws only a flat disc in its tone where its sun will be.
-   */
   function addSprite(o) {
     if (byId.has(o.id)) removeSprite(o.id);
     const s = {
@@ -904,17 +785,13 @@ export function createStage(canvas, options = {}) {
       tone: toRgb(o.tone || '#141312'), origin: [o.origin ? +o.origin[0] : 0.5, o.origin ? +o.origin[1] : 0.3],
       sunR: o.sunR == null ? 0.1 : +o.sunR, alpha: o.alpha !== false,
       built: o.built == null ? 0 : +o.built, ink: o.ink == null ? 1 : +o.ink, fade: o.fade == null ? 1 : +o.fade,
-      lit: o.lit == null ? 1 : +o.lit,          // 0 = the sun is still in print (a pale ring of dots), 1 = the dot has lit it (true colour)
-      cells: o.cells == null ? 0 : +o.cells,    // dot rows across this picture; 0 = use stage.halftone.cells
-      // the room's own event: aged 1…0 (sepia gives way to colour from the sun), raw 1…0 (greens ripen),
-      // sweep (position of a band of light across the picture) and light (its strength, 0 = none)
-      fx: { aged: 0, raw: 0, sweep: 0, light: 0, kind: 0, k: 1 },   // kind/k: 1 contours · 2 swatches · 3 blocks · 4 pixels, and how far it has played
-      light: 0,                                 // how strongly the dot (its sun) lights the model, 0…1
-      act: { kind: 0, k: 0, a: 0, b: 0, c: 0, d: 0 },   // the reader's own action in this room (js/motion.js drives it; kind = the room's number)
-      bulge: [0, 0],                            // the sun leans toward a pointer that is near: a vector in picture heights
-      lampOff: [0, 0],                          // the light's place, moved from the sun without taking the sun out (picture heights)
-      // with a depth map (setDepth): `away` 1…0 is the reader stepping in (far away the model is pressed flat; as it
-      // falls to 0 the near things grow toward the reader), from `foot` [u, v], the point of the picture the model stands on
+      lit: o.lit == null ? 1 : +o.lit,
+      cells: o.cells == null ? 0 : +o.cells,
+      fx: { aged: 0, raw: 0, sweep: 0, light: 0, kind: 0, k: 1 },
+      light: 0,
+      act: { kind: 0, k: 0, a: 0, b: 0, c: 0, d: 0 },
+      bulge: [0, 0],
+      lampOff: [0, 0],
       away: 0, foot: [0.5, o.foot == null ? 0.86 : +o.foot],
     };
     Object.defineProperty(s, '_t', { value: { lo: null, hi: null, dp: null, v: 0 }, enumerable: false });
@@ -928,7 +805,6 @@ export function createStage(canvas, options = {}) {
     sprites.splice(sprites.indexOf(s), 1); byId.delete(id); dirty = true;
   }
   const spriteOf = (id) => (id && typeof id === 'object' ? id : byId.get(id));
-
   function setTexture(id, image, level = 'lo') {
     const s = spriteOf(id);
     if (!s || lost || dead) return false;
@@ -938,7 +814,6 @@ export function createStage(canvas, options = {}) {
     release(s._t[key]); s._t[key] = t; s._t.v++; dirty = true;
     return true;
   }
-  /** A room's depth map: a picture whose TOP HALF is the depth of the room picture (white = near, black = nothing). null takes it away. */
   function setDepth(id, image) {
     const s = spriteOf(id);
     if (!s || lost || dead) return false;
@@ -956,10 +831,6 @@ export function createStage(canvas, options = {}) {
     release(s._t[key]); s._t[key] = null; s._t.v++; dirty = true;
   }
   const hasTexture = (id, level) => { const s = spriteOf(id); return !!s && !!(level ? s._t[level] : (s._t.hi || s._t.lo)); };
-
-  // ── public: size ─────────────────────────────────────────────────────────────────────────────
-
-  /** Call on window resize. Pass the stage size in CSS px to keep it in step with the layout; default: the canvas box. */
   function resize(cssW, cssH) {
     if (dead) return;
     if (cssW > 0 && cssH > 0) { sizeW = cssW; sizeH = cssH; } else if (cssW === null) { sizeW = sizeH = 0; }
@@ -976,37 +847,29 @@ export function createStage(canvas, options = {}) {
     if (!lost) gl.viewport(0, 0, bw, bh);
     dirty = true;
   }
-  /** Lower (or restore with 0) the pixel-ratio cap, e.g. if frames run long on a weak GPU. */
   function setDprCap(c) { dprCap = c > 0 ? c : 0; resize(); }
-
-  // ── public: geometry helpers (pure; pass `out` to avoid garbage) ─────────────────────────────
-
   function worldToScreen(x, y, out = { x: 0, y: 0 }) {
     out.x = (x - view.x) * view.unit + width / 2; out.y = (y - view.y) * view.unit + height / 2; return out;
   }
   function screenToWorld(sx, sy, out = { x: 0, y: 0 }) {
     out.x = (sx - width / 2) / view.unit + view.x; out.y = (sy - height / 2) / view.unit + view.y; return out;
   }
-  /** On-screen rectangle of a sprite, CSS px. */
   function spriteRect(id, out = { x: 0, y: 0, w: 0, h: 0 }) {
     const s = spriteOf(id); if (!s) return null;
     out.x = (s.x - view.x) * view.unit + width / 2; out.y = (s.y - view.y) * view.unit + height / 2;
     out.w = s.w * view.unit; out.h = s.h * view.unit; return out;
   }
-  /** On-screen circle of a sprite's sun, CSS px (its full size, whatever `ink` is). */
   function spriteSun(id, out = { x: 0, y: 0, r: 0 }) {
     const s = spriteOf(id); if (!s) return null;
     out.x = (s.x + s.origin[0] * s.w - view.x) * view.unit + width / 2;
     out.y = (s.y + s.origin[1] * s.h - view.y) * view.unit + height / 2;
     out.r = s.sunR * s.h * view.unit; return out;
   }
-  /** Is the sprite's rectangle on screen (with an optional margin in CSS px)? */
   function spriteVisible(id, margin = 0) {
     const s = spriteOf(id); if (!s) return false;
     const x = (s.x - view.x) * view.unit + width / 2, y = (s.y - view.y) * view.unit + height / 2;
     return x + s.w * view.unit > -margin && y + s.h * view.unit > -margin && x < width + margin && y < height + margin;
   }
-  /** Cover picture point (u, v) → CSS px, for the camera in `stage.cover` (or one you pass). */
   function coverToScreen(u, v, out = { x: 0, y: 0 }, cam = cover) {
     out.x = ((u - cam.cx) * cam.zoom * coverAspect * (height / width) + 0.5) * width;
     out.y = ((v - cam.cy) * cam.zoom + 0.5) * height; return out;
@@ -1015,20 +878,14 @@ export function createStage(canvas, options = {}) {
     out.u = cam.cx + ((sx / width - 0.5) * (width / height)) / (coverAspect * cam.zoom);
     out.v = cam.cy + (sy / height - 0.5) / cam.zoom; return out;
   }
-  /** On-screen circle of the cover sun, CSS px. */
   function coverSunCircle(out = { x: 0, y: 0, r: 0 }, cam = cover) {
     coverToScreen(coverSun[0], coverSun[1], out, cam); out.r = coverSunR * cam.zoom * height; return out;
   }
-  /** v3 `place` for this stage: camera that puts picture point (u,v) at (sx,sy) ∈ −0.5…0.5 at a zoom. */
   const place = (u, v, sx, sy, zoom) => coverPlace(u, v, sx, sy, zoom, width, height, coverAspect);
-
-  // ── drawing ──────────────────────────────────────────────────────────────────────────────────
-
-  const bare = [];                              // sprites on screen that have no texture yet (reused every frame)
+  const bare = [];
   const unit01 = (v, d) => { v = v == null ? d : +v; return v !== v ? d : clamp(v, 0, 1); };
   let si = 0, changed = false;
   const mark = (v) => { if (snap[si] !== v) { snap[si] = v; changed = true; } si++; };
-
   function drawCover(t) {
     const u = progCover, bw = canvas.width, bh = canvas.height;
     gl.disable(gl.BLEND);
@@ -1068,7 +925,6 @@ export function createStage(canvas, options = {}) {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     stats.drawn = 1; stats.culled = 0;
   }
-
   function drawWorld(t) {
     const u = progWorld, L = look, W = width, H = height, unit = view.unit;
     gl.enable(gl.BLEND);
@@ -1076,7 +932,6 @@ export function createStage(canvas, options = {}) {
     gl.uniform1i(u.uTex, 0);
     gl.uniform3f(u.uInkW, LUMA[0] / paper[0], LUMA[1] / paper[1], LUMA[2] / paper[2]);
     gl.uniform4f(u.uPtr, mx, my, t, L.grain);
-    // the screen turns a few degrees with the camera's sideways travel, and comes back as it stops
     const ang = ((L.angle + L.speedTwist * clamp(life.vx, -1, 1)) * Math.PI) / 180;
     gl.uniform4f(u.uRot, Math.cos(ang), Math.sin(ang), L.parallax[0], L.parallax[1]);
     gl.uniform4f(u.uA, L.paperCut, L.gamma, L.dotMax, L.gain);
@@ -1087,12 +942,10 @@ export function createStage(canvas, options = {}) {
     gl.uniform4f(u.uH, L.sunKey[0], Math.max(L.sunKey[1], L.sunKey[0] + 1e-3), L.toneGain, info.lod ? L.crisp : 0);
     const la = clamp(life.amount, 0, 1);
     gl.uniform4f(u.uLife, lifeTime, L.sway * la * clamp(life.gain || 1, 1, 4), L.breath * la, L.shimmer * la);
-    // the camera's travel, turned into the screen's own grid: dots stretch along it
     const sp = Math.min(1, Math.hypot(life.vx, life.vy));
     if (sp > 1e-3) { const dxn = life.vx / Math.hypot(life.vx, life.vy), dyn = life.vy / Math.hypot(life.vx, life.vy); gl.uniform4f(u.uVel, Math.cos(ang) * dxn + Math.sin(ang) * dyn, -Math.sin(ang) * dxn + Math.cos(ang) * dyn, L.speedStretch * sp, L.inkBreath * la); }
     else gl.uniform4f(u.uVel, 1, 0, 0, L.inkBreath * la);
     const misX = sp > 1e-3 ? life.vx / Math.hypot(life.vx, life.vy) : 0, misY = sp > 1e-3 ? life.vy / Math.hypot(life.vx, life.vy) : 0;
-
     gl.uniform1i(u.uDepth, 3);
     let drawn = 0, culled = 0, boundDp = null;
     bare.length = 0;
@@ -1101,20 +954,16 @@ export function createStage(canvas, options = {}) {
       if (!(s.ink > 0) || !(s.fade > 0)) { culled++; continue; }
       const sx = (s.x - view.x) * unit + W / 2, sy = (s.y - view.y) * unit + H / 2, sw = s.w * unit, sh = s.h * unit;
       if (!(sx + sw > 0 && sy + sh > 0 && sx < W && sy < H && sw > 0 && sh > 0)) { culled++; continue; }
-      if (!tex) { if (L.placeholder > 0 && s.sunR > 0) bare.push(s); else culled++; continue; }   // no picture yet: its sun only, below
-
+      if (!tex) { if (L.placeholder > 0 && s.sunR > 0) bare.push(s); else culled++; continue; }
       const cells = clamp(s.cells > 0 ? +s.cells : +halftone.cells || 48, 8, 160);
       const asp = s.w / s.h, hPx = sh * dpr, cellPx = hPx / cells;
       const ink = clamp(s.ink, 0, 1), built = unit01(s.built, 0), lit = unit01(s.lit, 1);
       const ox = s.origin[0] * asp, oy = s.origin[1];
-
-      // the frontier: radius of full colour, width of the band, how far it wanders
       const bandDev = Math.max(L.band, L.bandCells / cells), bandRest = L.restBand / cells;
       const open = smooth(0, L.bandIn, built);
       const band = bandRest + (bandDev - bandRest) * open;
       const sunFull = (s.sunR * L.sunPad + 0.004) * ink;
       let R, amp = 0;
-      // the lens: a round window of colour under the pointer
       let lx = 0, ly = 0, lr = 0, lb = 1;
       if (lens.r > 0 && built < 1) {
         const rr = lens.r * ink, edge = Math.max(L.lensEdge, (L.lensCells * sh) / cells);
@@ -1122,9 +971,7 @@ export function createStage(canvas, options = {}) {
           lx = (lens.x - sx) / sh; ly = (lens.y - sy) / sh; lr = rr / sh; lb = edge / sh;
         }
       }
-      // how far (in field units) a pixel must look to see every cell that can touch it
       const reach = 0.75 / (Math.min(band, lr > 0 ? lb : band) * cells) + L.jitter * 0.5;
-      // unlit, the colour disc is closed (pushed wholly behind its own soft edge); lighting it opens it to the size of the sun
       const r0 = sunFull * lit - (1 - smooth(0, L.litIn, lit)) * band * (1.2 + reach + L.jitter);
       if (built >= 1) R = 100;
       else {
@@ -1133,7 +980,6 @@ export function createStage(canvas, options = {}) {
         R = r0 + (end - r0) * built;
         amp = L.noise * open;
       }
-
       gl.bindTexture(gl.TEXTURE_2D, tex.tex);
       gl.uniform4f(u.uRect, (sx / W) * 2 - 1, 1 - (sy / H) * 2, (sw / W) * 2, -(sh / H) * 2);
       gl.uniform3f(u.uTone, s.tone[0], s.tone[1], s.tone[2]);
@@ -1154,12 +1000,10 @@ export function createStage(canvas, options = {}) {
       gl.uniform4f(u.uAct, acK > 0 ? ac.kind : 0, acK, ac.a, ac.b);
       gl.uniform4f(u.uAct2, ac.c, ac.d, built >= 1 ? s.bulge[0] : 0, built >= 1 ? s.bulge[1] : 0);
       gl.uniform4f(u.uLamp, lpx, lpy, built > 0.5 ? L.sunLight * clamp(s.light || 0, 0, 1.5) * (1 + 0.9 * held) : 0, held);
-      // real depth: only where colour can show, and only for a room that has its map
       const dp = built > 0.01 ? s._t.dp : null;
       if (dp !== boundDp || !drawn) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, dp ? dp.tex : blackTex); gl.activeTexture(gl.TEXTURE0); boundDp = dp; }
       if (dp) {
         const lead = L.depthDevelop * smooth(0, L.bandIn, built) * (1 - smooth(0.7, 1, built));
-        // (the eye never strays further than the maps hold: beyond about 0.016 of the picture a plinth edge would double)
         let ex = mx * L.depthPointer + clamp(life.vx, -1, 1) * L.depthTravel, ey = my * L.depthPointer + clamp(life.vy, -1, 1) * L.depthTravel;
         const el = Math.hypot(ex, ey); if (el > L.depthMax) { ex *= L.depthMax / el; ey *= L.depthMax / el; }
         gl.uniform4f(u.uDp, dp.k, 0.5 - 0.5 / dp.h, L.depthFocus, built < 1 ? lead * dp.k : 0);
@@ -1188,19 +1032,11 @@ export function createStage(canvas, options = {}) {
     }
     stats.drawn = drawn; stats.culled = culled;
   }
-
-  /**
-   * Draw one frame. Cheap no-op when the mode is 'off', or when nothing it shows has changed and nothing is moving.
-   * @param {number} [timeSeconds] any monotonic clock (gsap.ticker time, performance.now()/1000)
-   * @returns {boolean} true if a frame was drawn
-   */
   function render(timeSeconds) {
     if (lost || dead) return false;
     const t = timeSeconds == null ? performance.now() / 1000 : timeSeconds;
     const dt = lastT < 0 ? 1 / 60 : clamp(t - lastT, 0, 0.1);
     lastT = t;
-
-    // has anything on screen changed since the last frame we drew?
     si = 0; changed = dirty;
     const m = mode === 'cover' ? 1 : mode === 'world' ? 2 : 0;
     mark(m); mark(canvas.width); mark(canvas.height);
@@ -1208,16 +1044,15 @@ export function createStage(canvas, options = {}) {
       if (changed) { gl.clear(gl.COLOR_BUFFER_BIT); dirty = false; stats.frames++; stats.drawn = 0; return true; }
       return false;
     }
-    // the pointer eases toward its target, at the same rate whatever the frame rate
     const ease = 1 - Math.pow(0.94, dt * 60);
     const gx = mouse.x + drift.x, gy = mouse.y + drift.y, ex = gx - mx, ey = gy - my;
     if (Math.abs(ex) + Math.abs(ey) > 1e-4) { mx += ex * ease; my += ey * ease; } else { mx = gx; my = gy; }
-    mark(Math.round(mx * 700)); mark(Math.round(my * 700));       // (a step of 1/700 moves nothing by more than a fiftieth of a pixel: the slow drift alone never asks for 60 frames a second)
+    mark(Math.round(mx * 700)); mark(Math.round(my * 700));
     if (m === 1) {
       if (!coverTex) { if (changed) { gl.clear(gl.COLOR_BUFFER_BIT); dirty = false; } return false; }
       mark(cover.cx); mark(cover.cy); mark(cover.zoom); mark(cover.reveal); mark(coverVersion);
       mark(Math.round(detail.mix * 200) * (details[0] ? 1 : 0)); mark(Math.round(detail.mix * 200) * (details[1] ? 2 : 0));
-      if (coverDepth && coverDepth.k < 1) coverDepth.k = Math.min(1, coverDepth.k + dt * 1.6);      // the depth map fades in
+      if (coverDepth && coverDepth.k < 1) coverDepth.k = Math.min(1, coverDepth.k + dt * 1.6);
       mark(coverDepth ? coverDepth.k : -1);
       mark(figures[figure.i] ? figure.i + 1 : 0); mark(figures[figure.i] ? Math.round((+figure.angle || 0) * 2e4) : 0);
     } else {
@@ -1228,7 +1063,7 @@ export function createStage(canvas, options = {}) {
         mark(s.x); mark(s.y); mark(s.w); mark(s.h); mark(s.built); mark(s.ink); mark(s.fade);
         mark(s.tone[0]); mark(s.tone[1]); mark(s.tone[2]); mark(s.origin[0]); mark(s.origin[1]); mark(s.sunR); mark(s._t.v);
         mark(unit01(s.lit, 1)); mark(+s.cells || 0); mark(s.alpha === false ? 0 : 1);
-        if (s._t.dp && s._t.dp.k < 1 && s.built > 0.01) s._t.dp.k = Math.min(1, s._t.dp.k + dt * 2.2);      // a depth map that has just arrived fades in
+        if (s._t.dp && s._t.dp.k < 1 && s.built > 0.01) s._t.dp.k = Math.min(1, s._t.dp.k + dt * 2.2);
         mark(s._t.dp ? Math.round((s.away || 0) * 500) + s._t.dp.k : 0);
         mark(s.fx.aged); mark(s.fx.raw); mark(s.fx.light > 0 ? s.fx.sweep : 0); mark(s.fx.light); mark(s.fx.kind ? s.fx.k : 0); mark(s.light || 0);
         if (s.act.k > 0) { mark(s.act.kind); mark(s.act.k); mark(s.act.a); mark(s.act.b); mark(s.act.c); mark(s.act.d); } else { mark(0); mark(0); mark(0); mark(0); mark(0); mark(0); }
@@ -1237,7 +1072,6 @@ export function createStage(canvas, options = {}) {
       mark(Math.round(life.vx * 200)); mark(Math.round(life.vy * 200));
       mark(lamp.hold); mark(lamp.hold > 0 ? lamp.x : 0); mark(lamp.hold > 0 ? lamp.y : 0);
     }
-    // the grain is alive whenever a frame is drawn; on a still picture it redraws at its own slow rate, or rests
     mark(life.amount > 0 ? 1 : 0);
     const fps = life.amount > 0 ? Math.max(life.fps, m === 1 ? grain.coverFps : grain.worldFps) : m === 1 ? grain.coverFps : grain.worldFps;
     if (!changed && fps > 0) { const tick = Math.floor(t * fps); if (tick !== grainTick) { grainTick = tick; changed = true; } }
@@ -1245,15 +1079,11 @@ export function createStage(canvas, options = {}) {
     if (fps > 0) grainTick = Math.floor(t * fps);
     grainTime = t % 10;
     lifeTime = t % 3600;
-
     gl.clear(gl.COLOR_BUFFER_BIT);
     if (m === 1) drawCover(grainTime); else drawWorld(grainTime);
     dirty = false; stats.frames++;
     return true;
   }
-
-  // ── context loss ─────────────────────────────────────────────────────────────────────────────
-
   function onLost(e) {
     e.preventDefault();
     lost = true;
@@ -1267,11 +1097,10 @@ export function createStage(canvas, options = {}) {
     lost = false;
     if (!setup()) { lost = true; return; }
     resize();
-    for (const fn of restoredFns) fn();      // textures are gone: give them again with setCover / setTexture
+    for (const fn of restoredFns) fn();
   }
   canvas.addEventListener('webglcontextlost', onLost, false);
   canvas.addEventListener('webglcontextrestored', onRestored, false);
-
   function destroy() {
     if (dead) return;
     dead = true;
@@ -1290,9 +1119,7 @@ export function createStage(canvas, options = {}) {
     coverTex = null; sprites.length = 0; byId.clear();
     lostFns.length = 0; restoredFns.length = 0;
   }
-
   resize();
-
   return {
     get mode() { return mode; },
     set mode(v) { v = v === 'cover' || v === 'world' ? v : 'off'; if (v !== mode) { mode = v; dirty = true; } },

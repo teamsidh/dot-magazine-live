@@ -27,6 +27,8 @@ void main(){
   o=t*vcol;
 }`;
 const TAU_REST = 0.0006, NONE = [0, 0, 0, 0, 0, 0];
+export const WRITE = 1040;
+export const rhythm = (letters) => { const gap = Math.max(26, Math.min(64, 900 / Math.max(1, letters))); return { gap, time: letters * gap }; };
 export class Stage {
   constructor(canvas, { reduced = () => false, dpr = null, art, onlost, onback } = {}) {
     this.el = canvas; this.reduced = reduced; this.fixedDpr = dpr; this.art = art;
@@ -53,9 +55,9 @@ export class Stage {
   }
   get dpr() { return this.fixedDpr || Math.min(window.devicePixelRatio || 1, 2.5); }
   size(w, h, fit, focus = null) {
-    const d = this.dpr, W = Math.round(w * d), H = Math.round(h * d);
-    if (this.el.width !== W || this.el.height !== H) { this.el.width = W; this.el.height = H; }
-    this.view.w = w; this.view.h = h; this.fit = fit; this.focus = focus;
+    const d = this.dpr, W = Math.round(w * d), H = Math.round(h * d), other = this.el.width !== W || this.el.height !== H;
+    if (other) { this.el.width = W; this.el.height = H; }
+    this.view.w = w; this.view.h = h; this.fit = fit; this.focus = focus; return other;
   }
   aim(scene = this.scene) {
     const d = this.dpr, f = this.fit, o = this.focus; let s, cx, cy;
@@ -240,6 +242,10 @@ export class Stage {
   now() { return this.clock(); }
   place(a, i, now) {
     const rest = { x: 0, y: 0, k: 1, fold: 0, a: 1 }; const f = a.run?.items[i]; if (!f) return rest;
+    if (f.path) {
+      const n = f.path.length - 1, p = clamp((now - a.run.t0 - f.delay) / f.dur) * n, j = Math.min(n - 1, Math.floor(p)), A = f.path[j], B = f.path[j + 1];
+      if (now < a.run.t0 + f.delay) return { ...rest, a: 0 }; if (p >= n || n < 1) return rest; const e = A.y === B.y ? ease.out(p - j) : p - j < 0.5 ? 0 : 1; return { ...rest, x: mix(A.x, B.x, e), y: e < 1 ? A.y : B.y };
+    }
     const t = clamp((now - a.run.t0 - f.delay) / f.dur); if (t >= 1) return rest;
     const e = (f.stand ? ease.stand : ease.out)(t), m = f.from;
     return { x: mix(m.x, 0, e), y: mix(m.y, 0, e), k: mix(m.k, 1, e), fold: mix(m.fold, 0, e), a: mix(m.a, 1, clamp(t * 6)) };
@@ -248,7 +254,14 @@ export class Stage {
     const old = this.get("words"), now = this.now(), a = this.make("words", S); this.paint(a);
     const nu = S.words.units, items = []; let end = 0;
     const add = (i, from, d, dur, stand) => { items[i] = { from, delay: d, dur, stand }; end = Math.max(end, d + dur); };
-    if (how === "rise" || !old) {
+    if (how === "write" && nu.some((u) => u.role === "title")) {
+      const name = nu.filter((u) => u.role === "title"), gap = rhythm(name.length).gap, after = delay + name.length * gap; let k = 0;
+      nu.forEach((u, i) => {
+        if (u.role === "title") add(i, { x: 0, y: 0, k: 1, fold: this.flatAngle(S, u.y + u.h), a: 0 }, delay + k++ * gap, 300, true);
+        else if (u.role === "stop") { items[i] = { path: [...name.map((v) => ({ x: v.x - u.x, y: v.base - u.base })), { x: 0, y: 0 }], delay, dur: name.length * gap }; end = Math.max(end, after); }
+        else add(i, { x: 0, y: 0, k: 1, fold: this.flatAngle(S, u.y + u.h), a: 0 }, after - 60 + (i - name.length) * 5, 300, true);
+      });
+    } else if (how === "rise" || how === "write" || !old) {
       const n = nu.length, gap = Math.min(most, 14 * most / Math.max(1, n));
       nu.forEach((u, i) => add(i, { x: 0, y: 0, k: 1, fold: this.flatAngle(S, u.y + u.h), a: 0 }, delay + i * gap, 340, true));
       if (old) this.layWords(old, 130);
@@ -398,7 +411,7 @@ export class Stage {
     this.wake();
   }
   folded(r) { const h = (r.b - r.t) * 0.36; return { ...r, t: r.t + h, b: r.b - h }; }
-  first(S, { slow = 1, dot = true } = {}) {
+  first(S, { slow = 1, dot = true, write = false } = {}) {
     for (const a of [...this.actors]) this.drop(a);
     this.tweens = []; this.tasks = []; if (!this.keepView) Object.assign(this.view, this.goal);
     const g = this.make("ground", S), k = slow, sh = this.make("sheet", S), full = sh.r1;
@@ -411,7 +424,7 @@ export class Stage {
       this.to(n, "r", S.sun.r, 520 * k, { delay: 520 * k, e: ease.stand }); this.to(n, "cx", S.sun.cx, 460 * k, { delay: 500 * k, e: ease.io }); this.to(n, "cy", S.sun.cy, 460 * k, { delay: 500 * k, e: ease.io });
     }
     this.stand(S, 680 * k, 560 * k);
-    this.words(S, "rise", { delay: 840 * k });
+    this.words(S, write ? "write" : "rise", { delay: (write ? WRITE : 840) * k });
     const mk = this.make("mark", S); mk.a = 0; this.paint(mk); this.to(mk, "a", 1, 260, { delay: 1000 * k, e: ease.line });
   }
   settleFrame() { const a = this.get("sub"); if (a?.moveTo) { a.moveTo = null; this.paint(a); this.wake(); } }

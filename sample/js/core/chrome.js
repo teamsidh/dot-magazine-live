@@ -466,7 +466,7 @@ export function init(ctx) {
   wake();
   return {
     get brands() { return doc.dataset.brands === "on"; }, setBrands,
-    openContents, closeContents, wake, toast,
+    openContents, closeContents, wake, toast, fitRails,
   };
 }
 export function trapTab(e, root) {

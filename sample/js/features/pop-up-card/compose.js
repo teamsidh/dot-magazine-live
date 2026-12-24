@@ -1,9 +1,9 @@
 
 export const SHAPES = {
-  story: { w: 1080, h: 1920, name: "Story", use: "For Instagram and Facebook stories" },
+  story: { w: 1080, h: 1920, name: "Story", use: "For Instagram", also: " and Facebook stories" },
   square: { w: 1080, h: 1080, name: "Square", use: "For posts" },
   portrait: { w: 1080, h: 1350, name: "4:5", use: "For taller posts" },
-  landscape: { w: 1200, h: 630, name: "Landscape", use: "For LinkedIn and links" },
+  landscape: { w: 1200, h: 630, name: "Landscape", use: "For LinkedIn", also: " and links" },
 };
 const CREAM = "#F6F1E7", STONE = "#EDE5D6", INK = "#141312", ORANGE = "#E8490F";
 export const PAPERS = {
@@ -51,8 +51,8 @@ function even(text, n, width, tracking) {
   const cost = (lines) => {
     const len = lines.map((l) => wide(l.join(" "))), most = Math.max(...len); if (most > width) return Infinity;
     let c = len.reduce((sum, l) => sum + ((most - l) / width) ** 2, 0);
-    const last = lines.at(-1); if (last.length === 1 && len.at(-1) < most * 0.42) c += 0.4;
-    lines.slice(0, -1).forEach((l) => { if (SMALL.test(l.at(-1))) c += 0.3; else if (/[:,;–]$/.test(l.at(-1))) c -= 0.5; });
+    lines.forEach((l, i) => { if (l.length === 1 && len[i] < most * 0.42) c += 0.4; });
+    lines.slice(0, -1).forEach((l, i) => { if (SMALL.test(l.at(-1))) c += 0.3; else if (/[:,;–]$/.test(l.at(-1)) && len[i] > most * 0.42) c -= 0.5; });
     return c;
   };
   const go = (from, lines) => {
@@ -105,32 +105,33 @@ function plan(shape, look, tall) {
       square: tall ? { side: 60, sheet: [0, 944], sub: { cx: 770, base: 898, top: 56, w: 470 }, words: [116, 466, 400, 418], title: 112, mark: [60, 1012, 960], beside: "right" }
         : { side: 60, sheet: [0, 944], sub: { cx: 540, base: 664, top: 78, w: 900 }, words: [116, 714, 848, 180], title: 108, mark: [60, 1012, 960], give: 130 },
       portrait: { side: 64, sheet: [0, 1210], sub: { cx: 540, base: 884, top: 84, w: 960 }, words: [124, 942, 832, 212], title: 128, mark: [64, 1280, 952], give: 180 },
-      landscape: tall ? { side: 44, sheet: [116, 536], sub: { cx: 330, base: 506, top: 30, w: 540 }, words: [650, 168, 456, 320], title: 98, mark: [44, 584, 1112], beside: "left" }
-        : { side: 44, sheet: [116, 536], sub: { cx: 322, base: 556, top: 60, w: 604 }, words: [668, 168, 438, 320], title: 96, mark: [44, 584, 1112], beside: "left" },
+      landscape: tall ? { side: 44, sheet: [116, 536], sub: { cx: 330, base: 506, top: 30, w: 540 }, words: [650, 168, 456, 320], title: 98, mark: [44, 584, 1112], beside: "left", grow: [24, 20] }
+        : { side: 44, sheet: [116, 536], sub: { cx: 322, base: 556, top: 60, w: 604 }, words: [668, 168, 438, 320], title: 96, mark: [44, 584, 1112], beside: "left", grow: [24, 20] },
     },
     full: {
       story: { label: [64, 1318, 952, 538], sub: full, words: [124, 1376, 832, 330], title: 148, mark: [124, 1786, 832], rule: [124, 1734, 832], give: 170 },
       square: { label: [52, 690, 976, 338], sub: full, words: [104, 726, 872, 184], title: 104, mark: [104, 978, 872], rule: [104, 932, 872], give: 130 },
       portrait: { label: [56, 906, 968, 388], sub: full, words: [112, 950, 856, 214], title: 122, mark: [112, 1236, 856], rule: [112, 1186, 856], give: 160 },
-      landscape: { label: [704, 40, 456, 550], sub: full, words: [748, 84, 368, 372], title: 84, mark: [748, 542, 368], rule: [748, 492, 368] },
+      landscape: { label: [704, 40, 456, 550], sub: full, words: [748, 84, 368, 372], title: 84, mark: [748, 542, 368], rule: [748, 492, 368], grow: [8, 12] },
     },
     print: {
       story: { sub: { cx: 540, cy: 660, w: 888, h: 1060 }, words: [96, 1290, 888, 400], title: 158, mark: [96, 1818, 888], give: 120 },
       square: tall ? { sub: { cx: 776, cy: 490, w: 456, h: 812 }, words: [72, 460, 432, 436], title: 116, mark: [72, 1008, 936] }
         : { sub: { cx: 540, cy: 380, w: 900, h: 600 }, words: [72, 724, 936, 192], title: 112, mark: [72, 1008, 936], give: 120 },
       portrait: { sub: { cx: 540, cy: 490, w: 900, h: 800 }, words: [84, 948, 912, 230], title: 132, mark: [84, 1278, 912], give: 160 },
-      landscape: { sub: { cx: 332, cy: 315, w: 548, h: 506 }, words: [672, 104, 468, 356], title: 98, mark: [672, 558, 468] },
+      landscape: { sub: { cx: 332, cy: 315, w: 548, h: 506 }, words: [672, 104, 468, 356], title: 98, mark: [672, 558, 468], grow: [30, 34] },
     },
     drawing: {
       story: { frame: [48, 48, 984, 1824], sub: { cx: 540, base: 1310, top: 150, w: 880 }, words: [104, 1428, 872, 218], title: 142, block: { y: 1382, foot: 1718, split: 462 }, studio: [104, 1718, 334, 154], mark: [508, 1795, 468], give: 170 },
       square: { frame: [40, 40, 1000, 1000], sub: { cx: 540, base: 690, top: 88, w: 880 }, words: [88, 762, 904, 134], title: 104, block: { y: 730, foot: 920, split: 540 }, studio: [88, 920, 420, 120], mark: [584, 980, 416], give: 130 },
       portrait: { frame: [44, 44, 992, 1262], sub: { cx: 540, base: 880, top: 96, w: 880 }, words: [96, 966, 888, 160], title: 120, block: { y: 926, foot: 1166, split: 530 }, studio: [96, 1166, 400, 140], mark: [574, 1236, 418], give: 160 },
-      landscape: { frame: [28, 28, 1144, 574], sub: { cx: 330, base: 560, top: 64, w: 520 }, words: [676, 66, 456, 292], title: 88, block: { x: 636, y: 398, foot: 500, side: true }, studio: [676, 398, 456, 102], mark: [676, 551, 456] },
+      landscape: { frame: [28, 28, 1144, 574], sub: { cx: 330, base: 560, top: 64, w: 520 }, words: [676, 66, 456, 292], title: 88, grow: [6, 16], block: { x: 636, y: 398, foot: 500, side: true }, studio: [676, 398, 456, 102], mark: [676, 551, 456] },
     },
   }[look][shape];
   return { W, H, ...P };
 }
 function makeRoom(P, look, d) {
+  if (P.grow) { P.words[1] -= d * P.grow[0] / (P.grow[0] + P.grow[1]); P.words[3] += d; return; }
   P.words[1] -= d; P.words[3] += d;
   if (look === "print") { P.sub.cy -= d / 2; P.sub.h -= d; } else if (look === "full") { P.label[1] -= d; P.label[3] += d; } else P.sub.base -= d;
   if (P.block) P.block.y -= d;
@@ -145,10 +146,14 @@ function setWords(P, shape, look, w, paper) {
   const box = rectOf(P.words), own = !!P.studio;
   const text = { weight: 600, lead: 1.24, color: paper.ink };
   const studioIn = (width, size, tall) => setText("studio", w.studio, { x: 0, y: 0, w: width, h: tall }, { ...text, size, lines: 2 });
+  const deep = shape === "landscape" ? 3 : 2;
   const lineIn = (width, size, n) => setText("line", w.line, { x: 0, y: 0, w: width, h: size * 1.36 * n }, { size, lines: n, lead: 1.36, color: paper.quiet });
-  const sets = [[studioIn(box.w, small, small * 2.6), lineIn(box.w, line, 2)], [studioIn(box.w, small * 0.86, small * 1.24), lineIn(box.w, line * 0.88, 2)], [studioIn(box.w, small * 0.76, small * 1.1), lineIn(box.w, line * 0.86, 1)]];
-  const tries = []; let best = null;
-  for (const d of P.give ? [0, 1 / 3, 2 / 3, 1] : [0]) for (const s of sets) tries.push([d * (P.give || 0), ...s]);
+  const one = (set, least, two) => set.size >= least ? set : two();
+  const sets = [[studioIn(box.w, small, small * 2.6), lineIn(box.w, line, deep)],
+    [one(studioIn(box.w, small * 0.86, small * 1.24), small * 0.72, () => studioIn(box.w, small * 0.8, small * 2.1)), lineIn(box.w, line * 0.88, deep)],
+    [one(studioIn(box.w, small * 0.76, small * 1.1), small * 0.7, () => studioIn(box.w, small * 0.7, small * 1.8)), one(lineIn(box.w, line * 0.86, 1), line * 0.8, () => lineIn(box.w, line * 0.82, deep))]];
+  const tries = [], room = P.give || (P.grow ? P.grow[0] + P.grow[1] : 0); let best = null;
+  for (const d of room ? [0, 1 / 3, 2 / 3, 1] : [0]) for (const s of sets) tries.push([d * room, ...s]);
   for (const [d, studio, cap] of tries) {
     const foot = own || !studio.h ? 0 : studio.h + small * 0.44, gap = cap.h ? line * 0.6 : 0;
     const title = setText("title", w.title, { x: box.x, y: 0, w: box.w, h: box.h + d - foot - cap.h - gap }, { face: DISPLAY, size: P.title, min: 26, lead: 1.02, track: -0.03, drop: 0.3, lines: box.w < 480 ? 5 : 3, color: paper.ink, stop: paper.stop });
@@ -210,7 +215,7 @@ export function compose(state, pic) {
     sub.rect = sub.img;
   } else {
     const B = P.sub, room = B.base - B.top, arch = look === "pop";
-    const r = arch ? (ratio > 1.15 ? 1.06 : 0.76) : clamp(ratio, 0.7, 1.6);
+    const r = arch ? (P.beside === "right" ? 0.62 : ratio > 1.15 ? 1.06 : 0.76) : clamp(ratio, 0.7, 1.6);
     const h = Math.min(room, (arch ? Math.min(B.w, 860 * unit + (shape === "landscape" ? 60 : 0)) : B.w) / r), w = h * r;
     sub.kind = arch ? "arch" : "lines";
     sub.border = arch ? Math.round(16 * unit) : 0;

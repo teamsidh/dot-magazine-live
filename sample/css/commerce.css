@@ -1,6 +1,6 @@
 
-.index > *,.studio__app > *,.courtyard > *,.dot > *,.room > *,.room__place > *,.room__editorial > *,.pictures > *,.facade > *,.studio > *,.product > *{min-width:0}
-.dot,.room,.pictures,.facade,.room__place,.room__editorial,.index,.studio__app{grid-template-columns:minmax(0,1fr)}
+.index > *,.courtyard > *,.dot > *,.room > *,.room__place > *,.room__editorial > *,.pictures > *,.facade > *,.studio > *,.product > *{min-width:0}
+.dot,.room,.pictures,.facade,.room__place,.room__editorial,.index{grid-template-columns:minmax(0,1fr)}
 .page--05,.page--06,.page--07,.page--08,.page--09,.page--10{--inner:calc(100svh - var(--bar) - var(--reach) - var(--s5) * 2)}
 html:not(.js) .page--05,html:not(.js) .page--06,html:not(.js) .page--07,html:not(.js) .page--08,html:not(.js) .page--09,html:not(.js) .page--10{--inner:auto}
 .courtyard{position:relative;display:flex;flex-direction:column;gap:var(--s5);min-height:var(--inner)}

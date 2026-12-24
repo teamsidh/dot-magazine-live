@@ -93,12 +93,12 @@ async function boot() {
     if (!loaded.has(name)) loaded.set(name, import(`./features/${name}.js`).then(module => module.init(ctx)));
     return loaded.get(name);
   }
-  const share = () => Promise.all([style("commerce"),style("sharing"),feature("share-studio")]);
-  ctx.share = Object.fromEntries(["open","studio"].map(key => [key, async (...args) => {
+  const share = () => Promise.all([style("commerce"),style("sharing"),feature("share-link")]);
+  ctx.share = { async open(subject) {
     const source = ctx.router.current;
     await share();
-    if (source === ctx.router.current) ctx.share[key](...args);
-  }]));
+    if (source === ctx.router.current) ctx.share.open(subject);
+  } };
   ctx.prepare = async ({page,kind,card}, cause) => {
     const tasks = [];
     if (page <= "02") tasks.push(style("opening"));

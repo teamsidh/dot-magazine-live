@@ -20,25 +20,27 @@ export const VIEW = {
     { t: [0, 0], p: 80, b: 0, see: SPREAD },
     { t: [0, 0], p: 50, b: 8, see: SPREAD, pop: 1 },
     { t: [0, 0], p: 80, b: 0, see: SPREAD },
-    { t: [0, 0], p: 50, b: -3, see: SPREAD, cards: 'wide', near: 1 },
+    { t: [0, 0], p: 50, b: -3, see: SPREAD, cards: 'wide', near: 1, at: [.5, 1] },
     { t: [0, 0], p: 55, b: 6, see: SPREAD, pop: 1, at: [.5, .8] },
     { t: [0, 0], p: 50, b: 0, see: SPREAD, pop: 1, at: [.5, .8] } ],
   one: [
     { t: [450, 0], p: 63, b: -11, see: COVER },
     { t: [-450, 0], p: 80, b: 0, see: LEFT, at: [.06, .5] },
-    { t: [450, 0], p: 53, b: 12, see: [[-6, HH, Z], [-6, -HH, 0], [PW, HH, Z], [PW, -HH, 0]], pop: 1, at: [0, .5], full: 1 },
+    { t: [0, 0], p: 50, b: 5, see: SPREAD, pop: 1, full: 1 },
     { t: [0, 0], p: 80, b: 0, see: SPREAD },
     { t: [0, 0], p: 55, b: 8, see: [[-455, HH, Z], [PW, HH, Z], [-455, -HH, 0], [PW, -HH, 0]], pop: 1, full: 1 },
     { t: [-450, 0], p: 80, b: 0, see: LEFT, at: [.06, .5] },
-    { t: [0, 0], p: 46, b: -3, see: SPREAD, cards: 'tall', near: 1.3 },
+    { t: [0, 0], p: 46, b: -3, see: SPREAD, cards: 'tall', near: 1.3, at: [.5, .578] },
     { t: [0, 0], p: 55, b: 5, see: SPREAD, pop: 1 },
     { t: [0, 0], p: 50, b: 0, see: SPREAD, pop: 1 } ]
 };
+const HIGH = { 2: 64, 4: 66, 6: 56, 7: 60, 8: 64 }; VIEW.high = VIEW.one.map((c, i) => HIGH[i] ? { ...c, p: HIGH[i], at: [.5, i === 6 ? .45 : .36] } : c);
 const STOP = [0, 1, 1, 2, 2, 3, 3, 4, 4];
+const HUSH = { 0: [.1, .36, .64, .9], 2: [.2, .5, .76, .98], 4: [.2, .5, .76, .98], 6: [.1, .28, .64, .92], cut: [.04, .3, .72, 1] };
 const HOME = [0, 2, 4, 6, 8], LAST = 8, SHARE = 5;
-const STEPS = [60, 150, 40, 160, 330, 150, 40, 160, 330, 150, 200, 190, 420, 230, 30, 370, 840];
-const MOVE = [.42, .46, .4, .46, .4, 1.9, 1, 1], STAY = { 1: 180, 2: 420, 3: 180, 4: 420, 5: 1100, 6: 1000, 7: 120 }, READ = { 1: 650, 3: 650, 5: 1300, 7: 300 };
-const UNFOLD = .55, FAREWELL = 1, HURRY = 3.4, CUT = .6, PAGED = 1800;
+const STEPS = [60, 150, 40, 160, 580, 150, 40, 160, 580, 150, 200, 190, 420, 230, 30, 230, 480];
+const MOVE = [.42, .46, .4, .46, .4, 1.9, 1, 1], STAY = { 1: 180, 2: 420, 3: 180, 4: 420, 5: 700, 6: 1000, 7: 120 }, READ = { 1: 800, 3: 650, 5: 800, 7: 300 };
+const SEEN = 320, UNFOLD = .55, FAREWELL = 1, HURRY = 3.4, LEAF = .6, CUT = .6, PAGED = 1800;
 const sum = STEPS.reduce((a, b) => a + b), edge = STEPS.reduce((a, s) => (a.push(a[a.length - 1] + s / sum), a), [0]);
 const beat = q => { for (let i = 0; i < STEPS.length; i++) if (q <= edge[i + 1] || i === STEPS.length - 1) return i & 1 ? (i - 1) / 2 + span(q, edge[i], edge[i + 1]) : i / 2; };
 const later = b => HOME.find(h => h >= b - 1e-6), sooner = b => HOME.findLast(h => h <= b + 1e-6);
@@ -48,42 +50,47 @@ export function pace(S, y, len, dt) {
   S.since += dt; if (Math.abs(step) > 500 && !leap) S.paged = PAGED;
   if (S.paged === PAGED && S.since > 200) { S.every = S.since < 3000 ? S.since : 1200; S.since = 0; } if (S.paged > 0) S.paged -= dt;
   S.quiet = step ? 0 : S.quiet + dt; const still = S.quiet > 100;
-  S.v += (now - S.v) * (1 - Math.exp(-dt / 520)); S.mean += (now - S.mean) * (1 - Math.exp(-dt / 1200));
+  S.v += (now - S.v) * (1 - Math.exp(-dt / 520)); S.now += (now - S.now) * (1 - Math.exp(-dt / 80)); S.mean += (now - S.mean) * (1 - Math.exp(-dt / 1200));
+  if (S.quiet > 1200) S.tempo = S.mass = 0; else { const k = 1 - Math.exp(-dt / 2500); S.tempo += (now - S.tempo) * k; S.mass += (1 - S.mass) * k; }
   if ((y - S.turn) * S.way > 0) S.turn = y; else if ((S.turn - y) * S.way > 40) { S.way = -S.way; S.turn = y; }
-  const down = S.way > 0, b = beat(x / len), rest = down ? later(b) : sooner(b), speed = Math.max(1, Math.min(Math.abs(S.v), Math.abs(S.mean) * 1.1), S.paged > 0 ? S.tall * 875 / S.every : 0);
-  if (S.lead && (b >= S.lead || !down)) S.lead = 0; const front = Math.max(rest, S.lead);
-  const want = still ? (down ? front : rest) : down ? Math.max(b, Math.min(S.shown, front)) : Math.min(b, Math.max(S.shown, rest));
+  if (S.mem && Math.abs(step) > 200 && Math.abs(y - S.mem.y) < 3) { S.hold = S.mem.stop; S.held = y; } if (S.fresh > 0) { S.fresh -= dt; S.held = y; } if (Math.abs(y - S.held) > 24) S.hold = -1;
+  if (leap) S.mem = { y: y - step, stop: S.rest };
+  const down = S.way > 0, b = beat(x / len), held = S.hold >= 0, rest = S.rest = held ? S.hold : down ? later(b) : sooner(b), rush = Math.max(1, Math.min(Math.abs(S.v), Math.abs(S.mean) * 1.1), S.paged > 0 ? S.tall * 875 / S.every : 0), tempo = S.way * S.tempo / Math.max(.3, S.mass), speed = Math.max(rush, tempo * 1.25);
+  if (S.lead && (b >= S.lead || !down || S.quiet > 450)) S.lead = 0; const front = Math.max(rest, S.lead);
+  const want = held ? rest : still ? (down ? front : rest) : down ? Math.max(b, Math.min(S.shown, front)) : Math.min(b, Math.max(S.shown, rest));
   if (y > len + S.tall || y < -S.tall) return Object.assign(S, { shown: y < 0 ? 0 : LAST, goal: y < 0 ? 0 : LAST, cut: null, lead: 0, stood: 0, rests: true });
   let hurry = 1; if (speed > 150) hurry = clamp(down ? (need(S.shown, S.stood) + FAREWELL) / (Math.max(1, len - x) / speed) : (need(0) - need(S.shown) + .3) / (Math.max(1, x) / speed), 1, S.paged > 0 ? 3 : HURRY);
-  if (S.cut) { const c = S.cut; c.u = Math.min(1, c.u + sec / Math.max(.28, CUT * (c.to & 1 ? 1 : 1.3) / hurry)); S.goal = c.to; S.rests = false; if (c.u === 1) { S.shown = c.to; S.cut = null; } return S; }
-  const turn = to => { S.cut = { from: S.shown, to, u: 0 }; S.stood = 0; if (down) S.lead = later(to); return S; };
+  if (down && !(S.paged > 0) && rest - S.shown > 2.1) hurry = Math.max(hurry, rest - S.shown > 4.1 ? 2.2 : 1.6);
+  const time = (len + S.tall * .3 - x) / Math.max(1, S.now), leaves = down && !(S.paged > 0) && x + S.now * .25 > len && time < 1.6; if (leaves) hurry = S.shown > 6 ? HURRY * 1.6 : HURRY; else if (!down && !(S.paged > 0) && x + S.now * .25 < 0) hurry = HURRY * 1.6;
+  if (S.cut) { const c = S.cut; c.u = Math.min(1, c.u + sec / Math.max(leaves ? .22 : .28, CUT * (c.to & 1 ? 1 : 1.3) / hurry)); S.goal = c.to; S.rests = false; if (c.u === 1) { S.shown = c.to; S.cut = null; } return S; }
+  const turn = to => { S.cut = { from: S.shown, to, u: 0 }; S.stood = 0; S.rests = false; if (down) S.lead = later(to); return S; };
   const lies = S.shown % 2 < 1e-6 || Math.abs(S.shown - 5) < .02 || (S.shown >= 1 && S.shown <= 2) || (S.shown >= 3 && S.shown <= 4) || S.shown >= 7;
   if (lies) {
-    const behind = Math.abs(rest - S.shown), quick = down && !(S.paged > 0) && speed > 700, time = (len - x) / speed, left = Math.min(time, (len - x) / Math.max(1, S.v)), ends = quick && beat(clamp((x + S.v * .5) / len)) > 6.9;
+    const behind = Math.abs(rest - S.shown);
+    if (still && down && S.shown - front > 1.9) return turn(front);
     if (leap && behind > 2.1) return turn(rest ? rest - 1 : 0);
-    if (behind > 4.1 && !S.paged) return turn(!down ? (rest ? rest - 1 : 0) : S.shown < SHARE ? SHARE : 7);
-    if (ends && (S.shown < 5.02 ? left < 1 : S.shown === 6 && hurry > 2.6 && S.stood >= clamp(time * 1000 - 600, 60, 500))) return turn(LAST);
-    if (quick && S.shown < 3.5 && hurry > 2.5 && beat(clamp((x + S.v * .4) / len)) > 3.3) {
-      const over = CUT + need(SHARE) + FAREWELL, tower = need(S.shown) - need(2) + STAY[2] / 1000;
-      if (S.shown > 2.02 || (S.shown > 1.98 ? S.stood > 150 : (tower + over) / time > 2.6)) return turn(over / left > 3.2 ? SHARE + 1 : SHARE);
+    if (behind > 4.1 && !down && !(S.paged > 0)) return turn(rest ? rest - 1 : 0);
+    if (down && !held && !(S.paged > 0) && (S.shown % 2 || !S.shown || S.stood >= SEEN)) {
+      const to = leaves ? LAST : rest, next = HOME.find(h => h > S.shown + .02), takes = h => (LAST - h) / 2 * LEAF + .65;
+      if (to >= next) { let h = next; while (leaves && h < LAST && takes(h) > time) h += 2; if (h > next || (S.shown < 7 && Math.abs(S.shown - SHARE) > .5 && h > 4 && (leaves || hurry > 2.6 || rest - S.shown > 2.1))) return turn(h); }
     }
   }
-  const way = Math.sign(want - S.shown), stay = k => still && down && READ[k] && rest === k + 1 && !(S.paged > 0 && hurry > 1.4) ? READ[k] : S.paged > 0 && !READ[k] ? STAY[k] * (b > 7.9 ? .9 : 1.3) / hurry : STAY[k] / (k === 6 || (k === SHARE && !(S.paged > 0) && speed < 1000) ? hurry : hurry * hurry); let goal = want;
-  if (lies && down && S.shown === 6 && hurry > (S.paged > 0 ? 2 : 3.3) && b > 6.3 && S.stood >= stay(6)) return turn(LAST);
+  const way = Math.sign(want - S.shown), stay = k => still && down && READ[k] && rest === k + 1 && !(S.paged > 0 && hurry > 1.4) ? READ[k] / hurry ** 1.3 : S.paged > 0 && !READ[k] ? STAY[k] * (down && rest === LAST ? mix(.9, 1.9, span(S.every, 900, 1600)) : 1.3) / hurry : k === SHARE && S.paged > 0 ? Math.max(STAY[k] / hurry ** 3, 800 * span(S.every, 800, 2400)) : Math.max(k === 2 || k === 4 || k === 6 ? SEEN : 0, STAY[k] / hurry ** (k === 6 ? 1 : k === SHARE ? 1.3 : 2)); let goal = want;
+  if (lies && down && S.shown === 6 && S.paged > 0 && hurry > 2 && b > 6.3 && S.stood >= stay(6)) return turn(LAST);
   if (way) for (let k = way > 0 ? Math.ceil(S.shown) : Math.floor(S.shown); (want - k) * way > 0; k += way) if (STAY[k] && !(k === S.shown && S.stood >= stay(k))) { goal = k; break; }
   const far = Math.abs(goal - S.shown), leg = clamp(Math.floor(goal > S.shown ? S.shown + 1e-6 : S.shown - 1e-6), 0, LAST - 1);
   const most = sec / Math.max(MOVE[leg] / hurry * (way < 0 && leg === 5 ? .6 : 1), leg === 5 ? UNFOLD : 0), least = goal === Math.round(goal) ? sec * hurry * (leg === 5 ? .5 : 1) : 0;
-  const go = Math.min(far, most, Math.max(far * (1 - Math.exp(-dt / (still ? 170 : 55))), least)), was = S.shown;
+  const go = Math.min(far, most, Math.max(far * (1 - Math.exp(-dt / (!still ? 55 : S.paged > 0 ? 170 / Math.max(1, hurry * .6) : 170))), least)), was = S.shown;
   S.shown = far - go < .002 ? goal : S.shown + way * go; S.stood = S.shown === was ? S.stood + dt : 0; S.goal = goal; S.rests = still && S.shown === want; S.hurry = hurry;
   return S;
 }
-const TOWER = { tex: 'tower', w: 920, h: 1644, base: 1584, print: [378, 326, 502 / 920], s: .68, x: 520, y: page(1130), sun: { x: 471, y: 432, r: 398, at: 1400 }, layers: [
+const TOWER = { tex: 'tower', w: 920, h: 1644, base: 1584, print: [378, 326, 502 / 920], s: .62, x: 426, y: page(1212), sun: { x: 471, y: 432, r: 398, at: 1400 }, layers: [
   { at: 1424, poly: [[0,0],[920,0],[920,1644],[0,1644]] },
   { at: 1476, poly: [[105,600],[118,520],[172,476],[262,478],[330,540],[346,600],[330,650],[330,948],[296,968],[214,1000],[214,1128],[100,1122],[100,1048],[58,1018],[38,960],[42,945],[105,935]] },
   { at: 1500, poly: [[88,338],[182,292],[182,128],[366,128],[366,300],[492,402],[492,438],[340,477],[88,370]] },
   { at: 1508, poly: [[584,330],[586,240],[642,220],[704,240],[738,282],[776,254],[820,312],[808,368],[762,368],[738,330],[700,322],[660,338]] },
   { at: 1524, poly: [[461,812],[506,790],[506,588],[570,574],[719,634],[719,1040],[510,1006],[510,838],[461,822]] },
-  { at: 1583, poly: [[68,1584],[68,1536],[108,1504],[112,1420],[114,1290],[104,1262],[104,1234],[118,1230],[118,1110],[160,1112],[214,1142],[302,1206],[382,1254],[456,1306],[547,1350],[547,1392],[518,1420],[456,1452],[456,1548],[388,1552],[352,1584]] }
+  { at: 1540, poly: [[68,1584],[68,1536],[108,1504],[112,1420],[114,1290],[104,1262],[104,1234],[118,1230],[118,1110],[160,1112],[214,1142],[302,1206],[382,1254],[456,1306],[547,1350],[547,1392],[518,1420],[456,1452],[456,1548],[388,1552],[352,1584]] }
 ] };
 const COURT = { tex: 'court', w: 1376, h: 936, base: 905, print: [-538, 252, 1], s: 1.04, x: -432, y: page(1168), sun: { x: 475, y: 116, r: 86, at: 690 }, layers: [
   { at: 0, behind: 1, poly: [[20,700],[1352,700],[1352,936],[20,936]] },
@@ -103,22 +110,23 @@ const GATE = { tex: 'gate', ink: 'gateInk', w: 1280, h: 770, base: 760, print: [
   { at: 734, poly: [[800,560],[824,560],[841,513],[880,460],[930,453],[930,513],[990,501],[1017,508],[1017,673],[1013,740],[987,740],[800,721],[800,628],[791,627],[791,617],[800,615]] }
 ] };
 const HAND = { tex: 'hand', w: 323, h: 913, base: 908, s: .39, layers: [{ at: 908, poly: [[0,0],[323,0],[323,908],[0,908]] }] };
+const NEAR = { ...TOWER, s: .9, x: 205, y: page(1190) };
 const PRINTS = { 1: TOWER, 2: COURT, 4: GATE };
 const REACH = 1240;
-const ROOM = { sheet: [860, 618], sun: { from: [643, 142.5, 347, 347], d: 14 }, parts: [
+const ROOM = { sheet: [860, 618], sun: { from: [438.9, -61.6, 755.1, 755.1], d: 14 }, parts: [
   { from: [296, 366, 692, 300], on: [514, 270, 346, 150], d: 58, by: 2 },
   { from: [968, 238, 448, 696], on: [0, 270, 224, 348], d: 112, by: 3 },
   { from: [304, 168, 556, 470], on: [230, 270, 278, 235], d: 156, by: 3 },
   { from: [140, 564, 1320, 528], on: [0, 0, 660, 264], d: 232 } ] };
 export const CARDS = [
-  { tex: 'cardStory', w: 404, h: 718, pic: [-89.44, 0, .36], up: [40, 0, 0, 0, 0] },
-  { tex: 'cardPost', w: 480, h: 600, pic: [-66, -56, .384], up: [130, 40, 60, 60, 0] },
-  { tex: 'cardLand', w: 800, h: 420, pic: [-74, -20, .384], up: [120, 40, 70, 70, 0], cut: .6015 } ];
+  { tex: 'cardStory', w: 404, h: 718, pic: [-30.26, 142.69, .2868], up: [30, 30, 30, 30, 24] },
+  { tex: 'cardPost', w: 480, h: 600, pic: [-24.92, 41.08, .3271], up: [30, 34, 34, 34, 28] },
+  { tex: 'cardLand', w: 800, h: 420, pic: [-35.35, 38.65, .3087], up: [40, 60, 60, 60, 56], cut: .53 } ];
 const LATE = [.4, .26, .18, .1, 0];
 const LAID = [432 - PW, page(424 + 718)];
 export const DEAL = {
-  wide: { lean: 32, a: [-7, 5, [-7, 9]], tip: 34, deep: 1.15 },
-  tall: { lean: 28, a: [-5, 5, [-6, 8]], tip: 34, deep: 1.1 }
+  wide: { shape: 1.15, lean: 32, a: [-7, 5, [-7, 9]], tip: 34, deep: 1.15 },
+  tall: { shape: 1.12, lean: 28, a: [-5, 5, [-6, 8]], tip: 34, deep: 1.1 }
 };
 const PEEK = [-874, 100, .49];
 const TAG = [1210, 640];
@@ -150,7 +158,7 @@ if(dev<1.){float d=smoothstep(0.,.035,dev*1.04-hv),k=ink>.5?clamp(textureLod(I,u
 if(c.a<.004)discard;o=c;}`;
 const THROW = `uniform vec3 Fo,e1,e2,n,L;uniform vec4 fit;out float far;vec4 thrown(vec3 P){float t=max(0.,dot(P-Fo,n)/dot(L,n));vec3 Q=P-L*t-Fo;far=t;return vec4((vec2(dot(Q,e1),dot(Q,e2))-fit.xy)*fit.zw-1.,0.,1.);}`;
 const VLCAST = HEAD + PLACE + THROW + 'in vec3 a,b,t;out vec2 uv;void main(){uv=t.xy;gl_Position=thrown(place(a,b));}';
-const FLCAST = HEAD + PIC + 'in vec2 uv;in float far;uniform float amt;out vec4 o;void main(){o=vec4(pic(uv,clamp(log2(1.+far*.05),1.,5.5)).a*amt);}';
+const FLCAST = HEAD + PIC + 'in vec2 uv;in float far;uniform float amt,near;out vec4 o;void main(){o=vec4(pic(uv,clamp(log2(1.+far*.05*(1.+near)),1.,5.5)).a*amt*(1.-near*.55*(1.-exp(-far/150.))));}';
 const VPCAST = HEAD + SHEET + THROW + 'in vec2 q;uniform float side,lift;void main(){vec3 k;gl_Position=thrown(sheet(side*max(q.x,1e-5)*'+PW+'.,(q.y-.5)*'+PH+'.,lift,k));}';
 const FSOLID = HEAD + 'uniform float amt;out vec4 o;void main(){o=vec4(amt);}';
 const ROOMS = `uniform sampler2D A;uniform vec4 F[4],G[4];float room(int j,vec2 p,float l){vec2 k=(p-F[j].xy)/F[j].zw;return all(greaterThan(k,vec2(0.)))&&all(lessThan(k,vec2(1.)))?textureLod(A,mix(G[j].xy,G[j].zw,k),l).a:0.;}
@@ -223,29 +231,33 @@ export function init(root, opt = {}) {
   const lean = { x: 0, y: 0, tx: 0, ty: 0 };
   const aim = { at: null, of: null, on: 0, x: -1, y: -1 }, lit = k => aim.of === k ? aim.on : 0;
   let gl = null, eng = null;
-  const S = { shown: 0, goal: 0, stood: 0, quiet: 0, v: 0, mean: 0, way: 1, y: 0, turn: 0, cut: null, lead: 0, paged: 0, since: 1e4, every: 1200, rests: false, tall: 1 }; let y = 0, len = 1, roam = 0, own = false;
+  const S = { shown: 0, goal: 0, stood: 0, quiet: 0, v: 0, now: 0, mean: 0, tempo: 0, mass: 0, way: 1, y: 0, turn: 0, cut: null, lead: 0, paged: 0, since: 1e4, every: 1200, rests: false, tall: 1, hold: -1, held: 0, fresh: 0, rest: 0, mem: null }; let y = 0, len = 1, roam = 0, own = false;
   const read = () => { const r = walk.getBoundingClientRect(); len = Math.max(1, r.height - stage.clientHeight); y = -r.top; return q = clamp(y / len); };
   const drift = () => { const i = Math.round(S.shown), a = i ? edge[2 * i - 1] : 0, b = edge[2 * i + 1]; return clamp((q - (a + b) / 2) / (b - a) * 2, -1, 1); };
-  const resting = () => S.way > 0 ? later(beat(q)) : sooner(beat(q));
-  const words = () => { if (S.cut) return STOP[Math.round(S.cut.u < .55 ? S.cut.from : S.cut.to)]; const i = Math.floor(S.shown), f = S.shown - i; return STOP[i & 1 || f < (i === 6 ? .62 : .5) ? i : i + 1]; };
-  function mark(n) { if (n === stop) return; stop = n; stops.forEach((s, i) => s.classList.toggle('is-on', i === n)); root.dataset.stop = n; }
+  const resting = () => S.hold >= 0 ? S.hold : S.way > 0 ? later(beat(q)) : sooner(beat(q));
+  const words = () => { if (S.cut) return STOP[Math.round(S.cut.u < .5 ? S.cut.from : S.cut.to)]; const i = Math.floor(S.shown), h = HUSH[i]; return STOP[!h || S.shown - i < (h[1] + h[2]) / 2 ? i : i + 1]; };
+  const voice = () => { const i = Math.floor(S.shown), h = S.cut ? HUSH.cut : HUSH[i], f = S.cut ? S.cut.u : S.shown - i; return h ? Math.max(1 - span(f, h[0], h[1]), span(f, h[2], h[3])) : 1; };
+  const copies = stops.map(s => s.querySelector('.sp-copy')); const acts = $('.sp-stage>.sp-acts'); let said = 1, handing = false;
+  function speak(dt) {
+    const v = voice(), end = S.cut ? (S.cut.to === LAST) !== (S.cut.from === LAST) : S.shown > 6 && S.shown < LAST; said = Math.min(v, said + dt / 240); if (end) handing = true; else if (said === 1) handing = false;
+    copies.forEach((c, i) => { c.style.opacity = ready && i === stop ? said.toFixed(3) : ''; }); acts.style.opacity = !ready ? '' : stop === STOP[LAST] ? 0 : handing ? said.toFixed(3) : 1; return said === v;
+  }
+  function mark(n) { if (n === stop) return; if (n === STOP[LAST] || stop === STOP[LAST]) handing = true; stop = n; said = 0; stops.forEach((s, i) => s.classList.toggle('is-on', i === n)); root.dataset.stop = n; }
   function wake() { if (!raf && !dead) { last = 0; raf = requestAnimationFrame(frame); } }
   function onScroll() { read(); aim.at = null; if (!ready) mark(STOP[resting()]); if (near) wake(); }
   function frame(now) {
     raf = 0; if (dead) return;
     const woke = !last, gap = woke ? 16.7 : now - last, dt = clamp(gap, 4, 50); last = now; if (ready) spare(gap);
-    if (woke && seen) { const z = Math.max(0, now - seen); S.v *= Math.exp(-z / 800); S.mean *= Math.exp(-z / 1300); } seen = now;
-    if (ready) pace(S, y, len, dt); else { const r = resting(); Object.assign(S, { shown: r, goal: r, y, turn: y, v: 0, mean: 0, stood: 0, cut: null, lead: 0, rests: true }); }
-    shown = S.shown; const i = Math.floor(shown), f = shown - i, u = S.cut ? S.cut.u : 0;
-    mark(ready ? words() : STOP[shown]);
+    if (woke && seen) { const z = Math.max(0, now - seen); S.v *= Math.exp(-z / 800); S.mean *= Math.exp(-z / 1300); if (z > 1200) S.tempo = S.mass = 0; else { S.tempo *= Math.exp(-z / 2500); S.mass = 1 - (1 - S.mass) * Math.exp(-z / 2500); } } seen = now;
+    if (ready) pace(S, y, len, dt); else { const r = resting(); Object.assign(S, { shown: r, goal: r, y, turn: y, v: 0, mean: 0, tempo: 0, mass: 0, stood: 0, cut: null, lead: 0, rests: true }); }
+    shown = S.shown;
+    mark(ready ? words() : STOP[shown]); const spoken = speak(dt);
     lean.x += (lean.tx - lean.x) * (1 - Math.exp(-dt / 260)); lean.y += (lean.ty - lean.y) * (1 - Math.exp(-dt / 260));
     if (aim.at !== aim.of && aim.on < .03) aim.of = aim.at; const rim = aim.at && aim.at === aim.of ? 1 : 0; aim.on += (rim - aim.on) * (1 - Math.exp(-dt / 70)); if (Math.abs(rim - aim.on) < .02) aim.on = rim;
     const side = own ? drift() : 0; roam += (side - roam) * (1 - Math.exp(-dt / 240)); if (Math.abs(side - roam) < .002) roam = side;
-    root.classList.toggle('is-turning', S.cut ? u > .1 && u < .8 : !(i & 1) && f > .2 && f < .66);
-    root.classList.toggle('is-leaving', S.cut ? u > .1 && u < .7 : i === 6 && f > .12 && f < .62);
     tag.classList.toggle('is-on', ready && !S.cut && Math.abs(shown - 4) < .02);
     if (ready) eng.draw(shown, roam, lean, S.cut);
-    if (!(S.rests && aim.at === aim.of && aim.on === rim && roam === side && Math.abs(lean.tx - lean.x) + Math.abs(lean.ty - lean.y) < .002)) raf = requestAnimationFrame(frame);
+    if (!(S.rests && spoken && aim.at === aim.of && aim.on === rim && roam === side && Math.abs(lean.tx - lean.x) + Math.abs(lean.ty - lean.y) < .002)) raf = requestAnimationFrame(frame);
   }
   const load = { slow: 0, usual: 16.7, gaps: [], tried: 0, over: false };
   function clock(n, was, gaps = []) { if (!dead && !ready) requestAnimationFrame(t => { if (was) gaps.push(t - was); if (n) clock(n - 1, t, gaps); else load.usual = clamp(gaps.sort((a, b) => a - b)[gaps.length >> 1], 16.7, 50); }); }
@@ -262,7 +274,8 @@ export function init(root, opt = {}) {
   function sharp() { dpr = Math.min(window.devicePixelRatio || 1, cap, W >= 900 && W * HT > 1.9e6 ? 1.5 : 2); }
   function measure() {
     W = stage.clientWidth; HT = stage.clientHeight; sharp();
-    read(); S.tall = HT; const kept = Math.round(S.shown); if (!first && !S.cut && resting() !== kept) { const b = beat(q); if (later(b) === kept) S.way = 1; else if (sooner(b) === kept) S.way = -1; }
+    read(); S.tall = HT; const kept = HOME.find(h => h >= (S.cut ? S.cut.to : S.shown) - .5);
+    if (first) { if (S.mem && Math.abs(y - S.mem.y) < 3) { S.hold = S.mem.stop; S.held = y; } } else if (y > 0 && y < len && resting() !== kept) { S.hold = kept; S.held = y; S.fresh = 500; }
     if (first) { S.shown = S.goal = shown = resting(); first = false; } S.y = S.turn = y; if (!ready) mark(STOP[resting()]);
     if (eng) { eng.size(); if (near) wake(); }
   }
@@ -279,12 +292,14 @@ export function init(root, opt = {}) {
       if (!gl || !quick || (had && had.duration > 450)) for (const i of stops.keys()) { await still(i); if (stale()) return; }
       if (!gl) return;
       clock(20); const fresh = engine(); await fresh.load(stale); if (stale()) return; eng = fresh;
-      eng.size(); ready = true; eng.draw(shown, roam, lean); eng.draw(shown, roam, lean);
+      eng.size(); ready = true; said = 1; speak(0); eng.draw(shown, roam, lean); eng.draw(shown, roam, lean);
       root.classList.add('is-gl'); eng.size(); eng.draw(shown, roam, lean); setTimeout(() => { if (ready) { own = true; root.classList.add('is-own'); wake(); } }, 420); wake();
     } catch (e) { if (stale()) return; ready = own = false; root.classList.remove('is-gl', 'is-own'); if (!dead) console.info('sample section: still pictures', e.message); }
   }
-  on(canvas, 'webglcontextlost', e => { e.preventDefault(); turn++; ready = own = false; eng = null; roam = 0; root.classList.remove('is-gl', 'is-own'); });
+  on(canvas, 'webglcontextlost', e => { e.preventDefault(); turn++; ready = own = false; eng = null; roam = 0; root.classList.remove('is-gl', 'is-own'); speak(0); });
   on(canvas, 'webglcontextrestored', () => { started = false; start(); });
+  try { const [a, b] = history.state.popup; if (HOME.includes(b)) S.mem = { y: a, stop: b }; } catch {}
+  on(root, 'click', e => { if (!e.target.closest('a')) return; S.mem = { y, stop: resting() }; try { history.replaceState({ ...history.state, popup: [y, S.mem.stop] }, ''); } catch {} });
   on(window, 'scroll', onScroll, { passive: true });
   on(window, 'resize', measure);
   if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
@@ -326,7 +341,7 @@ export function init(root, opt = {}) {
     const bind = (i, t) => { G.activeTexture(G.TEXTURE0 + i); G.bindTexture(G.TEXTURE_2D, t); };
     const target = (w, h) => { const t = G.createTexture(), f = G.createFramebuffer(); bind(0, t); G.texImage2D(G.TEXTURE_2D, 0, G.RGBA8, w, h, 0, G.RGBA, G.UNSIGNED_BYTE, null); for (const [k, v] of [[G.TEXTURE_MIN_FILTER, G.LINEAR], [G.TEXTURE_MAG_FILTER, G.LINEAR], [G.TEXTURE_WRAP_S, G.CLAMP_TO_EDGE], [G.TEXTURE_WRAP_T, G.CLAMP_TO_EDGE]]) G.texParameteri(G.TEXTURE_2D, k, v); G.bindFramebuffer(G.FRAMEBUFFER, f); G.framebufferTexture2D(G.FRAMEBUFFER, G.COLOR_ATTACHMENT0, G.TEXTURE_2D, t, 0); G.bindFramebuffer(G.FRAMEBUFFER, null); return { t, f, w, h }; };
     async function load(stale) {
-      const list = { cover: base + 'face-01.webp', p03: art + 'p03.webp', p04: base + 'plates/plate-04.webp', ink: art + 'tower-ink.webp', tower: art + 'tower.webp', sun: base + 'layers/sun.webp', p56: base + 'plates/plate-05-06.webp', court: art + 'courtyard.webp', mask: art + 'tree-mask.webp', behind: art + 'tree-behind.webp', p09: art + 'p09.webp', p10: art + 'p10.webp', cardStory: art + 'card-story.webp', room: art + 'school.webp', cardPost: art + 'card-post.webp', cardLand: art + 'card-land.webp', yours: art + 'yours.webp', blank: art + 'yours-blank.webp', gate: art + 'gate.webp', gateInk: art + 'gate-ink.webp', hand: base + 'layers/figure-curator.webp' };
+      const list = { cover: base + 'face-01.webp', p03: art + 'p03.webp', p04: base + 'plates/plate-04.webp', ink: art + 'tower-ink.webp', tower: art + 'tower.webp', sun: base + 'layers/sun.webp', p56: base + 'plates/plate-05-06.webp', court: art + 'courtyard.webp', mask: art + 'tree-mask.webp', behind: art + 'tree-behind.webp', p09: art + 'p09.webp', cardStory: art + 'card-story.webp', room: art + 'school.webp', cardPost: art + 'card-post.webp', cardLand: art + 'card-land.webp', yours: art + 'yours.webp', blank: art + 'yours-blank.webp', gate: art + 'gate.webp', gateInk: art + 'gate-ink.webp', hand: base + 'layers/figure-curator.webp' };
       const got = Object.entries(list).map(async ([k, url]) => { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); return [k, await createImageBitmap(await r.blob(), { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' })]; });
       for (const p of got) p.catch(() => {});
       for (const p of got) {
@@ -391,7 +406,7 @@ export function init(root, opt = {}) {
       return out;
     }
     function arrange(c, B, X, Y, w, h) {
-      const L = DEAL[c.cards], V = stand(L.lean), eyeglass = lens(B, c), low = slip.map(s => s[1] + 9);
+      const L = DEAL[c.cards], V = stand(L.lean), eyeglass = lens(B, c), low = slip.map(s => Math.max(s[1] + 3, h * (c.cards === 'wide' ? .064 : .097)));
       const fit = (i, x, foot, tall) => {
         const C = CARDS[i], as = [L.a[i]].flat(), us = C.cut && as[1] !== undefined ? [C.cut, 1 - C.cut] : [1]; let O = eyeglass.ground(x, foot, Z + 1.6), k = tall / C.h / c.k;
         for (let n = 0; n < 9; n++) {
@@ -402,28 +417,30 @@ export function init(root, opt = {}) {
         return { O, k };
       };
       const tall = Math.min(h - low[0] - 6, w * (c.cards === 'wide' ? .72 : .8), c.cards === 'wide' ? h * .8 : 1e4), wide = tall * .5627, foot = Y + h - low[0] - Math.max(0, h - low[0] - 6 - tall) * .42;
-      const left = X + wide * .14, col = left + wide * 1.17 + 6, room = X + w - col, lh = Math.min(room * .51, (tall - low[1] - 8) * .43), gap = 8 + lh * .13, ph = Math.min(tall - lh - gap - low[1], room), pw = ph * .8;
+      const left = X + wide * (c.cards === 'wide' ? .215 : .14), col = left + wide * 1.17 + 6, room = X + w - col, lh = Math.min(room * .51, (tall - low[1] - 8) * .43), gap = 8 + lh * .13, ph = Math.min(tall - lh - gap - low[1], room), pw = ph * .8;
       const solo = Math.min(h - low[0] - 6, tall * 1.1, w * 1.1), alone = Math.max(solo, c.cards === 'tall' ? Math.min(h - low[0] - 6, w * 1.12) : 0);
       return { how: c.cards, places: [fit(0, left, foot, tall), fit(1, col + (room - pw) * .5, foot - lh - gap - low[1], ph), fit(2, col + (room - lh / .525) * .4, foot, lh), fit(0, X + w * .5 - alone * .28, foot + (alone - tall) * .4, alone)] };
     }
     function size() {
       slip = names.map(e => [e.offsetWidth, e.offsetHeight]);
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(HT * dpr);
-      narrow = W < 600 && HT > W; set = narrow ? VIEW.one : VIEW.spread;
+      narrow = W < 600 && HT > W; set = !narrow ? VIEW.spread : HT >= W * 2 ? VIEW.high : VIEW.one;
       if (!cuts.has(set)) {
         const B = basis(set[LAST]), gate = cut(GATE, B), at = [640, 740], [px, py, ps] = GATE.print, k = ps / GATE.s * HAND.s, hand = cut({ ...HAND, x: -196 * HAND.s, y: gate.hit(...at, 2, Z)[1], print: [px + at[0] * ps - 196 * k, py + at[1] * ps - HAND.base * k, k] }, B);
-        hand.forEach(l => { l.hand = true; }); cuts.set(set, { 1: cut(TOWER, basis(set[2])), 2: cut(COURT, basis(set[4])), 4: Object.assign([...gate, ...hand], { hit: gate.hit }) });
+        hand.forEach(l => { l.hand = true; }); cuts.set(set, { 1: cut(narrow ? NEAR : TOWER, basis(set[2])), 2: cut(COURT, basis(set[4])), 4: Object.assign([...gate, ...hand], { hit: gate.hit }) });
       }
       spreads = cuts.get(set);
       cams = set.map((c, i) => {
         const e = boxes[STOP[i]], B = basis(c); let pts = c.see.map(B.flat);
         if (c.see === LEFT) { const all = SPREAD.map(B.flat), size = P => Math.min(e.offsetWidth / (Math.max(...P.map(p => p[0])) - Math.min(...P.map(p => p[0]))), e.offsetHeight / (Math.max(...P.map(p => p[1])) - Math.min(...P.map(p => p[1])))); if (size(pts) < 1.5 * size(all)) { pts = all; c = { ...c, at: [.5, .5] }; } }
-        if (c.pop) { const P = PRINTS[STOP[i]], S = P.sun, r = (x, y) => B.flat(add([P.x + x * P.s, P.y, Z], B.u, (P.base - y) * P.s)); for (const [x, y] of P === TOWER ? [[88, 300], [740, 60], [850, 900]] : P === COURT ? [[96, 370], [1024, 104], [1352, 870]] : [[30, 750], [145, 33], [1160, 33], [1255, 750]]) pts.push(r(x, y)); if (S) pts.push(r(S.x, S.y - S.r)); }
+        if (c.pop) { const P = narrow && i === 2 ? NEAR : PRINTS[STOP[i]], S = P.sun, r = (x, y) => B.flat(add([P.x + x * P.s, P.y, Z], B.u, (P.base - y) * P.s)); for (const [x, y] of i === 2 ? [[88, 300], [740, 60], [850, 900]] : i === 4 ? [[96, 370], [1024, 104], [1352, 870]] : [[30, 750], [145, 33], [1160, 33], [1255, 750]]) pts.push(r(x, y)); if (S) pts.push(r(S.x, S.y - S.r)); }
         const [ax, ay] = c.at || [.5, .5], x0 = Math.min(...pts.map(p => p[0])), x1 = Math.max(...pts.map(p => p[0])), y0 = Math.min(...pts.map(p => p[1])), y1 = Math.max(...pts.map(p => p[1]));
-        const L = c.full ? 0 : e.offsetLeft, w = c.full ? W - (c.pop ? 10 : 0) : e.offsetWidth, tall = e.offsetHeight, k = Math.min(w / (x1 - x0), tall / (y1 - y0)) * (c.near || 1);
-        const cam = { ...c, k, sx: L + (w - k * (x1 - x0)) * ax - k * x0, sy: e.offsetTop + (tall - k * (y1 - y0)) * ay - k * y0, box: [x0, y0, x1, y1] };
+        let L = c.full ? 5 : e.offsetLeft, top = e.offsetTop, w = c.full ? W - 10 : e.offsetWidth, tall = e.offsetHeight;
+        if (c.cards) { const f = DEAL[c.cards].shape, fw = Math.min(w, tall * f); L += (w - fw) * ax; top += (tall - fw / f) * ay; w = fw; tall = fw / f; }
+        const k = Math.min(w / (x1 - x0), tall / (y1 - y0)) * (c.near || 1);
+        const cam = { ...c, k, sx: L + (w - k * (x1 - x0)) * ax - k * x0, sy: top + (tall - k * (y1 - y0)) * ay - k * y0, box: [x0, y0, x1, y1] };
         if (c.cards) {
-          cam.sy = e.offsetTop + tall + 4 - k * y1; table = arrange(cam, B, L, e.offsetTop, w, tall); const P = deal(1, table).flatMap(p => [[0, 0], [1, 0], [0, 1], [1, 1]].map(([u, v]) => B.flat(add(add(p.O, p.R, u * p.w), p.V, v * p.h))));
+          cam.sx = L + (w - k * (x0 + x1)) / 2; cam.sy = top + tall + 4 - k * y1; table = arrange(cam, B, L, top, w, tall); const P = deal(1, table).flatMap(p => [[0, 0], [1, 0], [0, 1], [1, 1]].map(([u, v]) => B.flat(add(add(p.O, p.R, u * p.w), p.V, v * p.h))));
           cam.box = [Math.min(x0, ...P.map(p => p[0])), Math.min(y0, ...P.map(p => p[1])), Math.max(x1, ...P.map(p => p[0])), Math.max(y1, ...P.map(p => p[1]))];
         }
         return cam;
@@ -457,13 +474,13 @@ export function init(root, opt = {}) {
       const paint = l => { const t = tex[l.tex]; bind(0, t.t); if (l.kind) { bind(1, tex.mask.t); bind(2, tex.behind.t); } return t; };
       const lifted = ease(span(dot, 0, .44)), wave = dot >= 1 ? 1 : 1 - Math.pow(1 - span(dot, .42, 1), 1.5);
       G.disable(G.DEPTH_TEST); G.enable(G.BLEND); G.blendFunc(G.ONE, G.ONE); G.blendEquation(G.MAX);
-      const pics = (to, amt, low = 0) => { for (const k of open) if (k === 3) { if (strip9) for (const p of strip9) if (p.lies !== 1) { use('ccast', to, { O: p.O, A3: mul(p.R, p.w), B3: mul(p.V, p.h), amt }); quad(); } } else for (const l of spreads[k]) { if (l.sun || !l.at) continue; const u = pose(k, l); if ((turning || k === 4) && u.r < 1e-4) continue; paint(l); use('lcast', to, frame(k), u, { lift: u.lift + low * (1 - u.r), amt, X: 0, K: 1, N: 2 }); tris(l.mesh); } };
+      const pics = (to, amt, low = 0, near = 0) => { for (const k of open) if (k === 3) { if (strip9) for (const p of strip9) if (p.lies !== 1) { use('ccast', to, { O: p.O, A3: mul(p.R, p.w), B3: mul(p.V, p.h), amt }); quad(); } } else for (const l of spreads[k]) { if (l.sun || !l.at) continue; const u = pose(k, l); if ((turning || k === 4) && u.r < 1e-4) continue; paint(l); use('lcast', to, frame(k), u, { lift: u.lift + low * (1 - u.r), amt, near: near * u.r, X: 0, K: 1, N: 2 }); tris(l.mesh); } };
       const sheet = (to, amt) => { use('pcast', to, { RF: LEAF, LF: LEAF, side: 1, lift: 0, amt }); strip(); };
       for (const side of [0, 1]) {
         const F = pageFbo[side], to = { Fo: [0, 0, Z], e1: [side ? 1 : -1, 0, 0], e2: [0, 1, 0], n: [0, 0, 1], L, fit: [0, -HH, 2 / PW, 2 / PH] };
         G.bindFramebuffer(G.FRAMEBUFFER, F.f); G.viewport(0, 0, F.w, F.h); G.clearColor(0, 0, 0, 0); G.clear(G.COLOR_BUFFER_BIT);
         if (turning) { G.colorMask(true, false, false, false); sheet(to, 1); }
-        G.colorMask(false, true, false, false); pics(to, 1, hi === 2 ? 22 : 0); G.colorMask(true, true, true, true);
+        G.colorMask(false, true, false, false); pics(to, 1, hi === 2 ? 22 : 0, 1); if (!turning && hi !== 3) { G.colorMask(false, false, true, false); pics({ ...to, L: [0, 0, 1] }, 1); } G.colorMask(true, true, true, true);
       }
       const GX = [-2100, -1900, 4200, 3300], gu = { Fo: [0, 0, 0], e1: [1, 0, 0], e2: [0, 1, 0], n: [0, 0, 1], L, fit: [GX[0], GX[1], 2 / GX[2], 2 / GX[3]] };
       G.bindFramebuffer(G.FRAMEBUFFER, fboG.f); G.viewport(0, 0, fboG.w, fboG.h); G.clearColor(0, 0, 0, 0); G.clear(G.COLOR_BUFFER_BIT);
@@ -478,7 +495,7 @@ export function init(root, opt = {}) {
       use('ground', { M, O: [GX[0], GX[1], 0], A: [GX[2], 0, 0], B: [0, GX[3], 0], X: 0, px: [1 / fboG.w, 1 / fboG.h], soft: 64 * dpr }); quad();
       G.depthMask(true); G.disable(G.BLEND);
       const PLAIN = [.9647, .9451, .9059], NONE = [0, 0, 0, 0], low1 = narrow ? ease(span(rise[1], .1, .6)) : 0, low2 = narrow ? ease(span(rise[2], .1, .6)) : 0;
-      const FACE = [['cover', 0, 1], ['p04', 0, 1], ['p56', .5, 1], ['p10', 0, 1, [...PLAIN, quiet]], ['yours', .5, 1]], BACK = [['p03', 1, 0, [.1137, .1843, .3333, low1], .566], ['p56', .5, 0, [.5608, .2039, .0941, low2]], [strip9 ? 'p09' : 'p09full', 1, 0, [...PLAIN, quiet], 0, [430 / PW, 422 / PH, 838 / PW, 1144 / PH]], ['yours', .5, 0]], bias = -.6;
+      const FACE = [['cover', 0, 1], ['p04', 0, 1, [...PLAIN, low1], 0, [0, .28, 1, 1]], ['p56', .5, 1], ['p09', 0, 1, [...PLAIN, 1]], ['yours', .5, 1]], BACK = [['p03', 1, 0], ['p56', .5, 0, [.5608, .2039, .0941, low2]], [strip9 ? 'p09' : 'p09full', 1, 0, [...PLAIN, quiet]], ['yours', .5, 0]], bias = -.6;
       const block = (x, z) => { for (const [O, A, sh] of [[[Math.min(0, x), -HH, 0], [PW, 0, 0], .97], [[x, -HH, 0], [0, PH, 0], .88], [[Math.min(0, x), HH, 0], [PW, 0, 0], .8]]) { use('edge', { M, O, A, B: [0, 0, z - 3.6], shade: sh }); quad(); } use('edge', { M, O: [x, -HH, z - 3.6], A: [0, PH, 0], B: [-x, 0, 0], shade: .97 }); quad(); };
       block(PW, Z); if (zl > .5) block(-PW, zl);
       const dotAt = spreads[4].hit(GATE.dot.x, GATE.dot.at, 2, Z), side = (of, i, f, side, lift) => { const [k, a, b, tone, band, keep] = of[i]; bind(0, tex[k].t); bind(1, tex.blank.t); use('page', { M, L, X: 0, B: 1, bias, tone: tone || NONE, band: band || -1, keep: keep || NONE, wave: k === 'yours' ? wave : 1, rim: lit(of === FACE ? i + ' R' : i + 1 + ' L'), away: tone && tone[0] === PLAIN[0] ? 1500 : 0, from: k === 'yours' ? [0, dotAt[1]] : [-266, page(790)], LF: f, RF: f, side, lift, R: [a, 1, b, 0] }); strip(); };
@@ -488,6 +505,7 @@ export function init(root, opt = {}) {
       G.enable(G.BLEND); G.depthMask(false);
       const fall = (pick, amt, blur, z) => { for (const side of [0, 1]) { if (!side && !lo) continue; const F = pageFbo[side]; bind(0, F.t); use('shade', { M, O: [0, -HH, Z + z], A: [side ? PW : -PW, 0, 0], B: [0, PH, 0], X: 0, tone: [.13, .06, .04], pick, amt, px: [blur / F.w, blur / F.h] }); quad(); } };
       const layer = (k, l) => { const t = paint(l), u = pose(k, l), dev = k === 1 ? drawn : k === 4 && !l.hand ? wave : 1; bind(3, tex[l.pen || 'ink'].t); use('layer', { M, ...u, X: 0, K: 1, N: 2, I: 3, px: [1 / t.w, 1 / t.h], ink: l.sun ? 0 : 1, dev, foot: l.at && !l.sun ? .88 : 1, shade: 1 }, frame(k)); tris(l.mesh); };
+      if (!turning && hi && hi !== 3) fall([0, 0, 1], .42 * rise[hi], 9, .8);
       if (!turning) fall([0, 1, 0], hi === 3 ? .4 : mix(.34, hi === 4 ? .4 : .46, rise[hi] || 0), hi === 3 ? 8 : mix(9, 3, rise[hi] || 0), .9);
       for (const k of open) {
         if (k === 3) { if (strip9) cards(strip9, M, eye, c); continue; }
@@ -516,7 +534,7 @@ export function init(root, opt = {}) {
       names.forEach((e, i) => {
         const a = strip ? strip.filter(p => p.card === i) : [], up = a.length ? away ? 1 - (cutting ? span(cutting.u, 0, .06) : span(s, 6, 6.045)) : ease(span(a[0].open, .45, 1)) : 0;
         e.style.opacity = clamp(up * 2).toFixed(2); e.style.visibility = up > 0 ? 'visible' : ''; e.style.pointerEvents = up > .9 ? 'auto' : ''; if (!up) return;
-        const b = a[a.length - 1], [w, h] = slip[i], A = cam.put(a[0].O), B = cam.put(add(b.O, b.R, b.w)), rest = W < 600 ? 20 : 6, X = clamp((A[0] + B[0]) / 2, w / 2 + rest, W - w / 2 - rest), Y = Math.max(A[1], B[1], cam.put(b.O)[1]) + 5 + h, g = up * tip * RAD, k = 1 / c.k, V = [0, Math.cos(g) * h * k, Math.sin(g) * h * k], O = add(cam.ground(X, Y, Z), [-w * k / 2, 0, 0]);
+        const b = a[a.length - 1], [w, h] = slip[i], A = cam.put(a[0].O), B = cam.put(add(b.O, b.R, b.w)), rest = W < 600 ? 20 : 6, free = i || !narrow ? W : W - rest - slip[2][0] / 2 - .57 * (slip[2][0] + w) - 3, X = Math.min(clamp((A[0] + B[0]) / 2, w / 2 + rest, W - w / 2 - rest), free), Y = Math.max(A[1], B[1], cam.put(b.O)[1]) + 5 + h, g = up * tip * RAD, k = 1 / c.k, V = [0, Math.cos(g) * h * k, Math.sin(g) * h * k], O = add(cam.ground(X, Y, Z), [-w * k / 2, 0, 0]);
         e.style.transform = lay([add(O, V), add(add(O, V), [w * k, 0, 0]), add(O, [w * k, 0, 0]), O].map(cam.put), w, h);
       });
       const p = cam.put(tagAt); tag.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`;
@@ -527,8 +545,8 @@ export function init(root, opt = {}) {
   }
   measure(); onScroll(); if (document.fonts) document.fonts.ready.then(() => { if (!dead) measure(); });
   const api = {
-    destroy() { if (dead) { const s = live.get(root); if (s && s !== api) s.destroy(); return; } dead = true; cancelAnimationFrame(raf); off.forEach(f => f()); if (eng) eng.kill(); root.classList.remove('is-gl', 'is-own', 'is-turning', 'is-leaving', 'is-live'); delete root.dataset.stop; live.delete(root); },
-    hold(s) { if (ready) { cancelAnimationFrame(raf); raf = 1; S.cut = null; S.shown = s; root.classList.remove('is-turning', 'is-leaving'); mark(words()); eng.draw(s, 0, { x: 0, y: 0 }); } }, get ready() { return ready; }, get at() { return shown; }, get dpr() { return dpr; }, get cams() { return eng && eng.cams; }, get edge() { return edge; }, get still() { return !raf; }, get cut() { return S.cut; }
+    destroy() { if (dead) { const s = live.get(root); if (s && s !== api) s.destroy(); return; } dead = true; cancelAnimationFrame(raf); off.forEach(f => f()); if (eng) eng.kill(); root.classList.remove('is-gl', 'is-own', 'is-live'); [...copies, acts].forEach(c => { c.style.opacity = ''; }); delete root.dataset.stop; live.delete(root); },
+    hold(s) { if (ready) { cancelAnimationFrame(raf); raf = 1; S.cut = null; S.shown = s; mark(words()); said = 1; speak(0); eng.draw(s, 0, { x: 0, y: 0 }); } }, get ready() { return ready; }, get at() { return shown; }, get dpr() { return dpr; }, get cams() { return eng && eng.cams; }, get edge() { return edge; }, get still() { return !raf; }, get cut() { return S.cut; }
   };
   live.set(root, api);
   return api;

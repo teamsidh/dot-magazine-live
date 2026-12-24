@@ -53,6 +53,7 @@ html:not(.js) .page{min-height:auto;border-bottom:1px solid var(--line);padding-
 .page__turn{display:flex;justify-content:space-between;gap:var(--s4);margin-top:var(--s7);font:600 var(--t-ui)/1 var(--text)}
 .page__turn a{min-height:var(--tap);display:inline-flex;align-items:center}
 .js .page__turn{display:none}
+noscript .page__turn{display:block;margin:0;padding:var(--s5) var(--margin) var(--s7);line-height:1.5}
 .pic{position:relative;margin:0}
 .pic__frame{position:relative;display:block}
 .pic__open{display:block;color:inherit;cursor:zoom-in;-webkit-tap-highlight-color:transparent}
@@ -334,10 +335,6 @@ html:has(.page h1:focus-visible) .folio{border-bottom:3px solid var(--orange)}
  .reach__share svg{display:block}
 }
 @media(max-width:22rem){.bar__edition,.brands__label{letter-spacing:-.02em}}
-@media(max-width:699px) and (max-height:500px){
- .reach{display:flex;flex-wrap:wrap}
- .reach__line{max-width:40%}
-}
 .pagemap__feat{display:block;color:var(--fg-2);margin-top:4px;font-size:1rem}
 .pagemap__item.seen .pagemap__n{text-decoration:underline;text-underline-offset:5px}
 .pagemap__item{overflow-wrap:anywhere}
@@ -403,6 +400,17 @@ html:not(.js) .static-view{overflow-wrap:anywhere}
  .reach button{width:100%;gap:3px}
  .bar .bar__btn{font-size:1rem}
  .bar .bar__help{font-size:1.2rem}
+}
+@media(max-width:699px) and (max-height:500px){
+ html:not(.large) .reach{min-height:calc(52px + env(safe-area-inset-bottom));grid-template-columns:minmax(0,1fr) 73px 67px 54px 44px 91px;column-gap:6px}
+ html:not(.large) .reach__line{grid-column:auto;min-height:44px;padding-right:0;font-size:.875rem;letter-spacing:-.01em}
+ html:not(.large) .reach .reach__line span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ html:not(.large) .reach .reach__full{position:static}
+ html:not(.large) .reach .reach__full::before{display:none}
+}
+@media(max-width:619px) and (max-height:500px){
+ html:not(.large) .reach{grid-template-columns:repeat(5,auto)}
+ html:not(.large) .reach__line{display:none}
 }
 @media(max-width:380px){
  .bar{padding-inline:6px;gap:6px}

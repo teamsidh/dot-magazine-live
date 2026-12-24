@@ -22,6 +22,7 @@ const TABLE = Object.fromEntries([
   print("floor-place", 0.82),
   print("floor-hand", 0.78),
   print("floor-idea", 0.8),
+  ["seat", { full: PICS + "seat-2400.webp", focus: { x: 0.27, y: 0.5 } }],
 ]);
 export const ALWAYS = ["tower", "courtyard", "room", "facade", "window"];
 let all = {};
@@ -84,7 +85,16 @@ async function draw(pic) {
   const k = Math.min(1, (p?.ink ? 1600 : 1200) / Math.max(src.box.w, src.box.h)), r = await pixels(p?.ink ? "ink" : "lines", src, src.box.w * k, src.box.h * k);
   return r.failed ? null : Object.assign(whole(toCanvas(r)), { fine: true });
 }
+async function cutOff(file) {
+  const b = new Uint8Array(await file.arrayBuffer());
+  if (b[0] === 0x89 && b[1] === 0x50) { for (let i = b.length - 8; i > 0; i--) if (b[i] === 73 && b[i + 1] === 69 && b[i + 2] === 78 && b[i + 3] === 68) return false; return true; }
+  if (b[0] !== 0xff || b[1] !== 0xd8) return false;
+  let i = 2; while (i < b.length && !(b[i] === 0xff && b[i + 1] === 0xda)) i += b[i] !== 0xff || b[i + 1] === 0xff ? 1 : 2 + b[i + 2] * 256 + b[i + 3];
+  for (; i < b.length - 1; i++) if (b[i] === 0xff && b[i + 1] === 0xd9) return false;
+  return true;
+}
 export async function ownPicture(file) {
+  if (await cutOff(file)) throw new Error("cut off");
   let img;
   try { img = await createImageBitmap(file, { imageOrientation: "from-image" }); }
   catch {
@@ -95,7 +105,7 @@ export async function ownPicture(file) {
   const { w, h } = whole(img).box; if (!w || !h) throw new Error("empty");
   const k = Math.min(1, 2200 / Math.max(w, h)), c = canvas(w * k, h * k), g = c.getContext("2d");
   g.imageSmoothingQuality = "high"; g.drawImage(img, 0, 0, c.width, c.height); img.close?.();
-  const src = whole(c), pic = { id: "own", photo: src, focus: { x: 0.5, y: 0.5 } };
+  const src = whole(c), pic = { id: "own", photo: src, focus: { x: 0.5, y: 0.5 }, small: Math.max(w, h) < 900 };
   const q = Math.min(1, 1500 / Math.max(c.width, c.height)), r = await pixels("cut", src, c.width * q, c.height * q);
   if (r.cut) { pic.cut = { img: toCanvas(r), box: r.box }; if (r.clear) pic.photo = onPaper(c); }
   const t = canvas(160, 160), m = Math.min(c.width, c.height), tg = t.getContext("2d");

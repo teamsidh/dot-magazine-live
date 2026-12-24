@@ -54,7 +54,7 @@ export function init(ctx) {
     if (t) {
       const b = t.getBoundingClientRect();
       const floor = s.target === "picture" ? 64 : 4;
-      const top = Math.max(b.top, floor), bottom = Math.min(b.bottom, innerHeight - (s.target === "picture" ? 116 : 4));
+      const top = Math.max(b.top, floor), bottom = Math.min(b.bottom, innerHeight - (s.target === "picture" ? document.getElementById("reach").offsetHeight + pad : 4));
       r = { left: Math.max(b.left - pad, 4), top: Math.max(3,top - pad), width: Math.min(b.width + pad * 2, innerWidth - 8), height: bottom - top + pad * 2 };
       spot.style.opacity = "1";
       spot.style.borderRadius = s.target === "turn" || b.width < 72 && Math.abs(b.width - b.height) < 8 ? "999px" : "14px";

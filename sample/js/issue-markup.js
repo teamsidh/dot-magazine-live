@@ -19,6 +19,12 @@ export function createMarkup(issue, manifest, root = "") {
     link: (name) => issue.links[name],
   };
   const href = (kind, a, b) => { const s = root + path[kind](a, b); return /^[a-z]+:\/\//i.test(s) ? new URL(s).href : s; };
+  const cardHref = (id) => { if (!P[id]) throw new Error(`unknown picture ${id}`); return `${href("page", "09")}?card=${id}#feature-15`; };
+  const cardName = (id) => ` of ${P[id].label.replace(/^Loop: (.)/, (all, c) => c.toUpperCase())}`;
+  const card = (id) => `<a class="make-card" href="${cardHref(id)}" data-card="${id}">Make a card<span class="vh">${esc(cardName(id))}</span></a>`;
+  function pointCard(link, id) {
+    link.href = cardHref(id); link.dataset.card = id; link.lastElementChild.textContent = cardName(id);
+  }
   const src = (id, w, phone) => `${root}assets/pics/${id}${phone ? "-phone" : ""}-${w}.webp`;
   const srcset = (id, widths, phone) => widths.map((w) => `${src(id, w, phone)} ${w}w`).join(", ");
   const parseOpts = (s = "") => Object.fromEntries(s.split(";").filter(Boolean).map((kv) => { const i = kv.indexOf("="); return i < 0 ? [kv.trim(), true] : [kv.slice(0, i).trim(), kv.slice(i + 1).trim()]; }));
@@ -51,8 +57,8 @@ export function createMarkup(issue, manifest, root = "") {
     const image = img(id, o);
     const inner = o.nolink ? image : `<a class="pic__open" href="${href("pic", id)}" aria-label="Open picture: ${esc(p.label)}">${image}</a>`;
     const play = m.video ? `<a class="pic__play" href="${root}${m.video}">Play the loop</a>` : "";
-    const cap = o.nocap ? "" : `<figcaption class="pic__cap"><span class="pic__caption">${esc(p.caption)}</span> <span class="pic__credit">${esc(p.credit || issue.credit)}</span>${play}</figcaption>`;
-    return `<figure ${attrs.join(" ")}><div class="pic__frame">${inner}${tagsFor(id)}</div>${cap}</figure>`;
+    const cap = o.nocap ? "" : `<figcaption class="pic__cap"><span class="pic__caption">${esc(p.caption)}</span> <span class="pic__credit">${esc(p.credit || issue.credit)}</span>${play}${o.card === "credit" ? card(id) : ""}</figcaption>`;
+    return `<figure ${attrs.join(" ")}><div class="pic__frame">${inner}${tagsFor(id)}</div>${cap}${o.card === true ? card(id) : ""}</figure>`;
   }
   const thumb = (id, o = {}) => {
     if (id === "seat") return `<img class="thumb" src="${root}assets/pics/seat-phone-640.webp" alt="${esc(o.alt ?? "")}" width="640" height="480" loading="lazy" decoding="async">`;
@@ -109,6 +115,7 @@ export function createMarkup(issue, manifest, root = "") {
         case "pic": return pic(arg.trim(), o);
         case "img": return img(arg.trim(), o);
         case "thumb": return thumb(arg.trim(), o);
+        case "card": return card(arg.trim());
         case "feature": return featureLine(arg.trim());
         case "features": return featuresList();
         case "sample": return `<span class="chip chip--sample">Sample</span>`;
@@ -117,5 +124,5 @@ export function createMarkup(issue, manifest, root = "") {
       }
     });
   }
-  return { path, href, src, img, pic, thumb, featureLine, featuresList, wrapPage, expand, esc, meta };
+  return { path, href, src, img, pic, card, pointCard, thumb, featureLine, featuresList, wrapPage, expand, esc, meta };
 }

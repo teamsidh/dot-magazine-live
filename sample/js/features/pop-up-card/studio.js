@@ -50,7 +50,7 @@ export function init(ctx) {
     return p;
   }
   function remember(s, photo = own) { history.push({ ...copy(s), photo }); if (history.length > 60 || new Set(history.map((h) => h.photo)).size > 4) history.shift(); }
-  async function change(part, { keep = true, from = 1, quiet = false, still = false, photo = own } = {}) {
+  async function change(part, { keep = true, from = 1, quiet = false, still = false, photo = own, link = false } = {}) {
     if (gliding) { state.frame = copy(gliding); gliding = null; }
     const old = state, next = { ...copy(state), ...copy(part) }; atWork = true;
     if (ORDER.every((k) => same(old[k], next[k])) && !part.fresh) return;
@@ -64,7 +64,7 @@ export function init(ctx) {
     try { p = await load(state.pic, state.look); clearTimeout(slow); }
     catch { clearTimeout(slow); if (my === turn) { state = old; if (keep) history.pop(); mark(); stage.show(scene, "still"); say("That picture did not load. Try another one."); } return; }
     if (my !== turn) return;
-    const was = shown; pic = p; shown = copy(state); mark();
+    const was = shown; pic = p; shown = copy(state); mark(); if (!link) name();
     const how = still ? (folded ? "fold" : "still") : folded ? "first" : was.shape !== state.shape ? "shape" : was.look !== state.look ? "look" : was.pic !== state.pic || part.fresh ? "picture"
       : was.paper !== state.paper ? "paper" : !same(was.words, state.words) ? "words" : "frame";
     scene = composed(state, pic); room(); refit(); const write = how === "first" && !greeted && stage === deep && inSight(); if (how === "first") folded = false;
@@ -280,7 +280,7 @@ export function init(ctx) {
   page.addEventListener("scroll", () => { making(); greet(); }, { passive: true });
   const steps = () => Math.abs(ctx.turn.views().findIndex((v) => v.includes("09")) - ctx.turn.current.index);
   ctx.bus.on("turned", () => {
-    if (here()) { swayed = false; room(); if (deep) greet(); else setTimeout(wake, 40); return; }
+    if (here()) { swayed = false; room(); refit(true); if (deep) greet(); else setTimeout(wake, 40); return; }
     if (steps() > 1) rest(); else early();
   });
   ctx.bus.on("view", () => { if (!here()) { making(false); atWork = false; room(); } filming?.abort(); if (writing) document.activeElement?.blur(); deep?.level(); });
@@ -471,8 +471,8 @@ export function init(ctx) {
   });
   $("[data-copy]").addEventListener("click", async () => { const url = new URL(address(state), ctx.base).href; if (await ctx.share.copy(url)) { say("Link copied."); tick($("[data-copy]"), "Link copied"); } else say("Copy this link: " + url); });
   function focus() {
-    atWork = true; room(); refit();
-    making(narrow.matches); bringUp();
+    atWork = true; room(); making(narrow.matches); bringUp();
+    refit(!beside.matches);
     if (!ctx.guide?.isOpen) { host.querySelector("h2").focus({ preventScroll: true }); ctx.feature?.("15"); }
     if (coming && stage && !folded) fly(coming); coming = null;
     greet();
@@ -482,10 +482,15 @@ export function init(ctx) {
     list("pic").querySelector("[data-brought]")?.remove(); const own = list("pic").firstElementChild; own.insertAdjacentHTML("afterend", tile(id, labelOf(id))); own.nextElementSibling.dataset.brought = ""; list("pic").scrollLeft = 0;
   }
   let asking = "", coming = null;
+  const asks = (id, shape) => id + " " + shape;
+  function name() {
+    const link = ctx.router.current?.card; if (!link || state.pic === "own") return;
+    ctx.router.nameCard(state.pic); asking = asks(state.pic, link.shape);
+  }
   async function bringLink({ pic: id, shape }, cause) {
-    const ask = id + " " + shape, seen = here(); if (cause === "pop" && ask === asking) return; asking = ask;
+    const ask = asks(id, shape), seen = here(); if (cause === "pop" && ask === asking) return; asking = ask;
     if (id) shelve(id);
-    const set = change({ ...(id && { pic: id, words: wordsWith(id, true), frame: FRAME() }), ...(shape && { shape }) }, { keep: greeted, still: !seen });
+    const set = change({ ...(id && { pic: id, words: wordsWith(id, true), frame: FRAME() }), ...(shape && { shape }) }, { keep: greeted, still: !seen, link: true });
     if (seen) { bringing = true; set.finally(() => { bringing = false; greet(); }); }
     if (cause === "start" || seen) return;
     await Promise.race([set.then(ready).then(() => { if (stage === flat && flat.scene !== scene) lay(); }).catch(() => {}), new Promise((ok) => setTimeout(ok, 700))]);

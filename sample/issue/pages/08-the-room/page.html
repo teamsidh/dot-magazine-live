@@ -16,19 +16,20 @@
     <div class="room__controls">
       <button class="btn room__play" type="button" aria-pressed="false" aria-describedby="film-label">Play room film</button>
       <a class="room__film" href="{{href:pic:room-loop}}" id="film-label">Light in the room ↗</a>
+      {{card:room}}
     </div>
     {{feature:13}}
   </section>
   <section class="room__editorial tone-paper" aria-label="Editorial, with a half-page place">
     <p class="kicker room__ed-kicker">Editorial</p>
-    {{pic:terrain|class=room__terrain;sizes=(min-width: 1100px) 36vw, 100vw}}
+    {{pic:terrain|class=room__terrain;card=credit;sizes=(min-width: 1100px) 36vw, 100vw}}
     <aside class="window" aria-labelledby="window-title">
       <div class="window__text">
         <p class="kicker">Half page {{sample}}</p>
         <h2 class="h2" id="window-title" tabindex="-1">The Window<span class="stop">.</span></h2>
         <p class="window__brand"><span class="ph">Your brand</span></p>
       </div>
-      {{pic:window|class=window__art pic--quiet;sizes=(min-width: 1100px) 24vw, 100vw}}
+      {{pic:window|class=window__art pic--quiet;card;sizes=(min-width: 1100px) 24vw, 100vw}}
     </aside>
     <nav class="placements" aria-label="Five sample brand places">
       <p class="label">Five brand places</p>

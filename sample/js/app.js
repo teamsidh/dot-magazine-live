@@ -82,7 +82,7 @@ async function boot() {
         link = document.createElement("link");
         link.rel = "stylesheet";
         link.href = href;
-        document.head.append(link);
+        document.querySelector('link[href*="css/make-card.css"]').before(link);
       }
       link.onload = resolve;
       link.onerror = reject;

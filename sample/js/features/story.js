@@ -80,7 +80,7 @@ export function init(ctx) {
         <p class="kicker">${esc(s.role)}</p>
         <h2 class="display">${esc(p.label)}<span class="stop">.</span></h2>
         <p>${esc(p.caption)}</p>${note}
-        <p class="story__credit">${esc(p.credit || issue.credit)}</p>
+        <p class="story__credit"><span>${esc(p.credit || issue.credit)}</span>${markup.card(s.pic)}</p>
         <div class="story__actions"><button class="btn btn--solid story__closer" type="button">Look closer</button>
           <button class="btn story__share" type="button">Share picture</button></div>
         </div></div>`;
@@ -91,6 +91,7 @@ export function init(ctx) {
         pause(true);
         ctx.loupe.peek(s.pic,e.currentTarget,() => pause(true));
       });
+      $(".make-card").addEventListener("click", () => pause(true));
       $(".story__share").addEventListener("click", () => {
         pause(true);
         ctx.share.open({kind:"picture",id:s.pic});
@@ -169,11 +170,16 @@ export function init(ctx) {
       inert(true);
       ctx.bus.emit("overlay",{kind:"story",open:true});
       document.documentElement.classList.add("has-overlay");
-      paused = ctx.reducedMotion() || !history.state?.dot;
-      go(r.page === "04" ? 2 : 0, { quiet: true });
+      paused = !!r.place || ctx.reducedMotion() || !history.state?.dot;
+      go(r.place ? r.place.i : r.page === "04" ? 2 : 0, { quiet: true });
       fadeIn(el);
       el.focus({preventScroll:true});
+      if (r.place) {
+        stage.scrollTop = r.place.scroll;
+        if (r.place.card) $(".make-card").focus({preventScroll:true});
+      }
     },
+    place: link => ({i, scroll:stage.scrollTop, card:!!link && stage.contains(link)}),
     close() {
       route = null;
       release();

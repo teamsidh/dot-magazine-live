@@ -41,7 +41,7 @@ export function productHTML(markup, issue, productId, study, interactive = false
       <button type="button" data-turn="-1" aria-label="Previous study">←</button>
       <p class="product__counter" aria-live="polite"></p>
       <button type="button" data-turn="1" aria-label="Next study">→</button>
-    </div>
+    </div>${interactive ? markup.card(pr.studies[cur]) : ""}
   </section>
   <nav class="product__tabs" aria-label="Studies"><ol>${tabs}</ol></nav>
   <div class="product__study-bar">
@@ -98,6 +98,7 @@ export function init(ctx) {
     toggle.textContent = show ? "Return to "+state.study : "Show on palette";
     const index = ORDER.indexOf(state.study);
     find(".product__counter").textContent = (index+1)+" / 4 · "+ (show ? "On the palette" : issue.studyNames[state.study]);
+    markup.pointCard(find(".make-card"), current.dataset.picId);
     find(".product__study-caption").innerHTML =
       '<span class="product__study-text">' + esc(picture.caption) + '</span> <span class="product__study-credit">' +
       esc(picture.credit || issue.credit) + '</span>';
@@ -156,6 +157,12 @@ export function init(ctx) {
     if (changed) {
       body.scrollTop = 0;
       find(".product__name").focus({preventScroll:true});
+    }
+    if (route.place) {
+      palette(route.place.palette);
+      body.scrollTop = route.place.scroll;
+      if (route.place.card) find(".make-card").focus({preventScroll:true});
+      if (route.place.zoom) ctx.loupe.study(find(".study.is-current").dataset.picId, find(".study.is-current .study__zoom"), route.place.zoom);
     }
     ctx.feature?.("12");
   }
@@ -239,5 +246,7 @@ export function init(ctx) {
   const release = () => { drag = null; };
   sheet.addEventListener("pointerup",release);
   sheet.addEventListener("pointercancel",release);
-  ctx.overlays.register("product",{open,close});
+  const place = link => ({palette:!find(".palette-source").hidden, scroll:body.scrollTop, card:!!link && body.contains(link),
+    zoom:ctx.loupe?.studying && ctx.loupe.place(link)});
+  ctx.overlays.register("product",{open,close,place});
 }

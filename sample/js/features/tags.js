@@ -143,6 +143,7 @@ export function init(ctx) {
       origin = { tag, page:tag.closest(".page"), scroll:tag.closest(".page")?.scrollTop };
       return;
     }
+    if (e.target.closest(".make-card")) return;
     const fig = tagged(e.target) || e.target.closest(".loupe__stage")?.querySelector(".pic--tagged");
     if (!fig || (!fromTouch && ctx.canHover()) || !e.detail) return;
     if (!fig.contains(e.target) && !e.target.matches(".loupe__stage")) return;

@@ -19,7 +19,7 @@ export function init(ctx) {
     <button class="stack-bar__share" type="button" aria-label="Share picture">Share<span> picture</span></button>
     <button class="stack-bar__arrow" type="button" data-dir="-1" aria-label="Previous view">←</button>
     <button class="stack-bar__arrow" type="button" data-dir="1" aria-label="Next view">→</button>
-    </div><div class="stack-caption" aria-live="polite" aria-atomic="true"></div>
+    </div><div class="stack-caption" aria-live="polite" aria-atomic="true"></div>${ctx.markup.card(entries[0].pic)}
     <div class="drawing-tools" hidden>
       <div class="drawing-tools__actions"><button type="button" data-set="0">Line study</button><button type="button" data-set="50">Compare</button><button type="button" data-set="100">Picture</button></div>
       <details><summary>Five points on the drawing</summary></details>
@@ -27,6 +27,7 @@ export function init(ctx) {
   list.parentElement.after(controls);
   const bar = controls.querySelector(".stack-bar"), count = bar.querySelector(".stack-bar__count");
   const share = bar.querySelector(".stack-bar__share"), caption = controls.querySelector(".stack-caption");
+  const card = controls.querySelector(".make-card");
   const [prev,next] = bar.querySelectorAll("[data-dir]"), tools = controls.querySelector(".drawing-tools");
   const detail = tools.querySelector("details");
   detail.append(list.querySelector(".drawing-note"), list.querySelector(".hotspots-list"));
@@ -56,7 +57,8 @@ export function init(ctx) {
     count.textContent = "View "+ pad(i+1) + " / " + pad(total);
     caption.innerHTML = `<span class="vh">${ctx.markup.esc(label(item,i))}. </span>` + (current.querySelector(".pic__cap")?.innerHTML || "");
     caption.querySelector(".pic__play")?.remove();
-    share.hidden = !item.pic;
+    share.hidden = card.hidden = !item.pic;
+    pointCard();
     tools.hidden = !item.reveal;
     prev.disabled = !i;
     next.disabled = i === total-1;
@@ -78,7 +80,11 @@ export function init(ctx) {
     select(frame || "tower", {instant:true, feature:nn});
     if (nn === "07" || nn === "08") ctx.reveal?.set(nn === "07" ? 0 : 50, false);
   }
-  ctx.stack = { select, feature, get index() { return index; } };
+  function pointCard() {
+    const item = entries[index];
+    if (item.pic) ctx.markup.pointCard(card, item.reveal && ctx.reveal?.front || item.pic);
+  }
+  ctx.stack = { select, feature, pointCard, get index() { return index; } };
   select(0, {instant:true});
   find.addEventListener("click", e => {
     if (e.button || e.ctrlKey || e.shiftKey || e.altKey || e.metaKey) return;

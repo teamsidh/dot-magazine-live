@@ -35,7 +35,7 @@
 }
 .loupe--static{position:static;display:block;opacity:1;padding:var(--s6) var(--margin)}
 .loupe--static .pic{max-width:min(100%, 1100px);margin:var(--s5) 0}
-.loupe:not(.loupe--static){z-index:77;overflow:auto;grid-template-rows:auto minmax(12rem,1fr) auto;padding-top:env(safe-area-inset-top)}
+.loupe:not(.loupe--static){z-index:77;overflow:auto;grid-template-rows:max-content minmax(12rem,1fr) max-content;padding-top:env(safe-area-inset-top)}
 .loupe__cover{display:flex;align-items:center;gap:12px;min-height:44px;margin-left:auto;color:var(--ink);font-size:1rem}
 .loupe__top{height:auto;min-height:var(--bar);flex-wrap:wrap}
 .loupe__back{padding-inline:4px}

@@ -115,7 +115,7 @@ export function init(ctx) {
     } catch {}
   }
   for (const b of [bar.querySelector(".bar__share"), reach.querySelector(".reach__share")]) b.addEventListener("click", () => share(shareSubject()));
-  reach.querySelector(".reach__prev").addEventListener("click", (e) => ctx.turn.prev(e.detail ? { x: e.clientX, y: e.clientY } : centreOf(e.currentTarget)));
+  reach.querySelector(".reach__prev").addEventListener("click", (e) => ctx.router.askedFrom ? ctx.router.backToAsker() : ctx.turn.prev(e.detail ? { x: e.clientX, y: e.clientY } : centreOf(e.currentTarget)));
   reach.querySelector(".reach__next").addEventListener("click", (e) => ctx.turn.next(centreOf(e.currentTarget.querySelector(".full-stop"))));
   const centreOf = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
   const sheet = document.createElement("dialog");
@@ -325,6 +325,7 @@ export function init(ctx) {
       foot.append(note);
     }
     if(route.kind!=="page") return;
+    nameBack();
     if(route.page==="02" && route.hash?.startsWith("#tile-")){
       const tile=contents.querySelector(route.hash);
       tile?.focus({preventScroll:true}); tile?.scrollIntoView({block:"center"});
@@ -363,6 +364,12 @@ export function init(ctx) {
     if (pages[0] === "04") return ctx.pageEl("04").querySelector(".feature-line")?.dataset.feature || "06";
     return ctx.page(pages[0]).features[0];
   };
+  const nameOf = n => { const id = ctx.turn.views()[n]?.[0]; return SHORT[id] || ctx.page(id)?.title || "Cover"; };
+  function nameBack() {
+    const from = ctx.router.askedFrom;
+    reach.querySelector(".reach__prev").setAttribute("aria-label","Back · " + (from?.page === "09" ? ctx.picture(from.pic).label :
+      nameOf(from ? ctx.turn.views().findIndex(v => v.includes(from.page)) : ctx.turn.current.index-1)));
+  }
   bus.on("turned", ({ index, pages }) => {
     const text = `${pages.join("–")} / ${total}`;
     for (const f of folios) f.textContent = text;
@@ -374,9 +381,8 @@ export function init(ctx) {
     }
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", themeOf[tone] || themeOf.paper || "#F6F1E7");
     const last = index === ctx.turn.views().length - 1;
-    const nameOf = n => { const id = ctx.turn.views()[n]?.[0]; return SHORT[id] || ctx.page(id)?.title || "Cover"; };
     next.setAttribute("aria-label", last ? "Finish · The full magazine" : "Next · " + nameOf(index+1));
-    reach.querySelector(".reach__prev").setAttribute("aria-label","Back · " + nameOf(index-1));
+    nameBack();
     if(!ctx.guide?.isOpen) status.textContent = `Page ${pages.map(Number).join(" and ")} of ${total}, ${nameOf(index)}`;
     showFeature(featureOf(pages));
     updateRail(pages);

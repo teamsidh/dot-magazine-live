@@ -22,13 +22,14 @@ export function init(ctx) {
     settle();
     try { await ctx.prepare(r, cause); } catch (e) { console.error(e); location.assign(address(r)); return; }
     if (ticket !== generation) return;
-    const { source, replace } = extra;
+    const { source, replace, link } = extra;
     function commit() {
       if (ticket !== generation) return;
       if (cause === "go") {
         const url = address(r);
         if (!replace) {
-          returns.set(depth, { source: source || document.activeElement, scrolls: ctx.turn.current.pages.map(id => [id,ctx.pageEl(id).scrollTop]) });
+          returns.set(depth, { source: link || source || document.activeElement, scrolls: ctx.turn.current.pages.map(id => [id,ctx.pageEl(id).scrollTop]),
+            route: current, place: ctx.overlays.get(current?.kind)?.place?.(link) });
           depth++;
         }
         const state = {dot:depth};
@@ -88,6 +89,10 @@ export function init(ctx) {
     if (issue.cardShapes.includes(shape)) known.set("shape", shape);
     return `${known}` && { card: { pic: known.get("card"), shape: known.get("shape") }, search: `?${known}`, hash: "#feature-15" };
   }
+  function stepsToAsker() {
+    for (let d = depth, r = current; r?.card;) { r = returns.get(--d)?.route; if (r && (r.page !== "09" || r.kind !== "page")) return depth - d; }
+    return 0;
+  }
   function parse(rel) {
     rel = String(rel ?? "");
     let hash = "", search = "";
@@ -143,12 +148,19 @@ export function init(ctx) {
   const api = {
     parse, format, relOf, same,
     get current() { return current; },
+    get askedFrom() { const steps = stepsToAsker(); return steps ? returns.get(depth - steps).route : null; },
+    backToAsker() { history.go(-stepsToAsker()); },
+    nameCard(pic) {
+      if (!current?.card || current.card.pic === pic) return;
+      current = parse(current.path + current.search.replace(/card=[^&]*/, `card=${pic}`) + current.hash);
+      history.replaceState(history.state, "", address(current));
+    },
     start() {
       const r = parse(relFromLocation()) || { kind: "page", page: "01", path: "", hash: "" };
       history.replaceState({ dot: 0 }, "", address(r));
       emit(r, "start");
     },
-    go(target, { replace = false, origin, via, source } = {}) {
+    go(target, { replace = false, origin, via, source, link } = {}) {
       let r;
       if (typeof target === "string") {
         const rel = /^[a-z]+:|^\//i.test(target) ? relOf(target) : target;
@@ -156,7 +168,7 @@ export function init(ctx) {
       } else if (target) r = { hash: "", ...target, path: target.path ?? format(target) };
       if (!r) return false;
       if (same(r, current)) return false;
-      change(r, "go", {origin, via, replace, source});
+      change(r, "go", {origin, via, replace, source, link});
       return true;
     },
     back(fallback) {
@@ -167,8 +179,8 @@ export function init(ctx) {
   addEventListener("popstate", (e) => {
     pendingAddress = null;
     depth = e.state?.dot ?? 0;
-    const r = parse(relFromLocation());
-    if (r) change(r, "pop");
+    const r = parse(relFromLocation()), left = returns.get(depth);
+    if (r) change(same(r, left?.route) ? { ...left.route, place: left.place } : r, "pop");
   });
   addEventListener("click", (e) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -179,7 +191,7 @@ export function init(ctx) {
     const r = parse(rel); if (!r) return;
     e.preventDefault();
     if (same(r, current)) return;
-    api.go(r, { source:a, origin: { x: e.clientX, y: e.clientY }, via: "tap" });
+    api.go(r, { source: r.card ? null : a, link: a, origin: { x: e.clientX, y: e.clientY }, via: "tap" });
   });
   return api;
 }

@@ -89,12 +89,13 @@ export function init(ctx) {
   }
   const room = ctx.pageEl("08");
   const film = room.querySelector(".room__loop");
-  const play = room.querySelector(".room__play");
+  const play = room.querySelector(".room__play"), card = room.querySelector(".room__controls .make-card");
   film.dataset.manual = "";
   film.setAttribute("aria-hidden","true");
   function syncFilm(playing) {
     film.classList.toggle("is-active",playing);
     play.setAttribute("aria-pressed", String(playing));
+    ctx.markup.pointCard(card, playing ? "room-loop" : "room");
     play.textContent = playing ? "Pause room film" : "Play room film";
   }
   function stopFilm() {

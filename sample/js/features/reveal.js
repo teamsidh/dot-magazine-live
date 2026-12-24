@@ -11,18 +11,20 @@ export function init(ctx) {
     <span class="reveal__handle" aria-hidden="true"><span class="reveal__knob">↔</span></span>`);
   const range = frame.querySelector(".reveal__range"), handle = frame.querySelector(".reveal__handle");
   const buttons = [...page.querySelectorAll(".drawing-tools [data-set]")];
+  let value;
   const set = (p, announce = true) => {
-    const value = Math.max(0, Math.min(100, Math.round(p)));
+    value = Math.max(0, Math.min(100, Math.round(p)));
     frame.style.setProperty("--p", value*.68+"%");
     range.value = value;
     range.setAttribute("aria-valuetext", value+"% picture");
     buttons.forEach(b => b.setAttribute("aria-pressed", String(value === +b.dataset.set)));
+    ctx.stack.pointCard();
     if (announce) {
       frame.querySelector(".hotspot.is-active")?.classList.remove("is-active");
       ctx.feature?.("08");
     }
   };
-  ctx.reveal = {set};
+  ctx.reveal = {set, get front() { return value > 50 ? item.dataset.reveal : null; }};
   set(50,false);
   buttons.forEach(b => b.addEventListener("click",() => set(+b.dataset.set)));
   range.addEventListener("input", () => set(+range.value));

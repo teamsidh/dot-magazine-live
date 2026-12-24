@@ -49,7 +49,7 @@ export function init(ctx) {
         <div class="loupe__text">
           <h2 class="loupe__title" id="loupe-title"></h2>
           <p class="loupe__cap"></p>
-          <p class="loupe__credit"></p>
+          <p class="loupe__credit"><span></span>${markup.card("cover")}</p>
         </div>
         <div class="loupe__tools">
           <button type="button" data-z="-1" aria-label="Zoom out">${ICON.minus}</button>
@@ -66,7 +66,7 @@ export function init(ctx) {
     refs = {
       back: el.querySelector(".loupe__back"), backText: el.querySelector(".loupe__back span"), count: el.querySelector(".loupe__count"),
       stage: el.querySelector(".loupe__stage"), box: el.querySelector(".loupe__box"), hint: el.querySelector(".loupe__hint"),
-      title: el.querySelector(".loupe__title"), cap: el.querySelector(".loupe__cap"), credit: el.querySelector(".loupe__credit"),
+      title: el.querySelector(".loupe__title"), cap: el.querySelector(".loupe__cap"), credit: el.querySelector(".loupe__credit span"), card: el.querySelector(".make-card"),
       zoom: el.querySelector(".loupe__zoom"), zin: el.querySelector('[data-z="1"]'), zout: el.querySelector('[data-z="-1"]'),
       prev: el.querySelector('[data-go="-1"]'), next: el.querySelector('[data-go="1"]'), share: el.querySelector(".loupe__share"),
     };
@@ -80,7 +80,7 @@ export function init(ctx) {
     });
     wireGestures();
     el.addEventListener("keydown", onKey);
-    new ResizeObserver(() => { if (isOpen && (stage.w !== refs.stage.clientWidth || stage.h !== refs.stage.clientHeight)) layout(true); }).observe(refs.stage);
+    new ResizeObserver(() => { if (isOpen && (Math.abs(stage.w - refs.stage.clientWidth) >= 1 || Math.abs(stage.h - refs.stage.clientHeight) >= 1)) layout(true); }).observe(refs.stage);
   }
   function layout(reset) {
     const r = refs.stage.getBoundingClientRect();
@@ -221,7 +221,7 @@ export function init(ctx) {
     function fitSource() {
       if (!img.isConnected || !img.naturalWidth) return;
       const ratio = img.naturalWidth / img.naturalHeight;
-      if (Math.abs(ar-ratio) > .001) { ar = ratio; layout(true); }
+      if (Math.abs(ar-ratio) > .001) { ar = ratio; layout(false); }
     }
     img.addEventListener("load",fitSource);
     ctx.places?.loupe?.(el, id);
@@ -229,6 +229,7 @@ export function init(ctx) {
     refs.title.textContent = p.label;
     refs.cap.textContent = p.caption;
     refs.credit.textContent = p.credit || issue.credit;
+    markup.pointCard(refs.card, id);
     const label = study ? "Back to study" : route.backLabel || `Back to page ${page.id}`;
     refs.backText.textContent = label;
     refs.back.setAttribute("aria-label", label);
@@ -278,7 +279,14 @@ export function init(ctx) {
         refs.back.focus({ preventScroll: true });
         ctx.bus.emit("overlay", { kind: "picture", open: true });
       }
+      if (r.place) {
+        ({ s, tx, ty } = r.place); apply(false);
+        el.scrollTop = r.place.scroll;
+        refs.hint.classList.add("is-gone");
+        if (r.place.card) refs.card.focus({ preventScroll: true });
+      }
     },
+    place: (link) => ({ s, tx, ty, scroll: el.scrollTop, card: link === refs.card }),
     close() {
       if (!el || !isOpen) return;
       isOpen = false; route = null;
@@ -299,9 +307,9 @@ export function init(ctx) {
   current = api;
   ctx.overlays.register("picture", api);
   ctx.loupe = {
-    study(pic, trigger) {
+    study(pic, trigger, place) {
       study = true;
-      api.open({kind:"picture", pic, page:"07", trigger});
+      api.open({kind:"picture", pic, page:"07", trigger, place});
     },
     peek(pic, trigger, callback) {
       const story = !!trigger?.closest(".story");
@@ -311,6 +319,7 @@ export function init(ctx) {
         overStory:story});
     },
     get studying() { return study; },
+    place: api.place,
     close: api.close
   };
 }

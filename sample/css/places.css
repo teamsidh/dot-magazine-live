@@ -206,6 +206,12 @@ html:not(.js) .courtyard__views .pic__cap{position:relative;clip-path:none;width
   .room__media{width:100%;max-width:max(32vw,calc((var(--inner) - 220px)*1.37))}
   .room__head .display{font-size:clamp(3rem,5vw,6.5rem)}
 }
+@media(min-width:1100px) and (max-height:779px),(min-width:1100px) and (min-aspect-ratio:2/1){
+  .room__head{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;column-gap:var(--s5)}
+  .room__head .kicker{grid-column:1/-1}
+  .room__head .room__brand{margin-top:0}
+  .room__media{max-width:min(max(32vw,calc((var(--inner) - 220px)*1.37)),calc((var(--inner) - 96px - 5vw)*1.37))}
+}
 @media(min-width:700px) and (max-width:1099px){.room__media{width:100%;max-width:66svh}}
 .room__head,.window__text{overflow-wrap:anywhere}
 @media(min-width:1100px){

@@ -1,20 +1,9 @@
 
 import * as DATA from "./data.js";
 import { createSound } from "./sound.js";
-const WA = "https://wa.me/918796689847";
+import { initTakePart } from "./take-part.js";
 const STORE_STOP = "dot:stop";
-const VERDICT = {
-  none: "Your name is enough to start.",
-  open: "The door is open, {name}.",
-  openPlain: "The door is open.",
-  all: "The door is open, {name}. All four windows are lit.",
-  allPlain: "The door is open. All four windows are lit.",
-  error: "Add your name first. It is all we need to start.",
-};
-const STORE_FORM = "dot:forms";
 const FALLBACK = {
-  status: "WhatsApp should open in a new tab with a draft. Nothing is sent until you send it.",
-  forRoom: "For Room {n} · {name}",
   notes: [
     "One deep colour for a wall that should be remembered.",
     "Repeat the block to form a screen. Sunlight draws a second pattern on the floor.",
@@ -40,6 +29,7 @@ export function addressAtBoot(data = DATA) {
   const m = /^room-(\d\d?)$/.exec(hash);
   if (m && +m[1] >= 1 && +m[1] <= 15) out.stop = "r" + pad(+m[1]);
   else if (hash === "featured" || hash === "brands" || hash === "ask") { out.stop = "join"; out.door = hash; }
+  else if (hash === "join-title") out.stop = "join";
   else if (hash === "relay") out.stop = "hand1";
   else if (/^floor-[012]$/.test(hash)) out.stop = "r" + pad(+hash.slice(6) * 5 + 1);
   else if (hash && stops.includes(hash)) out.stop = hash;
@@ -60,7 +50,7 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
   const FLOORS = data.FLOORS || DATA.FLOORS;
   const ROOF = data.ROOF || DATA.ROOF;
   if (!sound) { try { sound = createSound(); } catch (e) { sound = null; } }
-  const state = { nav, cur: null, room: 0, selfFocus: false, stepping: false, chosen: null, chosenB: null, liftAt: null, keyIdx: -1, keyAt: 0, barHold: 0 };
+  const state = { nav, cur: null, room: 0, selfFocus: false, stepping: false, liftAt: null, keyIdx: -1, keyAt: 0, barHold: 0 };
   const undo = [];
   const listen = (target, type, fn, opts) => {
     if (!target || !target.addEventListener) return;
@@ -134,8 +124,6 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
       ":where(.film-stop[hidden]){display:none}",
       ":where(.map-room.is-seen){fill:currentColor}",
       ":where(.map-room.is-here){fill:#E8490F;stroke:#E8490F}",
-      ":where(.door){transition:opacity .4s}",
-      ":where(.door.is-dim){opacity:.55}",
     ].join("\n");
     document.head.insertBefore(style, document.head.firstChild);
     undo.push(() => style.remove());
@@ -263,12 +251,6 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
     listen(window, "scroll", () => { if (!q) { q = true; requestAnimationFrame(run); } }, { passive: true });
     run();
   });
-  part("door leaves", () => {
-    const doors = $$(".door");
-    if (!doors.length || reducedMotion() || typeof IntersectionObserver !== "function") return;
-    const io = new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting) { const d = e.target.closest(".door"); if (d) d.classList.add("is-open"); io.unobserve(e.target); } }), { threshold: 0.3 });
-    doors.forEach((d) => { const fig = $(".door-fig", d); if (!fig) return; d.classList.add("has-leaf"); io.observe(fig); });
-  });
   let live = null;
   let sayTimer = 0;
   function announce(n) {
@@ -322,7 +304,8 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
     if (m) { const first = ROOMS.find((r) => r.floor === +m[1]); return first ? stop("r" + pad(first.n), roomHead(first.n)) : null; }
     if (id === "sample" || id === "sample-title") return stop("sample", makeFocusable($("#sample-title")), "#sample");
     if (id === "join" || id === "join-title") return stop("join", makeFocusable($("#join-title")), "#join");
-    if (id === "featured" || id === "brands" || id === "ask") { const el = document.getElementById(id); return el ? { type: "door", el, hash: "#" + id } : stop("join", null, "#join"); }
+    if (id === "featured" || id === "brands") return { type: "door", side: id, el: $("#join"), hash: "#" + id };
+    if (id === "ask") return { type: "door", side: null, el: $("#ask"), hash: "#ask" };
     if (names.includes(id)) return stop(id);
     return null;
   }
@@ -337,35 +320,13 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
       setTimeout(end, ms);
     });
   }
-  let doorTimer = 0;
-  let selectDoor = () => {};
-  function markDoor(el) {
-    if (!el) return;
-    selectDoor(el.id);
-    const doors = $$("#join .door");
-    doors.forEach((d) => d.classList.remove("is-target", "is-dim"));
-    if (!doors.includes(el)) { focusQuiet(makeFocusable(el)); return; }
-    el.classList.add("is-open");
-    focusQuiet(makeFocusable($("h3", el)));
-    walker.choose(el.id === "featured" ? "a" : "b");
-    el.classList.add("is-target");
-    clearTimeout(doorTimer);
-    doorTimer = setTimeout(() => el.classList.remove("is-target"), 1600);
-  }
   const pageY = (el) => Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY));
-  const doorY = (el) => {
-    const top = pageY(el), vh = window.innerHeight;
-    if (!el.classList.contains("door")) return Math.max(0, Math.round(top - vh * 0.32));
-    const bar = parseFloat(getComputedStyle(root).getPropertyValue("--bar")) || 60;
-    const tabs = $("#doorTabs");
-    if (tabs && !tabs.hidden && root.classList.contains("tabbed-doors")) return Math.max(0, pageY(tabs) - bar - 4);
-    const task = $(".tell", el) || $(".req-form", el), r = task && task.getBoundingClientRect();
-    if (!r || !(r.height > 0)) return top;
-    const taskTop = r.top + window.scrollY, taskBottom = r.bottom + window.scrollY;
-    const y = Math.round(clamp(taskBottom + 20 - vh, top, Math.max(top, taskTop - bar - 16)));
-    const label = $(".kicker", el), whole = label ? Math.max(top, pageY(label) - bar - 2) : y;
-    return y > whole && taskBottom + 2 - vh <= whole ? whole : y;
-  };
+  const doorY = (target) => (target.side ? pageY(target.el) : Math.max(0, Math.round(pageY(target.el) - window.innerHeight * 0.32)));
+  function atDoor(target, byLink) {
+    if (!target.side) { focusQuiet(makeFocusable(target.el)); return; }
+    take.show(target.side);
+    focusQuiet(byLink ? take.entry(target.side) : $('#join [data-panel="' + target.side + '"] .tp-h'));
+  }
   function scrollToY(y, seconds, ease) {
     try { if (state.nav && typeof state.nav.scrollToY === "function") return state.nav.scrollToY(y, seconds, ease); } catch (e) {   }
     window.scrollTo(0, y);
@@ -375,14 +336,14 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
     if (!target) return;
     if (film.on) film.stop({ focus: false });
     if (target.type === "index") { index.open(from); return; }
-    if (target.type === "door" && target.el) selectDoor(target.el.id);
+    if (target.side) take.show(target.side);
     if (!motion()) {
       if (push) pushHash(target.hash);
-      const el = target.type === "door" ? target.el : document.getElementById((target.hash || "").slice(1)) || (target.focusEl ? target.focusEl.closest("[id]") : null);
-      if (el && target.type === "door") window.scrollTo(0, doorY(el));
+      const el = document.getElementById((target.hash || "").slice(1)) || (target.focusEl ? target.focusEl.closest("[id]") : null);
+      if (target.type === "door") window.scrollTo(0, doorY(target));
       else if (el && el.scrollIntoView) el.scrollIntoView();
       else if (target.name === "cover") window.scrollTo(0, 0);
-      if (target.type === "door") markDoor(target.el); else if (focus && target.focusEl) focusQuiet(target.focusEl);
+      if (target.type === "door") { if (focus) atDoor(target, push); } else if (focus && target.focusEl) focusQuiet(target.focusEl);
       return;
     }
     const names = stopNames(), here = names.indexOf(current());
@@ -394,20 +355,20 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
       if (focus && target.focusEl) focusQuiet(target.focusEl);
       return ret;
     }
-    const near = here >= names.indexOf("street") && here >= 0 && !(state.nav.far && state.nav.far(doorY(target.el)));
+    const near = here >= names.indexOf("street") && here >= 0 && !(state.nav.far && state.nav.far(doorY(target)));
     if (push) pushHash(target.hash);
     if (near || instant) {
       if (instant) { try { state.nav.goTo("join", { instant: true }); } catch (e) {   } showBar(); }
       showBar(2600);
-      scrollToY(doorY(target.el), instant ? 0 : 0.9, "power3.inOut");
-      markDoor(target.el);
+      scrollToY(doorY(target), instant ? 0 : 0.9, "power3.inOut");
+      atDoor(target, push);
       return;
     }
     snd("hush", 1200);
     let ret = null;
     try { ret = state.nav.goTo("join", { from }); } catch (e) {   }
-    focusQuiet(makeFocusable($("h3", target.el)));
-    whenArrived(ret, "join").then(() => { showBar(2200); scrollToY(doorY(target.el), 0.5, "power3.inOut"); markDoor(target.el); });
+    focusQuiet($("#join-title"));
+    whenArrived(ret, "join").then(() => { showBar(2200); if (Math.abs(doorY(target) - window.scrollY) > 1) scrollToY(doorY(target), 0.5, "power3.inOut"); atDoor(target, push); });
   }
   const index = (() => {
     let trigger = null, anim = null, origin = null;
@@ -488,6 +449,7 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
         return;
       }
       t.classList.toggle("is-sheet", isPhone());
+      t.classList.remove("is-aside");
       hudBehindSheet(isPhone());
       t.style.cssText = "position:absolute;right:auto;bottom:auto;margin:0;z-index:80;left:0;top:0";
       const op = t.offsetParent || document.body, pr = op.getBoundingClientRect();
@@ -505,7 +467,17 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
       const w = t.offsetWidth * s, h = t.offsetHeight * s, gap = 20, rail = box.left + (parseFloat(getComputedStyle(root).getPropertyValue("--rail")) || 0);
       const barH = parseFloat(getComputedStyle(root).getPropertyValue("--bar")) || 0;
       const dotOf = (pin) => ($("i", pin) || pin).getBoundingClientRect();
-      const d = dotOf(openPin), others = pins().filter((x) => x !== openPin).map(dotOf);
+      const d = dotOf(openPin), art = $("#room-08 .pins").getBoundingClientRect(), bb = (manifest && manifest.rooms && manifest.rooms[7] && manifest.rooms[7].bbox) || [0, 0, 1, 1];
+      const aside = Math.max(art.left + bb[2] * art.width + 16, box.right - w - Math.max(12, (box.right - rail) * 0.045));
+      if (innerWidth >= 1200 && aside + w <= box.right - 12) {
+        const top = clamp(d.top - h * 0.62, box.top + barH + 24, Math.max(box.top + barH + 24, box.bottom - 60 - h)), [ax, ay] = toLocal(aside, top);
+        t.classList.add("is-aside"); t.style.left = ax + "px"; t.style.top = ay + "px";
+        const x0 = d.left + d.width / 2, y0 = d.top + d.height / 2, dx = aside - x0, dy = top + 40 - y0, len = Math.hypot(dx, dy), r = d.width / 2 + 3;
+        t.style.setProperty("--ln-x", (x0 + (dx / len) * r - aside) / s + "px"); t.style.setProperty("--ln-y", (y0 + (dy / len) * r - top) / s + "px");
+        t.style.setProperty("--ln-w", (len - r) / s + "px"); t.style.setProperty("--ln-a", Math.atan2(dy, dx) + "rad");
+        return;
+      }
+      const others = pins().filter((x) => x !== openPin).map(dotOf);
       const minX = rail + 12, maxX = Math.max(minX, box.right - 12 - w);
       const sides = [d.right + gap, d.left - gap - w].map((x0, k) => {
         const x = clamp(x0, minX, maxX);
@@ -540,7 +512,7 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
       t.hidden = true;
       hudBehindSheet(false);
       t.style.cssText = "";
-      t.classList.remove("is-sheet", "is-flipped");
+      t.classList.remove("is-sheet", "is-flipped", "is-aside");
       pins().forEach((p) => { p.setAttribute("aria-expanded", "false"); p.classList.remove("is-open"); });
       if (focus && pin && document.contains(pin)) focusQuiet(pin);
     }
@@ -734,10 +706,12 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
     if (!a || a.getAttribute("aria-disabled") === "true") return;
     const href = a.getAttribute("href") || "";
     if (href.charAt(0) !== "#") return;
-    const room = a.closest("article.room");
-    if (room && href === "#featured") join.choose(+room.getAttribute("data-n"));
-    if (room && href === "#brands") join.chooseB(+room.getAttribute("data-n"));
     const target = resolve(href);
+    if (/^#(join|featured|brands)$/.test(href)) {
+      const room = a.closest("article.room"), side = href === "#join" ? null : href.slice(1);
+      take.from(room ? +room.getAttribute("data-n") : 0, side, a.closest("#tag") ? "dot" : null);
+      take.ahead(side);
+    }
     if (!target) return;
     if (target.type === "index") { e.preventDefault(); index.open(a); return; }
     if (a.closest("#index")) index.close({ instant: true, restore: false });
@@ -753,15 +727,14 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
     const target = resolve(location.hash) || resolve("#cover");
     if (index.isOpen) index.close({ instant: true, restore: false });
     if (!target || target.type === "index") return;
+    if (/^#(join(-title)?|featured|brands|ask)$/.test(location.hash)) take.back();
     const y = under ? under.place() : null;
     if (!motion()) {
-      if (target.type === "door") selectDoor(target.el.id);
       if (y !== null) window.scrollTo(0, y); else if (history.scrollRestoration !== "auto") go(target, { focus: false });
       if (target.type === "stop" && target.focusEl) focusQuiet(target.focusEl);
       return;
     }
     if (y !== null) {
-      if (target.type === "door") selectDoor(target.el.id);
       const top = $("#join"), ret = go(resolve("#join"), { focus: false, down: y - pageY(top) });
       whenArrived(ret, "join", 2500).then(() => { const r = leftBy && leftBy.getBoundingClientRect(); focusQuiet(r && r.height && r.bottom > 0 && r.top < innerHeight ? leftBy : $("#join-title")); });
       return;
@@ -857,7 +830,7 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
     }
     if (i >= 0) ni = i + (e.shiftKey ? -1 : 1);
     else if (e.shiftKey) { list.some((el, j) => { if (a.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING) { ni = j; return false; } return true; }); }
-    else ni = list.findIndex((el) => (a.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING));
+    else ni = list.findIndex((el) => !isLift(el) && (a.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING));
     let next = list[ni];
     if (e.shiftKey && a.classList.contains("room-go") && !(next && next.classList.contains("room-go"))) { const back = $$("a[href],button", roomEl(15) || document.createElement("i")).pop(); if (back) next = back; }
     if (!next) return;
@@ -868,337 +841,15 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
     try { next.focus({ preventScroll: true }); } catch (err) { next.focus(); }
     state.selfFocus = false;
   });
-  const walker = (() => {
-    const wrap = $("#doors"), w = $("#walker"), door = { a: $("#featured"), b: $("#brands") };
-    let lean = null, inside = null, pending = null, held = false, seq = 0, back = 0, last = null, timers = [];
-    const shown = (d) => !!d && d.getClientRects().length > 0;
-    const calm = () => reducedMotion() || !w || typeof w.animate !== "function";
-    const later = (fn, ms) => { timers.push(setTimeout(fn, ms)); };
-    const clear = () => { timers.forEach(clearTimeout); timers = []; };
-    function points() {
-      if (!wrap || !w) return null;
-      const box = wrap.getBoundingClientRect(), out = { pair: false, seam: 0 };
-      ["a", "b"].forEach((k) => {
-        const d = door[k]; if (!shown(d)) return;
-        const top = $(".door-top", d), arch = $(".arch", d), mark = $(".door-n", d); if (!top || !arch) return;
-        const t = top.getBoundingClientRect(), a = arch.getBoundingClientRect(), m = mark ? mark.getBoundingClientRect() : t;
-        out[k] = { y: t.bottom - 3 - box.top, sill: a.left + a.width / 2 - box.left, rest: m.right - box.left + 22, rise: a.height * 0.46 };
-      });
-      if (out.a && out.b && door.b.getBoundingClientRect().left > door.a.getBoundingClientRect().left + 40) { out.pair = true; out.seam = door.b.getBoundingClientRect().left - box.left; }
-      return out;
-    }
-    const put = (x, y, instant) => {
-      if (instant) w.style.transition = "none";
-      w.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)";
-      if (instant) { void w.offsetWidth; w.style.transition = ""; }
-    };
-    function place(instant) {
-      const p = points(); if (!p || !(p.a || p.b)) return;
-      if (inside && shown(door[inside])) return;
-      const k = lean && p[lean] ? lean : null, one = p.a ? "a" : "b";
-      if (p.pair) put(k ? p.seam + (p[k].sill - p.seam) * 0.32 : p.seam, p.a.y, instant === true);
-      else put(p[one].rest, p[one].y, instant === true);
-      w.classList.remove("is-in");
-      if (!held) w.classList.add("is-on");
-      w.classList.toggle("is-home", p.pair && !k);
-    }
-    const mark = (k) => ["a", "b"].forEach((j) => {
-      const d = door[j]; if (!d) return;
-      d.classList.toggle("is-in", j === k); d.classList.toggle("is-shut", !!k && j !== k);
-      if (j !== k) d.classList.remove("is-lit", "is-through");
-    });
-    function choose(k) {
-      const d = door[k]; if (!d || !w || !wrap || inside === k) return;
-      d.classList.add("is-open");
-      if (held) { pending = k; return; }
-      void d.offsetWidth;
-      mark(k);
-      const from = inside, my = ++seq; inside = k; lean = null; pending = null; clear();
-      const p = points(), t = p && p[k];
-      const lit = () => { if (my !== seq) return; w.classList.remove("is-on", "is-home", "is-walking"); w.classList.add("is-in"); d.classList.add("is-lit"); };
-      if (calm() || !t) { lit(); return; }
-      if (from && p[from]) put(p[from].sill, p[from].y, true);
-      else if (!p.pair && !w.classList.contains("is-on")) put(t.rest, t.y, true);
-      w.classList.remove("is-in", "is-home"); w.classList.add("is-on", "is-walking");
-      requestAnimationFrame(() => { if (my === seq) put(t.sill, t.y); });
-      later(() => {
-        if (my !== seq) return;
-        w.classList.remove("is-walking");
-        let done = false; const fin = () => { if (done) return; done = true; lit(); };
-        const at = (dy, sc) => "translate(" + t.sill.toFixed(1) + "px," + (t.y - dy).toFixed(1) + "px) scale(" + sc + ")";
-        try {
-          const a = w.animate([{ transform: at(0, 1), opacity: 1 }, { transform: at(t.rise * 0.2, 1.12), opacity: 1, offset: 0.3 }, { transform: at(t.rise * 0.72, 0.62), opacity: 1, offset: 0.78 }, { transform: at(t.rise, 0.3), opacity: 0 }], { duration: 620, easing: "cubic-bezier(.4,0,.25,1)" });
-          a.onfinish = fin; a.oncancel = fin;
-        } catch (e) { fin(); }
-        later(fin, 900);
-      }, 880);
-    }
-    function through(k, again) {
-      const d = door[k]; if (!d) return;
-      if (!again) last = { k, at: Date.now() };
-      choose(k);
-      d.classList.remove("is-through"); void d.offsetWidth; d.classList.add("is-through");
-      clearTimeout(back); back = setTimeout(() => d.classList.remove("is-through"), 9000);
-      const more = $("details.next", d); if (more) more.open = true;
-    }
-    part("walker", () => {
-      if (!wrap || !w) return;
-      root.classList.add("doors-live");
-      const hover = () => { try { return matchMedia("(hover: hover) and (pointer: fine)").matches; } catch (e) { return false; } };
-      ["a", "b"].forEach((k) => {
-        listen(door[k], "pointerenter", () => { if (!hover() || inside || lean === k) return; lean = k; place(); });
-        listen(door[k], "pointerdown", () => choose(k));
-        listen(door[k], "focusin", () => choose(k));
-      });
-      listen(wrap, "pointerleave", () => { if (!hover() || inside || !lean) return; lean = null; place(); });
-      listen(window, "resize", () => place(true));
-      listen(window, "load", () => place(true));
-      if (typeof ResizeObserver === "function") { const ro = new ResizeObserver(() => place(true)); ro.observe(wrap); undo.push(() => ro.disconnect()); }
-      listen(document, "visibilitychange", () => { if (!document.hidden && last && Date.now() - last.at < 120000 && shown(door[last.k])) { const k = last.k; last = null; setTimeout(() => through(k, true), 350); } });
-      const arrive = () => {
-        if (!held) return; held = false;
-        place(true);
-        if (!calm()) { try { w.animate([{ scale: "0" }, { scale: "1.4", offset: 0.55 }, { scale: "1" }], { duration: 560, easing: "cubic-bezier(.2,.7,.3,1)" }); } catch (e) {   } }
-        const p = points(), k = pending || (p && !p.pair ? (p.a ? "a" : "b") : null);
-        if (k) later(() => choose(k), calm() ? 0 : 620);
-      };
-      if (typeof IntersectionObserver === "function") {
-        held = true;
-        const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting && e.intersectionRatio >= 0.9)) arrive(); }, { rootMargin: "0px 0px -6% 0px", threshold: [0.9, 1] });
-        $$(".door-top", wrap).forEach((t) => io.observe(t));
-        listen(window, "dot:handoff", (e) => { if (!e.detail || tier !== "motion") return; if (e.detail.phase === "back" && !inside) { held = true; w.classList.remove("is-on"); } });
-        undo.push(() => { io.disconnect(); held = false; });
-      }
-      place(true);
-    });
-    return { place, through, choose };
-  })();
-  part("door tabs", () => {
-    const bar = $("#doorTabs"), doors = $$("#join .door"), tabs = bar ? $$('[role="tab"]', bar) : [];
-    if (!bar || tabs.length !== 2 || doors.length !== 2 || !window.matchMedia) return;
-    const mq = matchMedia("(max-width: 899px)");
-    let on = false, cur = "featured";
-    try { const kept = sessionStorage.getItem("dot:door"); if (kept && document.getElementById(kept)) cur = kept; } catch (e) {   }
-    if (/^#(featured|brands)$/.test(location.hash)) cur = location.hash.slice(1);
-    function select(id) {
-      if (!doors.some((d) => d.id === id)) return;
-      cur = id;
-      try { sessionStorage.setItem("dot:door", id); } catch (e) {   }
-      tabs.forEach((t) => { const sel = t.dataset.door === id; t.setAttribute("aria-selected", String(sel)); t.tabIndex = sel ? 0 : -1; });
-      doors.forEach((d) => { d.classList.toggle("is-off", on && d.id !== id); if (on && d.id === id) d.classList.add("is-open"); });
-      if (on) walker.choose(id === "featured" ? "a" : "b");
-    }
-    function mode() {
-      on = mq.matches;
-      bar.hidden = !on;
-      root.classList.toggle("tabbed-doors", on);
-      doors.forEach((d) => {
-        const panel = d.parentElement;
-        if (on) { panel.setAttribute("role", "tabpanel"); panel.setAttribute("aria-labelledby", d.id === "featured" ? "tabFeatured" : "tabBrands"); }
-        else { panel.removeAttribute("role"); panel.removeAttribute("aria-labelledby"); d.classList.remove("is-off"); }
-      });
-      select(cur);
-      walker.place(true);
-    }
-    tabs.forEach((t, i) => {
-      listen(t, "click", () => select(t.dataset.door));
-      listen(t, "keydown", (e) => {
-        if (e.key !== "ArrowRight" && e.key !== "ArrowLeft" && e.key !== "Home" && e.key !== "End") return;
-        e.preventDefault();
-        const to = tabs[e.key === "Home" ? 0 : e.key === "End" ? 1 : 1 - i];
-        select(to.dataset.door); focusQuiet(to);
-      });
-    });
-    if (mq.addEventListener) { mq.addEventListener("change", mode); undo.push(() => mq.removeEventListener("change", mode)); }
-    selectDoor = (id) => { if (id === "featured" || id === "brands") select(id); };
-    undo.push(() => { selectDoor = () => {}; });
-    mode();
+  let take = { show() {}, from() {}, back() {}, ahead() {}, entry: () => $("#join-title"), destroy() {} };
+  part("take part", () => {
+    take = initTakePart({ bus, roomName, quiet: focusQuiet, push: (hash) => { pushHash(hash); if (under) under.keep(); } });
+    undo.push(() => take.destroy());
+    ["pointerover", "touchstart", "focusin"].forEach((type) => listen(document, type, (e) => {
+      const a = e.target.closest && e.target.closest('a[href="#featured"],a[href="#brands"],a[href="#join"]');
+      const to = a && a.getAttribute("href"); if (to) take.ahead(to === "#join" ? null : to.slice(1));
+    }, { passive: true }));
   });
-  const join = (() => {
-    const drafts = (data.CONTACT && data.CONTACT.drafts) || DATA.CONTACT.drafts;
-    const wa = (msg) => WA + "?text=" + encodeURIComponent(msg);
-    const mailBody = (link, msg) => {
-      if (!link) return;
-      const href = link.getAttribute("href") || "";
-      const [addr, query = ""] = href.replace(/^mailto:/i, "").split("?");
-      const subject = /(?:^|&)subject=([^&]*)/i.exec(query);
-      link.setAttribute("href", "mailto:" + (addr || (data.CONTACT && data.CONTACT.email) || "") + "?" + (subject ? "subject=" + subject[1] + "&" : "") + "body=" + encodeURIComponent(msg));
-    };
-    const statusOf = (door) => {
-      const el = $('[role="status"]', door); if (!el) return null;
-      const line = $(".status-line", el) || el;
-      if (!line.dataset.wa) line.dataset.wa = text(line) || FALLBACK.status;
-      line.textContent = "";
-      el.hidden = true;
-      return el;
-    };
-    const say = (el, how, msg, href) => {
-      if (!el) return;
-      const line = $(".status-line", el) || el, again = $(".status-again", el), copy = $(".status-copy", el);
-      el.hidden = false; line.textContent = "";
-      setTimeout(() => { line.textContent = (how === "mail" && line.dataset.mail) || line.dataset.wa || FALLBACK.status; }, 30);
-      if (again && href) { again.setAttribute("href", href); if (how === "mail") again.removeAttribute("target"); else again.setAttribute("target", "_blank"); }
-      if (copy) copy.dataset.msg = msg || "";
-    };
-    listen(document, "click", (e) => {
-      const b = e.target && e.target.closest ? e.target.closest(".status-copy") : null; if (!b) return;
-      const msg = b.dataset.msg || "";
-      if (!b.dataset.label) b.dataset.label = text(b);
-      const done = () => { b.textContent = b.dataset.done || b.dataset.label; setTimeout(() => { b.textContent = b.dataset.label; }, 2600); };
-      const plain = () => {
-        const t = document.createElement("textarea"); t.value = msg; t.setAttribute("readonly", ""); t.style.cssText = "position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0";
-        document.body.appendChild(t); t.select();
-        try { if (document.execCommand("copy")) done(); } catch (err) {   }
-        t.remove(); focusQuiet(b);
-      };
-      try { navigator.clipboard.writeText(msg).then(done, plain); } catch (err) { plain(); }
-    });
-    const val = (input) => (input && input.value ? input.value.replace(/\s+/g, " ").trim() : "");
-    const roomLine = (el, chosen, fallback) => (chosen ? "\n" + ((el && el.dataset.room) || fallback).replace("{n}", pad(chosen.n)).replace("{name}", chosen.name) : "");
-    const showRoom = (el, chosen) => {
-      if (!el || !chosen) return;
-      el.textContent = (el.dataset.template || FALLBACK.forRoom).replace("{n}", pad(chosen.n)).replace("{name}", chosen.name);
-      el.hidden = false;
-    };
-    const kept = $$("#join [data-key]");
-    const remember = () => {
-      const o = {};
-      kept.forEach((el) => { o[el.dataset.key] = el.type === "checkbox" ? !!el.checked : el.value; });
-      if (state.chosen) o.roomA = state.chosen.n;
-      if (state.chosenB) o.roomB = state.chosenB.n;
-      try { sessionStorage.setItem(STORE_FORM, JSON.stringify(o)); } catch (e) {   }
-    };
-    let saved = {};
-    try { saved = JSON.parse(sessionStorage.getItem(STORE_FORM) || "{}") || {}; } catch (e) { saved = {}; }
-    kept.forEach((el) => {
-      const v = saved[el.dataset.key];
-      if (el.type === "checkbox") { if (v === true) el.checked = true; }
-      else if (typeof v === "string" && v && !el.value) el.value = v;
-    });
-    const doorA = $("#featured"), btn = $("#submitBtn"), verdict = $("#verdict"), forRoom = $("#forRoom");
-    const boxes = doorA ? $$('input[type="checkbox"]', doorA) : [];
-    const mailA = doorA ? $("#submitMail", doorA) || $('a[href^="mailto:"]', doorA) : null;
-    const statusA = doorA ? statusOf(doorA) : null;
-    const who = $("#subName"), city = $("#subCity"), about = $("#subAbout"), whoErr = $("#subNameErr");
-    const fields = !!who;
-    const pick = (key) => (verdict && verdict.dataset[key]) || VERDICT[key] || "";
-    const ticked = () => boxes.filter((b) => b.checked);
-    const tickLine = () => {
-      const t = ticked().map((b) => b.dataset.short).filter(Boolean);
-      return t.length ? "\n" + ((btn && btn.dataset.ticked) || "What I can say now: {list}").replace("{list}", t.join("; ")) : "";
-    };
-    const draftA = () => {
-      const head = (btn && btn.dataset.draft) || drafts.featured.split("\n")[0];
-      const body = fields ? "\nName: " + val(who) + (val(city) ? "\nCity: " + val(city) : "") + (val(about) ? "\nAbout the work: " + val(about) : "") : "\nName: \nCity: \nAbout the work: ";
-      return head + body + tickLine() + roomLine(btn, state.chosen, "Room: {n} {name}");
-    };
-    const readyA = () => !fields || !!val(who);
-    function updateA() {
-      const n = ticked().length, ready = readyA(), all = boxes.length > 0 && n === boxes.length;
-      const whole = val(who), first = whole.length <= 24 ? whole : "";
-      if (verdict) {
-        const t = !ready ? pick("none") : first ? pick(all ? "all" : "open").replace("{name}", first) : pick(all ? "allPlain" : "openPlain");
-        if (ready) verdict.classList.remove("is-nudge");
-        if (!verdict.classList.contains("is-nudge") && verdict.textContent !== t) verdict.textContent = t;
-      }
-      [btn, mailA].forEach((b) => { if (b) { b.removeAttribute("aria-disabled"); b.removeAttribute("inert"); } });
-      if (btn && btn.tagName === "A") { btn.setAttribute("href", wa(draftA())); btn.setAttribute("target", "_blank"); btn.setAttribute("rel", "noopener"); }
-      if (doorA) { doorA.classList.toggle("is-ready", ready); doorA.classList.toggle("is-all", all); doorA.style.setProperty("--ticks", String(n)); }
-      if (who && val(who)) { who.removeAttribute("aria-invalid"); if (whoErr) whoErr.hidden = true; }
-      mailBody(mailA, draftA());
-    }
-    function choose(n) {
-      if (!(n >= 1 && n <= 15)) return;
-      state.chosen = { n, name: roomName(n) };
-      showRoom(forRoom, state.chosen);
-      updateA(); remember();
-    }
-    function nudgeA(e) {
-      e.preventDefault();
-      if (verdict) {
-        verdict.textContent = ""; verdict.classList.add("is-nudge");
-        setTimeout(() => { verdict.textContent = pick("error"); }, 40);
-      }
-      if (who) {
-        who.setAttribute("aria-invalid", "true"); if (whoErr) whoErr.hidden = false;
-        focusQuiet(who);
-        try { who.scrollIntoView({ block: "center", behavior: reducedMotion() ? "auto" : "smooth" }); } catch (err) {   }
-      }
-    }
-    part("door A", () => {
-      boxes.forEach((b) => listen(b, "change", () => { updateA(); remember(); }));
-      [who, city, about].forEach((input) => listen(input, "input", () => { updateA(); remember(); }));
-      listen(btn, "click", (e) => { if (!readyA()) { nudgeA(e); return; } updateA(); say(statusA, "wa", draftA(), btn.getAttribute("href")); walker.through("a"); });
-      listen(mailA, "click", (e) => { if (!readyA()) { nudgeA(e); return; } updateA(); say(statusA, "mail", draftA(), mailA.getAttribute("href")); walker.through("a"); });
-      listen($("#tellForm"), "submit", (e) => { e.preventDefault(); if (btn) btn.click(); });
-      if (saved.roomA) { state.chosen = { n: +saved.roomA, name: roomName(+saved.roomA) }; showRoom(forRoom, state.chosen); }
-      if (doorA || btn) updateA();
-    });
-    const form = $("#reqForm"), doorB = $("#brands") || (form ? form.parentElement : null);
-    const brand = form ? $("#reqBrand", form) || $('[name="brand"]', form) : null, product = form ? $("#reqProduct", form) || $('[name="product"]', form) : null;
-    let hidden = form ? $('[name="text"]', form) : null;
-    const mailB = doorB ? $('a[href^="mailto:"]', doorB) : null;
-    const statusB = doorB ? statusOf(doorB) : null;
-    const liveTag = $("#liveTag"), liveBrand = liveTag ? $(".tag-brand", liveTag) : null, liveName = liveTag ? $(".tag-name", liveTag) : null;
-    const defaults = { brand: text(liveBrand), name: text(liveName) };
-    const forRoomB = $("#forRoomB"), brandErr = $("#reqBrandErr"), verdictB = $("#verdictB");
-    const draftB = () => ((form && form.dataset.draft) || drafts.join) + (val(brand) ? "\nBrand: " + val(brand) : "") + (val(product) ? "\nProduct: " + val(product) : "") + roomLine(form, state.chosenB, "Seen in: Room {n} {name}");
-    function chooseB(n) {
-      if (!(n >= 1 && n <= 15)) return;
-      state.chosenB = { n, name: roomName(n) };
-      showRoom(forRoomB, state.chosenB);
-      updateB(); remember();
-    }
-    const brandOk = (show) => {
-      const ok = !!val(brand);
-      if (brand && (ok || show)) { if (ok) brand.removeAttribute("aria-invalid"); else brand.setAttribute("aria-invalid", "true"); }
-      if (brandErr && (ok || show)) brandErr.hidden = ok;
-      return ok;
-    };
-    function updateB() {
-      if (liveBrand) liveBrand.textContent = val(brand) || defaults.brand;
-      if (liveName) liveName.textContent = val(product) || defaults.name;
-      if (hidden) hidden.value = draftB();
-      mailBody(mailB, draftB());
-      if (verdictB) {
-        if (val(brand)) verdictB.classList.remove("is-nudge");
-        const t = val(brand) ? (verdictB.dataset.all || "").replace("{brand}", val(brand)) : verdictB.dataset.none || "";
-        if (t && !verdictB.classList.contains("is-nudge") && verdictB.textContent !== t) verdictB.textContent = t;
-      }
-      if (doorB && doorB.classList) doorB.classList.toggle("is-ready", !!val(brand));
-      walker.place();
-    }
-    function nudgeB() {
-      if (verdictB && verdictB.dataset.error) {
-        verdictB.textContent = ""; verdictB.classList.add("is-nudge");
-        setTimeout(() => { verdictB.textContent = verdictB.dataset.error; }, 40);
-      }
-      focusQuiet(brand);
-      if (brand) try { brand.scrollIntoView({ block: "center", behavior: reducedMotion() ? "auto" : "smooth" }); } catch (err) {   }
-    }
-    part("door B", () => {
-      if (!form) return;
-      if (!hidden) { hidden = document.createElement("input"); hidden.type = "hidden"; hidden.name = "text"; form.appendChild(hidden); }
-      if (!form.getAttribute("action")) { form.setAttribute("action", WA); form.setAttribute("method", "get"); form.setAttribute("target", "_blank"); }
-      form.noValidate = true;
-      if (brand) brand.setAttribute("aria-required", "true");
-      const swing = () => { if (!liveTag || reducedMotion()) return; liveTag.classList.remove("is-typed"); void liveTag.offsetWidth; liveTag.classList.add("is-typed"); };
-      listen(liveTag, "animationend", (e) => { if (e.animationName === "tag-typed") liveTag.classList.remove("is-typed"); });
-      [brand, product].forEach((input) => listen(input, "input", () => { updateB(); remember(); if (input === brand) brandOk(false); swing(); }));
-      listen(form, "submit", (e) => {
-        e.preventDefault();
-        if (!brandOk(true)) { nudgeB(); return; }
-        updateB();
-        const href = wa(draftB()), a = document.createElement("a");
-        a.href = href; a.target = "_blank"; a.rel = "noopener"; a.hidden = true; form.append(a); a.click(); a.remove();
-        say(statusB, "wa", draftB(), href); walker.through("b");
-      });
-      listen(mailB, "click", (e) => { if (!brandOk(true)) { e.preventDefault(); nudgeB(); return; } updateB(); say(statusB, "mail", draftB(), mailB.getAttribute("href")); walker.through("b"); });
-      if (saved.roomB) { state.chosenB = { n: +saved.roomB, name: roomName(+saved.roomB) }; showRoom(forRoomB, state.chosenB); }
-      updateB();
-    });
-    return { choose, chooseB, updateA, updateB };
-  })();
   part("take menu", () => {
     const pill = $("#barTake"), menu = $("#takeMenu");
     if (!pill || !menu) return;
@@ -1327,8 +978,6 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
   });
   part("a11y", () => {
     for (let n = 1; n <= 15; n++) roomHead(n);
-    $$("#join .door h3").forEach(makeFocusable);
-    makeFocusable($("#join-title"));
     [$("#cover"), $("#building-title"), $("#poster .poster-h"), $("#street h2")].forEach(makeFocusable);
     if (root.classList.contains("motion")) {
       $$(".room-fig").forEach((fig) => {
@@ -1348,18 +997,13 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
     else if (/^(poster|street|sample|join)$/.test(now || "")) setRoom(15, { roof: true });
     else setRoom(0);
     const want = addressAtBoot(data);
-    if (stay && motion()) {
-      const a = document.activeElement, mid = document.elementFromPoint(window.innerWidth / 2, window.innerHeight * 0.6);
-      const door = (a && a.closest && a.closest(".door")) || (mid && mid.closest(".door")), id = door ? door.id : want.door;
-      if (id) selectDoor(id);
-      showBar(); return;
-    }
+    if (stay && motion()) { showBar(); return; }
     if (!want.stop) return;
     if (motion()) {
       const target = resolve(want.door ? "#" + want.door : want.restored ? hashFor(want.stop) || "#cover" : "#" + want.hash);
       if (!target) return;
       const y = under ? under.place() : null;
-      if (y !== null) { if (target.type === "door") selectDoor(target.el.id); go(resolve("#join"), { instant: true, focus: false, down: y - pageY($("#join")) }); state.cur = "join"; showBar(); return; }
+      if (y !== null) { go(resolve("#join"), { instant: true, focus: false, down: y - pageY($("#join")) }); state.cur = "join"; showBar(); return; }
       if (target.type === "door") { go(target, { instant: true }); return; }
       const place = target.name === "sample" && sample ? sample.place() : null;
       if (target.name !== now || !want.restored || place) { try { state.nav.goTo(target.name, { instant: true, at: place ? place[0] : 0 }); } catch (e) {   } state.cur = target.name; }
@@ -1367,9 +1011,7 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
       if (want.restored || (place && place[0] > 0.03)) return;
       if (target.focusEl) focusQuiet(target.focusEl);
       else if (target.name !== "cover") setTimeout(() => { const a = document.activeElement; if (!a || a === document.body) focusAtStop(target.name); }, 400);
-    } else if (want.door) {
-      const el = document.getElementById(want.door); if (el) markDoor(el);
-    }
+    } else if (want.door) atDoor(resolve("#" + want.door));
   });
   return {
     film: { play: () => film.play(), stop: () => film.stop(), get playing() { return film.on; } },

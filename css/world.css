@@ -6,6 +6,7 @@ html.motion.world-on.in-cover #building .act-stage{opacity:0}
 html.motion #under{visibility:hidden}
 html.motion #stage{visibility:hidden}
 html.motion .dotlayer{visibility:hidden;will-change:clip-path}
+html.motion .dot-ink{mix-blend-mode:hue}
 html.motion .dotlayer .card{visibility:hidden}
 html.motion .dotlayer .card.on{visibility:inherit}
 html.motion .dotlayer .card.is-mute>*{visibility:hidden}
@@ -133,7 +134,7 @@ html.motion.is-wiping :is(.room-go,.poster-open,.lifts *,.street a),html.motion.
 html.motion.is-flooded .lifts:not(:focus-within){visibility:hidden;transition:none}
 html.is-film .hud,html.is-film .lifts{visibility:hidden !important}
 html.motion .poster{position:absolute;inset:0;z-index:4;pointer-events:none;visibility:hidden}
-html.motion .poster-sub{position:absolute;right:var(--poster-r,var(--pad));bottom:var(--poster-base,30px);margin:0;font:600 11px/1 var(--text);letter-spacing:.12em;text-transform:uppercase;text-align:right}
+html.motion .poster-sub{position:absolute;right:var(--poster-r,var(--pad));bottom:var(--poster-base,30px);margin:0;font:600 12px/1 var(--text);letter-spacing:.12em;text-transform:uppercase;text-align:right}
 html.motion .poster-open{display:none}
 @media (min-width:900px){
   html.motion .poster-h{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -426,8 +427,11 @@ html.motion .stair-cap em{font:italic 400 clamp(22px,1.7vw,36px)/1 var(--display
   html.motion #dot .card-rooms i{opacity:.62}
   html.motion #dot .card-q{margin-top:auto;margin-bottom:13svh}
 }
+html.motion .tag.is-aside::before{left:-8px;top:33px}
+html.motion .tag.is-aside::after{content:"";position:absolute;left:var(--ln-x);top:var(--ln-y);width:var(--ln-w);height:1px;background:var(--ink);transform:rotate(var(--ln-a));transform-origin:0 50%;pointer-events:none}
 .short-note{position:fixed;left:0;right:0;bottom:0;z-index:45;display:flex;align-items:center;gap:.5em;margin:0;padding:0 8px 0 max(16px,env(safe-area-inset-left,0px));padding-bottom:env(safe-area-inset-bottom,0px);min-height:40px;background:var(--ink);color:var(--paper);font:500 13px/1.3 var(--text)}
 .short-note span{min-width:0}
+html.motion.to-turn :is(.cover,.sketch,.ld-line,#stage){opacity:0}
 .short-note .short-go{color:inherit;font-weight:600;text-decoration:underline;text-decoration-color:var(--orange);text-decoration-thickness:2px;text-underline-offset:4px;padding:10px 0;white-space:nowrap}
 .short-note .short-x{flex:none;margin-left:auto;width:44px;height:40px;border:0;background:none;color:inherit;font:400 22px/1 var(--text);cursor:pointer}
 .short-note .short-x:focus-visible,.short-note .short-go:focus-visible{outline:2px solid var(--orange);outline-offset:-2px}
@@ -437,7 +441,6 @@ html.motion .bird,html.motion .bird g{animation-play-state:paused}
 html.motion.in-cover:not(.is-relay) .birds-cover .bird,html.motion.in-cover:not(.is-relay) .birds-cover .bird g,html.motion.is-poster .birds-roof .bird,html.motion.is-poster .birds-roof .bird g,html.motion.here-15 .birds-roof .bird,html.motion.here-15 .birds-roof .bird g,html.motion.is-street .birds-street .bird,html.motion.is-street .birds-street .bird g{animation-play-state:running}
 html.motion .pin i::after,html.motion .sun::before,html.motion .mast[data-n="15"]::after{animation-play-state:paused}
 html.motion #room-08.is-here .pin i::after,html.motion.is-poster .sun::before,html.motion.is-roof .sun::before,html.motion .mast[data-n="15"].is-here::after{animation-play-state:running}
-html.motion.in-cover .walker::after,html.motion.in-building .walker::after{animation-play-state:paused}
 html.motion.is-jumping .hud{opacity:0;transition:none}
 @media (max-width:899px){html.motion.is-poster .ln-roof{opacity:0;transition:opacity .2s linear}}
 @media (max-width:899px){html.motion.is-street #building .act-stage::before{opacity:0}}

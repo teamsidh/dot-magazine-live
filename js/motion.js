@@ -283,6 +283,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
   let figAt = -1, figT0 = 0;
   let streamI = 0, streamEnd = 0, pumps = 0;
   function streamTo(last) {
+    if (dead) return;
     streamEnd = Math.max(streamEnd, Math.min(15, last));
     const next = () => { if (dead || streamI >= streamEnd) { pumps--; return; } const n = ++streamI; loadTex(n, "lo").then(next); };
     while (pumps < 2 && streamI < streamEnd) { pumps++; next(); }
@@ -496,7 +497,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
     const sunS = () => { D.screen = true; D.sx = (L.sun.x - view.x) * view.unit + vw / 2; D.sy = (L.sun.y - view.y) * view.unit + vh / 2; };
     add(ss + 0.02, ss + SF, (k) => { sunS(); D.flood = in2(k); D.rTo = 3; D.a = 1; });
     add(ss + SF, ss + SF + 0.04, () => { D.screen = true; D.sx = streetCircle.x; D.sy = streetCircle.y; D.flood = 1; D.a = 1; D.rTo = streetCircle.r; D.blend = true; });
-    add(ss + SF + 0.04, ss + 0.8, (k) => { D.screen = true; D.sx = streetCircle.x; D.sy = streetCircle.y; D.flood = 1 - io2(prog(k, 0, 0.72)); D.a = 1 - smooth(k, 0.5, 1); D.rTo = streetCircle.r; D.blend = true; });
+    add(ss + SF + 0.04, ss + 0.8, (k) => { D.screen = true; D.sx = streetCircle.x; D.sy = streetCircle.y; D.flood = 1 - io2(prog(k, 0, 0.72)); D.a = 1 - smooth(k, 0.7, 1); D.rTo = streetCircle.r; D.blend = true; });
     add(ss + 0.8, S.T + 1, hide);
     pieces = P;
   }
@@ -919,6 +920,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
     if (ag < 3.5) { const t = p * T; for (const z of zones) if (t >= z[0] && t <= z[1]) { step = Math.min(step, ((z[1] - z[0]) / z[2] + Math.max(0, ag - LAG) * 10) * dt); break; } }
     return p + (Math.sign(gap) * step) / T;
   }
+  const ink1 = document.createElement("i"); ink1.className = "dotlayer dot-ink"; ink1.setAttribute("aria-hidden", "true"); el.dot.after(ink1);
   function drawDot(on, x, y, r, c, a, w, c2, wx, wy, rx, ry) {
     if (!on) { if (last.dotOn !== false) { el.dot.style.visibility = "hidden"; last.dotOn = false; } return; }
     if (last.dotOn !== true) { el.dot.style.visibility = "visible"; last.dotOn = true; }
@@ -1368,8 +1370,9 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
     }
     if (zone !== 2 || override) trailOn = 0;
     const blend = zone === 2 && !override && D.blend ? "darken" : "";
-    if (blend !== last.blend) { last.blend = blend; el.dot.style.mixBlendMode = blend; }
+    if (blend !== last.blend) { last.blend = blend; el.dot.style.mixBlendMode = blend; ink1.style.visibility = blend && "visible"; }
     drawDot(dOn && zone !== 0 || !!override, dx, dy, dr, dc, da, zone === 2 && !override ? D.w : 0, D.c2, D.wx2 || 0, D.wy2 || 0, zone === 2 && !override ? D.rx : 0, D.ry);
+    if (blend) { const k = last.clip + last.dotA; if (k !== last.ink1) { last.ink1 = k; ink1.style.clipPath = last.clip; ink1.style.webkitClipPath = last.clip; ink1.style.opacity = last.dotA; } }
     {
       let on = "";
       if (!override || override.land) {
@@ -1397,7 +1400,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
       el.over.style.pointerEvents = mode === "world" ? "" : "none";
     }
     if (zone === 2 && !cardsInked) inkCards();
-    if (zone !== last.zone) { if (zone === 0 && last.zone === 2) emit("dothandoff", { phase: "leave", sun: nav.sun() }); else if (zone === 2 && last.zone === 0) emit("dothandoff", { phase: "back", sun: nav.sun() }); last.zone = zone; el.under.style.visibility = zone === 2 ? "visible" : "hidden"; setClass("in-building", zone === 2); setClass("in-cover", zone === 1); if (zone === 0) emit("leave", {}); }
+    if (zone !== last.zone) { last.zone = zone; el.under.style.visibility = zone === 2 ? "visible" : "hidden"; setClass("in-building", zone === 2); setClass("in-cover", zone === 1); if (zone === 0) emit("leave", {}); }
     if (zone === 2) {
       const s = view.unit / U, tx = vw / 2 - view.x * view.unit, ty = vh / 2 - view.y * view.unit;
       const tf = `translate3d(${tx.toFixed(2)}px,${ty.toFixed(2)}px,0) scale(${s.toFixed(5)})`;
@@ -1512,7 +1515,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
           else if (last.zone === 2 && D.on) { tg.x = D.sx; tg.y = D.sy; tg.r = D.r; }
           else if (last.zone === 2 && SUN.on) { tg.x = SUN.x; tg.y = SUN.y; tg.r = SUN.r; }
           else if (last.zone === 2 && n && !last.street) { const c = stage.spriteSun(ROOMS[n - 1].id); if (c) { tg.x = c.x; tg.y = c.y; tg.r = c.r; } }
-          else if (last.zone === 0 && (name === "join" || name === "sample") && y === stops[i].y) { const s = $("h2 .stop", name === "join" ? el.join : el.sample), c = s && fullStop(s); if (c) { tg.x = c.x; tg.y = c.y; tg.r = c.r; } }
+          else if (last.zone === 0 && (name === "join" || name === "sample") && y === stops[i].y) { const s = name === "join" ? $("#tpTabs [aria-selected=true] .stop") : $("h2 .stop", el.sample), c = s && fullStop(s); if (c) { tg.x = c.x; tg.y = c.y; tg.r = c.r; } }
           else if (name === "street") { tg.x = streetCircle.x; tg.y = streetCircle.y; tg.r = streetCircle.r; }
           else if (last.zone === 1) { const c = stage.coverSunCircle(); if (c.x > -c.r && c.x < vw + c.r && c.y > -c.r && c.y < vh + c.r) { tg.x = c.x; tg.y = c.y; tg.r = c.r; } }
           if (floodTo) gsap.to(override.c, { 0: floodTo[0], 1: floodTo[1], 2: floodTo[2], duration: 0.3, ease: "power1.inOut", onComplete: done });
@@ -1528,8 +1531,13 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
   }
   const offs = [];
   const listen = (target, type, fn, o) => { target.addEventListener(type, fn, o); offs.push(() => target.removeEventListener(type, fn, o)); };
-  let userDir = 0;
-  listen(window, "scroll", () => { const y = window.scrollY; if (!glide && !override && !snapping && Math.abs(y - scrollY) > 0.5) userDir = y > scrollY ? 1 : -1; scrollY = y; dirty = true; }, { passive: true });
+  let userDir = 0, handY = -1;
+  listen(window, "scroll", () => {
+    const y = window.scrollY;
+    if (glide || override || snapping) handY = -1;
+    else if (Math.abs(y - scrollY) > 0.5) { userDir = y > scrollY ? 1 : -1; if (handY < 0) handY = scrollY; }
+    scrollY = y; dirty = true;
+  }, { passive: true });
   let wheelAt = -1e9, settling = false;
   listen(window, "wheel", (e) => { if (e.deltaY) { userDir = e.deltaY > 0 ? 1 : -1; wheelAt = performance.now(); } }, { passive: true });
   ["wheel", "touchstart"].forEach((t) => listen(window, t, (e) => { if (glide && (direct === 1 || settling) && !(e.type === "wheel" && (e.ctrlKey || !e.deltaY))) killGlide(); }, { passive: true }));
@@ -1755,8 +1763,9 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
       scrollToY(to, clamp(0.3 + Math.abs(to - y) / 1400, 0.4, 0.7), "power2.out", true);
       return;
     }
-    const end = wipeEnd(y, userDir), to = end != null ? end : nearRest(y);
+    const from = handY, end = wipeEnd(y, userDir), to = end != null ? end : nearRest(y); handY = -1;
     if (to == null || Math.abs(to - y) < 2) return;
+    if (!touch && end == null && from >= 0 && Math.abs(y - from) < 96 && (to - y) * userDir < 0 && (to - from) * userDir <= 2) return;
     const tw = scrollToY(to, clamp(0.3 + Math.abs(to - y) / 500, 0.35, end != null ? 0.95 : 0.6), "power2.inOut", true);
     if (tw) { settling = true; tw.eventCallback("onComplete", () => { glide = null; glideTo = -1; settling = false; }); }
   };
@@ -1853,13 +1862,13 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
       killGlide(); if (jumping) jumping.kill(); override = null;
       tl1.kill(); tl2.kill(); st1.kill(); st2.kill();
       offs.forEach((f) => f());
-      gsap.set($$("#cover *, #dot, #dot *, #poster, #poster *, #street, #street *, #over, #hud *"), { clearProps: "all" });
+      gsap.set($$("#cover *, #dot, #dot *, #poster, #poster *, #street, #street *, #over, #hud *").filter((e) => e._gsap || e.style.length), { clearProps: "all" });
       [el.cover, el.building].forEach((s) => { s.style.height = ""; });
       rooms.forEach((r) => r.classList.remove("is-ahead", "is-here", "is-past", "is-next", "is-soon"));
       cardRows.forEach((row) => { if (row && row.parentNode) row.parentNode.removeChild(row); });
       $$(".pin", el.over).forEach((p) => { p.style.left = ""; p.style.top = ""; });
       rooms.concat(figs, pinBoxes).forEach((e) => { if (e) { ["left", "top", "width", "height"].forEach((p) => { e.style[p] = ""; }); } });
-      stairCap.remove(); actPad.remove(); cue.remove(); ghost.remove(); grab.remove(); heldDot.remove(); clearTimeout(actP.timer); evBoxes.forEach((b) => b && b.remove()); masts.forEach((m) => m.style.removeProperty("--gap"));
+      stairCap.remove(); actPad.remove(); cue.remove(); ghost.remove(); grab.remove(); heldDot.remove(); ink1.remove(); clearTimeout(actP.timer); evBoxes.forEach((b) => b && b.remove()); masts.forEach((m) => m.style.removeProperty("--gap"));
       cards.forEach((c) => c.classList.remove("on", "is-mute"));
       goNav.remove(); roomLinks.forEach((a) => a.removeAttribute("tabindex")); datums.forEach((d) => d.remove());
       el.under.textContent = ""; if (el.lines) el.lines.textContent = "";
@@ -1872,7 +1881,6 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
       stage.mode = "off";
     },
     get room() { return last.here; },
-    sun() { const b = el.stage2.getBoundingClientRect(); return { x: b.left + streetCircle.x, y: b.top + streetCircle.y, r: streetCircle.r, on: !!last.street && b.bottom > 0 && b.top < window.innerHeight }; },
     act: (n) => ACT[n - 1],
     get free() { return qaFree; }, set free(v) { qaFree = !!v; },
   };
@@ -1883,6 +1891,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
   const fontsIn = !document.fonts || document.fonts.status === "loaded";
   if (!fontsIn && document.fonts.ready) document.fonts.ready.then(() => { if (!dead) { relayout(); ScrollTrigger.refresh(); } });
   let streetReady = false;
-  primeStreet = () => { if (streetReady || !el.streetImg) return; streetReady = true; try { el.streetImg.loading = "eager"; if (el.streetImg.decode) el.streetImg.decode().catch(() => {}); } catch (e) {   } };
+  primeStreet = () => { if (streetReady || !el.streetImg) return; streetReady = true; try { el.streetImg.loading = "eager"; if (el.streetImg.decode) el.streetImg.decode().catch(() => {}); } catch (e) {   }
+    ink1.style.cssText = "visibility:visible;opacity:.01;clip-path:circle(1px at 100% 100%)"; setTimeout(() => { if (!last.blend) ink1.style.cssText = ""; last.ink1 = null; }, 200); };
   return nav;
 }

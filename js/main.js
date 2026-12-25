@@ -15,7 +15,7 @@ function makeBus() {
 const bus = makeBus();
 const DOT = (window.DOT = {
   tier: root.classList.contains("static") ? "static" : "motion", stops: data.STOPS.map((name) => ({ name, y: 0 })), stage: null, nav: null, bus,
-  goTo() {}, at: () => null, dot: { sun: () => null }, film: { play() {}, stop() {} }, sound: { on() {}, off() {} },
+  goTo() {}, at: () => null, film: { play() {}, stop() {} }, sound: { on() {}, off() {} },
 });
 let nav = null, stage = null, ui = null, sound = null, uiMod = null, manifest = null, settled = false;
 let fingers = 0, openingDue = false;
@@ -92,7 +92,7 @@ if (sampleEl) {
   window.addEventListener("pagehide", () => sample.keep());
   try { sampleMq.addEventListener("change", () => { if (sampleMq.matches) wakeSample(); else if (settled !== "static" && sampleEl.classList.contains("is-live")) stillSample(plainSample); }); } catch (e) {   }
 }
-const BELOW = /^#(join|featured|brands|ask)$/;
+const BELOW = /^#(join(-title)?|featured|brands|ask)$/;
 const under = {
   keep(sure) {
     const s = history.state || {}, put = (o, hash) => { try { history.replaceState({ ...s, ...o }, "", location.pathname + location.search + hash); } catch (e) {   } };
@@ -104,7 +104,9 @@ const under = {
   place() {
     const s = history.state || {}, j = $("#join");
     if (settled === "static") return history.scrollRestoration === "manual" && Number.isFinite(s.dotY) ? s.dotY : null;
-    return j && BELOW.test(location.hash) && Number.isFinite(s.dotJoin) ? Math.round(j.getBoundingClientRect().top + window.scrollY) + s.dotJoin : null;
+    if (!j || !BELOW.test(location.hash) || !Number.isFinite(s.dotJoin)) return null;
+    const l = s.dotLine, line = l && l[2] === s.dotJoin && j.getElementsByTagName("*")[l[0]];
+    return Math.round(line && line.getClientRects().length ? pageTop(line) - l[1] : pageTop(j) + s.dotJoin);
   },
 };
 window.addEventListener("pagehide", () => under.keep());
@@ -119,21 +121,23 @@ function sampleSpot(h) {
   return null;
 }
 function plainSpot(h) {
-  for (const el of document.querySelectorAll("#relay,.room,#street")) { const r = el.getBoundingClientRect(); if (r.height > 0 && r.bottom > h * 0.3) return r.top < h ? { el, top: r.top, off: 0, y: pageTop(el) } : null; }
-  return null;
+  const left = plainOf(leftAt), all = Array.from(document.querySelectorAll("#relay,.room,#street")).filter((el) => { const r = el.getBoundingClientRect(); return r.height > 0 && r.bottom > h * 0.5; });
+  const el = all.find((e) => e === left && e.getBoundingClientRect().top < h * 0.5) || all[0], r = el && el.getBoundingClientRect();
+  return r && r.top < h ? { el, top: r.top, off: 0, y: pageTop(el) } : null;
 }
 function findSpot() {
   const join = $("#join"), h = window.innerHeight; if (!join) return null;
   const jt = join.getBoundingClientRect().top; if (jt > h * 0.6) return sampleSpot(h) || (settled === "static" ? plainSpot(h) : null);
   const a = document.activeElement;
-  let el = a && a !== document.body && a.closest && a.closest("#join,.foot") && !a.matches("#join") && inView(a, h) ? a : null;
-  if (!el) { let first = null; for (const e of document.querySelectorAll("#join h2,#join h3,#join h4,#join p,#join li,#join .field,#join .check,#join summary,#join .btn,.foot a,.foot p")) { const r = e.getBoundingClientRect(); if (r.height <= 0 || r.top < 40 || r.top > h - 8) continue; first = first || e; if (r.top > h * 0.3) { el = e; break; } } el = el || first; }
+  let el = a && a !== document.body && a.closest && a.closest("#join,.foot") && !a.matches("#join,.vh,#ask") && inView(a, h) ? a : null;
+  if (Math.abs(jt) < 28 && !(el && el.matches("input[type=text]") && root.classList.contains("tp-typing"))) return { el: join, top: Math.max(0, jt), off: jt, y: pageTop(join) };
+  if (!el) { let first = null; for (const e of document.querySelectorAll("#join .tp-stage,#join .tp-field,#join .tp-kinds,#join .tp-place,#join .tp-send,#join .tp-vow,#join .tp-under,#join .tp-next h3,#join .tp-steps li,#join .tp-ready,#join .tp-reader p,.foot a,.foot p")) { const r = e.getBoundingClientRect(); if (r.height <= 0 || r.top < 40 || r.top > h - 8) continue; first = first || e; if (r.top > h * 0.3) { el = e; break; } } el = el || first; }
   return { el: el || join, top: (el || join).getBoundingClientRect().top, off: jt, used: !!el && el === a, y: pageTop(el || join) };
 }
 const noteSpot = (now) => { if (now === true || performance.now() >= spotLock) spot = findSpot(); };
-const noteSoon = () => { clearTimeout(spotT); spotT = setTimeout(() => { noteSpot(); under.keep(); if (!popup) sample.keep(); }, 140); };
+const noteSoon = () => { clearTimeout(spotT); spotT = setTimeout(() => { noteSpot(); under.keep(); if (!popup) sample.keep(); if (shortStatic && !backT) noteShort(); }, 140); };
 function putSpot(sure) {
-  if (!spot) return;
+  if (!spot || root.classList.contains("tp-typing")) return;
   if (!spot.sample) { if (sure !== true && !spot.held && !spot.used && Math.abs(pageTop(spot.el) - spot.y) < 1) return; spot.held = true; }
   else {
     const walk = walking(), at = pageTop(spot.tall ? sampleEl : spot.el);
@@ -148,6 +152,7 @@ function putSpot(sure) {
   const shown = spot.el.getClientRects().length > 0, r = (shown ? spot.el : $("#join")).getBoundingClientRect(), h = window.innerHeight - foot;
   let want = shown ? spot.top : spot.off;
   if (shown) want = Math.max(Math.min(want, h - Math.min(r.height, h * 0.5) - 24), Math.min(want, spot.used ? 72 : want));
+  const jt = $("#join").getBoundingClientRect().top; if (!spot.sample && spot.off < 28 && $("#join").contains(spot.el)) want = Math.min(want, r.top - jt);
   if (Math.abs(r.top - want) > 1) window.scrollTo(0, Math.max(0, Math.round(window.scrollY + r.top - want)));
 }
 const holdSpot = () => { if (!spot) return; spotLock = performance.now() + 900; putSpot(); requestAnimationFrame(() => { putSpot(); requestAnimationFrame(putSpot); }); [180, 420, 800].forEach((t) => setTimeout(() => { if (performance.now() < spotLock) putSpot(); }, t)); setTimeout(() => { if (!(spot && spot.used)) noteSpot(); }, 960); };
@@ -163,33 +168,66 @@ window.addEventListener("pageshow", (e) => {
   const there = () => { if (Math.abs(window.scrollY - was.y) > 1) window.scrollTo(0, was.y); };
   there(); requestAnimationFrame(there);
 });
-const SHORT = matchMedia("(orientation: landscape) and (max-height: 520px)");
+const SHORT = matchMedia("(orientation: landscape) and (max-height: 520px)"), PHONE = matchMedia("(orientation: portrait), (pointer: coarse)");
 let shortStatic = SHORT.matches && !qs.has("static") && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+let shortNote = null, noteOff = false, tallW = root.clientWidth, leftAt = null, leftOff = null, leftY = null, backT = 0;
+window.addEventListener("resize", () => { if (!SHORT.matches) tallW = root.clientWidth; });
+window.addEventListener("scroll", () => { if (leftY !== null && SHORT.matches && Math.abs(window.scrollY - leftY) > 4) leftOff = null; }, { passive: true });
+const field = () => { const a = document.activeElement; return !!a && a.matches("input,textarea,select"); };
 const onShort = () => {
+  clearTimeout(backT); backT = 0;
   if (SHORT.matches && settled === "motion") {
-    shortStatic = true; root.classList.add("short"); toStatic(spot ? null : nav && nav.current());
+    if (field() && root.clientWidth === tallW) return;
+    shortStatic = true; root.classList.add("short"); leftAt = nav && nav.current(); leftOff = spot && !spot.sample ? spot.off : null; leftY = null;
+    toStatic(spot ? null : leftAt); setTimeout(() => { if (SHORT.matches) leftY = window.scrollY; }, 1000);
   }
-  else if (!SHORT.matches && shortStatic && settled === "static") root.classList.remove("short");
-  else if (SHORT.matches && shortStatic && settled === "static") root.classList.add("short");
+  else if (!SHORT.matches && shortStatic && settled === "static") { root.classList.remove("short"); if (shortNote) { shortNote.remove(); shortNote = null; } backT = setTimeout(() => { backT = 0; if (!comeBack(true)) { leftOff = null; noteShort(); } }, 300); }
+  else if (SHORT.matches && shortStatic && settled === "static") { root.classList.add("short"); noteShort(); }
 };
-let shortNote = null;
-const noteShort = () => {
-  if (!shortStatic || settled !== "static") return;
+let outT = 0;
+document.addEventListener("focusout", () => { clearTimeout(outT); outT = setTimeout(() => { if (SHORT.matches && settled === "motion") onShort(); }, 400); });
+const used = new Set(); document.addEventListener("input", (e) => used.add(e.target), true);
+const wordsKept = () => {
+  let store = ""; try { for (let i = 0; i < sessionStorage.length; i++) store += sessionStorage.getItem(sessionStorage.key(i)); } catch (e) {   }
+  return Array.from(used).every((f) => (/^(checkbox|radio)$/.test(f.type) ? !f.checked || store.includes(JSON.stringify(f.dataset.key || f.name || f.id)) : !f.value || store.includes(JSON.stringify(f.value))));
+};
+function comeBack(turned) {
+  const was = history.state || {}, s = { ...was, dotTurn: Date.now() };
+  if (SHORT.matches || !wordsKept() || (turned && (!PHONE.matches || (field() && document.activeElement.type !== "radio") || document.querySelector("dialog[open]") || Date.now() - (was.dotTurn || 0) < 8000))) return false;
+  if (!spot) noteSpot(true);
+  const h = window.innerHeight, d = -$("#join").getBoundingClientRect().top, el = spot && spot.el; let hash = "#cover"; s.dotLine = null;
+  const still = leftOff !== null;
+  if (still || d >= -h * 0.6) {
+    hash = BELOW.test(location.hash) ? location.hash : "#join"; s.dotJoin = Math.round(still ? -leftOff : d);
+    if (!still && spot && $("#join").contains(el) && el.id !== "join") s.dotLine = [Array.from($("#join").getElementsByTagName("*")).indexOf(el), Math.round(spot.top), s.dotJoin];
+  }
+  else if (spot && spot.sample) { const q = sampleAt(), n = sampleStops.findIndex((e) => e.contains(el)); hash = "#sample"; if (!(s.dotSample && s.dotSample[1] === n)) { s.dotSample = null; s.dotStill = q === null ? undefined : +q.toFixed(5); } }
+  else if (window.scrollY > h * 0.4) hash = !el ? "#enter" : el === plainOf(leftAt) && !/^r\d/.test(leftAt) ? "#" + leftAt : "#" + el.id;
+  try { history.replaceState(s, "", location.pathname + location.search + hash); } catch (e) { return false; }
+  location.reload(); return true;
+}
+function noteShort() {
+  const fits = !SHORT.matches, below = $("#join").getBoundingClientRect().top < window.innerHeight || !!(spot && spot.el && spot.el.closest("#join,.foot"));
+  const off = !shortStatic || settled !== "static" || noteOff || below || (fits && !wordsKept());
+  if (off) { if (shortNote) { shortNote.remove(); shortNote = null; } return; }
   if (!shortNote) {
     const main = $("#main"); if (!main) return;
     shortNote = document.createElement("p"); shortNote.className = "short-note"; shortNote.setAttribute("role", "note");
     main.insertBefore(shortNote, main.firstChild);
   }
-  const fits = !SHORT.matches, key = fits ? "fits" : "short"; if (shortNote.dataset.k === key) return;
+  const key = fits ? "fits" : "short"; if (shortNote.dataset.k === key) return;
   shortNote.dataset.k = key; shortNote.textContent = "";
-  const t = document.createElement("span"), a = document.createElement("a");
-  t.textContent = fits ? "This window is tall enough for the building walk now. " : "Plain page: this window is too short for the walk. Turn the phone upright or make it taller, then ";
-  a.href = "./"; a.textContent = fits ? "Walk the building" : "walk the building"; a.className = "short-go";
+  const t = document.createElement("span");
+  if (fits) {
+    const a = document.createElement("a"); a.href = "./"; a.textContent = "Walk the building"; a.className = "short-go";
+    a.addEventListener("click", (e) => { e.preventDefault(); if (!comeBack()) noteShort(); });
+    t.append("There is room for the building walk again. ", a, ".");
+  } else t.textContent = PHONE.matches && !/^portrait/.test((screen.orientation || {}).type) ? "Turn the phone upright for the building walk." : "Make this window taller for the building walk.";
   const x = document.createElement("button"); x.type = "button"; x.className = "short-x"; x.setAttribute("aria-label", "Hide this note"); x.textContent = "\u00d7";
-  x.addEventListener("click", () => { if (shortNote) { shortNote.remove(); shortNote = null; shortStatic = false; } });
-  t.append(a, "."); shortNote.append(t, x);
-};
-try { SHORT.addEventListener("change", () => { onShort(); noteShort(); }); } catch (e) {   }
+  x.addEventListener("click", () => { noteOff = true; noteShort(); });
+  shortNote.append(t, x);
+}
+try { SHORT.addEventListener("change", onShort); } catch (e) {   }
 const progEls = Array.from(document.querySelectorAll(".rail-prog, .bar-prog"));
 let progQ = false, progWas = "";
 const progRun = () => { progQ = false; const v = root.style.getPropertyValue("--prog"); if (v !== progWas) { progWas = v; progEls.forEach((e) => e.style.setProperty("--prog", v)); } };
@@ -207,16 +245,17 @@ const plainOf = (stop) => {
 };
 function toStatic(stop) {
   if (settled === "static") return;
-  if (settled !== "motion" || !spot) noteSpot();
+  try { if (ui) ui.tag.close(); } catch (e) {   }
+  if (settled !== "motion" || !spot && !(stop !== "sample" && stop !== "join" && plainOf(stop))) noteSpot();
   const took = !settled; settled = "static"; plainSample();
   try { if (window.gsap) window.gsap.killTweensOf("*"); } catch (e) {   }
   try { if (nav) nav.destroy(); } catch (e) { console.warn("[main] destroy", e); }
-  try { if (window.ScrollTrigger) window.ScrollTrigger.getAll().forEach((t) => t.kill()); } catch (e) {   }
+  try { if (window.ScrollTrigger) { window.ScrollTrigger.disable(false, true); window.ScrollTrigger.clearScrollMemory(); } } catch (e) {   }
   try { if (stage) stage.destroy(); } catch (e) {   }
   nav = null; stage = null;
-  root.classList.remove("motion", "is-opening"); root.classList.add("static");
+  root.classList.remove("motion", "is-opening", "to-turn"); root.classList.add("static");
   endWait(); coverImg();
-  DOT.tier = "static"; DOT.nav = null; DOT.stage = null; DOT.dot = { sun: () => null };
+  DOT.tier = "static"; DOT.nav = null; DOT.stage = null;
   DOT.goTo = (name) => { const m = /^r(\d\d)$/.exec(name || ""); const el = m ? $("#room-" + m[1]) : document.getElementById(name); if (el) el.scrollIntoView(); };
   DOT.at = () => null;
   bus.emit("tier", { tier: "static" });
@@ -305,8 +344,6 @@ async function boot() {
     Object.defineProperty(DOT, "stops", { get: () => nav ? nav.stops : [], configurable: true });
     DOT.goTo = (name, instant) => nav && nav.goTo(name, { instant: !!instant });
     DOT.at = () => (nav ? nav.current() : null);
-    DOT.dot = { sun: () => (nav && nav.sun ? nav.sun() : null) };
-    bus.on("dothandoff", (d) => { try { window.dispatchEvent(new CustomEvent("dot:handoff", { detail: d })); } catch (e) {   } });
     if (stay) holdSpot(); else if (!want) window.scrollTo(0, 0);
     const straight = !!want || stay || qs.has("noload");
     if (straight) { nav.intro(true); endWait(); if (spot) { nav.goTo(spot.sample ? "sample" : "join", { instant: true }); putSpot(true); [root, $("#bar")].forEach((e) => { if (e) e.setAttribute("data-act", "below"); }); $("#bar").classList.add("is-solid"); } }
@@ -314,6 +351,7 @@ async function boot() {
     if (settled !== "motion") return;
     startUI("motion", stay); mark("ui");
     if (want && !stay && !(wantFocus && ui)) nav.goTo(want, { instant: true });
+    requestAnimationFrame(() => root.classList.remove("to-turn"));
     if (stay) holdSpot();
     if (straight) {
       if (want && !wantFocus) ScrollTrigger.refresh();
@@ -330,6 +368,7 @@ async function boot() {
       setTimeout(() => nav && nav.streamAll(), 1200);
     }
     replay();
+    if (SHORT.matches) onShort();
   } catch (e) {
     console.warn("[main] motion tier unavailable:", e);
     clearTimeout(bail);

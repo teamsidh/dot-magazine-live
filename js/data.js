@@ -59,7 +59,7 @@ export const CONTACT = {
   email: "dot.magazine@dezignbank.com",
   routes: { whatsapp: ["for work, brands and readers", "second number"], email: "for all three" },
   drafts: {
-    featured: "Hello DOT. Magazine, I would like to tell you about a project for Issue 01.\nName: \nCity: \nAbout the work: ",
+    featured: "Hello DOT. Magazine, I would like to tell you about a project for Issue 01.",
     join: "Hello DOT. Magazine, we would like to request to join Issue 01.",
   },
 };

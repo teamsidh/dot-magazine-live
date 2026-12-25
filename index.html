@@ -21,9 +21,12 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#F6F1E7">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23E8490F'/%3E%3C/svg%3E">
-<script>(function(d,w){var c=d.classList,Q="(orientation: landscape) and (max-height: 520px)",mm=w.matchMedia,h=location.hash;c.add("js");var sh=mm.call(w,Q).matches;if(sh)c.add("short");c.add(/[?&]static\b/.test(location.search)||sh||mm.call(w,"(prefers-reduced-motion: reduce)").matches?"static":"motion");
+<script>(function(d,w){var c=d.classList,Q="(orientation: landscape) and (max-height: 520px)",mm=w.matchMedia,h=location.hash;c.add("js");
+var side=function(){var k=/^#(featured|brands)$/.exec(location.hash),s="";try{s=(history.state||{}).dotSide||sessionStorage.getItem("dot:door")}catch(e){}d.dataset.door=k?k[1]:s==="brands"?s:"featured"};side();w.addEventListener("hashchange",side);
+var sh=mm.call(w,Q).matches;if(sh)c.add("short");c.add(/[?&]static\b/.test(location.search)||sh||mm.call(w,"(prefers-reduced-motion: reduce)").matches?"static":"motion");
 if(c.contains("motion")){c.add("is-loading");if(h&&h!=="#cover")c.add(/^#(sample|join|featured|brands|ask)$/.test(h)?"to-below":"to-walk");try{history.scrollRestoration="manual"}catch(e){}
-w.__dotPlain=function(){if(w.DOT)return;var i=document.querySelector("img.cover-img");if(i&&i.dataset.src&&i.src.indexOf("/tower-")>0)i.removeAttribute("data-src");c.remove("js","motion","is-loading","is-late","to-walk","to-below");c.add("static")};setTimeout(w.__dotPlain,12000)}
+try{if(c.contains("to-walk")&&Date.now()-history.state.dotTurn<9000)c.add("to-turn")}catch(e){}
+w.__dotPlain=function(){if(w.DOT)return;var i=document.querySelector("img.cover-img");if(i&&i.dataset.src&&i.src.indexOf("/tower-")>0)i.removeAttribute("data-src");c.remove("js","motion","is-loading","is-late","to-walk","to-below","to-turn");c.add("static")};setTimeout(w.__dotPlain,12000)}
 ["wheel","touchstart","keydown","pointerdown"].forEach(function(t){w.addEventListener(t,function(){w.__dotMoved=1},{passive:true})});
 })(document.documentElement,window)</script>
 <link rel="apple-touch-icon" sizes="180x180" href="assets/img/apple-touch-icon.png">
@@ -115,7 +118,7 @@ w.__dotPlain=function(){if(w.DOT)return;var i=document.querySelector("img.cover-
         <picture class="lockup-pic"><source media="(max-width: 899px)" srcset="assets/logo/dot-logo.svg" width="93" height="22"><img class="lockup" src="assets/logo/dot-logo-backed-by-dezignbank.svg" width="360" height="87" alt="DOT. Design of Things. Backed by DezignBank"></picture>
         <p class="issue-line">Issue 01 · 2027<span class="backed"> · Backed by <span class="brand">DezignBank</span></span></p>
         <h1><span class="l">Nobody</span> <span class="l">builds</span> <span class="l"><em>alone</em><b class="stop">.</b></span></h1>
-        <p class="cover-lede">An architecture and design magazine from India. Everyone who makes a building meets here. <span class="cover-offer">Issue 01 arrives in 2027. <a href="#featured">Get featured</a>, <a href="#brands">request to join as a brand</a>, or <a href="#ask">ask to hear when it is out</a>.</span></p>
+        <p class="cover-lede">An architecture and design magazine from India. Everyone who makes a building meets here. <span class="cover-offer"><span class="co-long">Issue 01 arrives in 2027. </span><a href="#featured">Get featured</a>, <a href="#brands">request to join<span class="co-long"> as a brand</span></a>, or&nbsp;<a href="#ask"><span class="co-long">ask to </span>hear when it is out</a>.</span></p>
         <p class="cue"><i></i>Scroll to begin</p>
         <button class="play" id="play" type="button"><span class="tri" aria-hidden="true"></span><span class="play-label">Play the film <small>90 sec · with sound</small></span></button>
         <a class="walk-link link-arrow" href="./">Walk the building <span class="arr" aria-hidden="true">→</span></a>
@@ -403,7 +406,7 @@ if(c.contains("motion")&&"WebGL2RenderingContext" in window&&"IntersectionObserv
         <div class="sp-stop">
           <div class="sp-copy">
             <h3>Your <em>project<b class="stop">.</b></em></h3>
-            <p class="sp-ways">An <span class="nb"><a data-to="p/03-take-a-seat/" href="sample/p/03-take-a-seat/">opening picture with its facts</a>,</span> <a data-to="p/04-in-pictures/" href="sample/p/04-in-pictures/">many views</a> and <span class="nb"><a data-to="p/09-pictures/" href="sample/p/09-pictures/">share cards</a>.</span></p>
+            <p class="sp-ways">An <span class="nb"><a class="sp-up" data-to="p/03-take-a-seat/" href="sample/p/03-take-a-seat/">opening picture with its facts</a>,</span> <a data-to="p/04-in-pictures/" href="sample/p/04-in-pictures/">many views</a> and <span class="nb"><a data-to="p/09-pictures/" href="sample/p/09-pictures/">share cards</a>.</span></p>
           </div>
           <picture class="sp-still"><source media="(max-width:599px) and (max-aspect-ratio:1/2)" srcset="assets/popup/art/still-1-t.webp" width="820" height="705"><source media="(max-width:599px) and (orientation:portrait)" srcset="assets/popup/art/still-1-p.webp" width="820" height="696"><source media="(max-width:899px)" srcset="assets/popup/art/still-1-s.webp" width="842" height="555"><img src="assets/popup/art/still-1.webp" width="1404" height="926" loading="lazy" decoding="async" alt="The magazine open at an architect’s feature. The tower stands up from the right page in layers of cut paper, in front of the orange sun of its own page."></picture>
         </div>
@@ -411,7 +414,7 @@ if(c.contains("motion")&&"WebGL2RenderingContext" in window&&"IntersectionObserv
         <div class="sp-stop" data-ink="terra">
           <div class="sp-copy">
             <h3>Your <em>ad<b class="stop">.</b></em></h3>
-            <p class="sp-ways"><span class="nb">Choose your space:</span> <span class="nb"><a data-to="p/05-courtyard/" href="sample/p/05-courtyard/" aria-label="The Courtyard, double page">Courtyard</a>,</span> <span class="nb"><a data-to="p/08-the-room/" href="sample/p/08-the-room/" aria-label="The Room, full page" data-peek="face-08-s.webp">Room</a>,</span> <span class="nb"><a data-to="p/08-the-room/" href="sample/p/08-the-room/" aria-label="The Window, half page" data-peek="face-08-window-s.webp">Window</a>,</span> <a data-to="p/07-the-dot/" href="sample/p/07-the-dot/" aria-label="The Dot, a tag on your product" data-peek="face-07-s.webp">Dot</a> or <span class="nb"><a data-to="p/10-the-facade/" href="sample/p/10-the-facade/" aria-label="The Façade, back cover" data-peek="face-10-s.webp">Façade</a>.</span></p>
+            <p class="sp-ways"><span class="nb">Choose your space:</span> <span class="nb"><a class="sp-up" data-to="p/05-courtyard/" href="sample/p/05-courtyard/" aria-label="The Courtyard, double-page spread">Courtyard</a>,</span> <span class="nb"><a data-to="p/08-the-room/" href="sample/p/08-the-room/" aria-label="The Room, single page" data-peek="face-08-s.webp">Room</a>,</span> <span class="nb"><a data-to="p/08-the-room/#window-title" href="sample/p/08-the-room/#window-title" aria-label="The Window, half page" data-peek="face-08-window-s.webp">Window</a>,</span> <a data-to="p/07-the-dot/" href="sample/p/07-the-dot/" aria-label="The Dot, a tag on your product" data-peek="face-07-s.webp">Dot</a> or <span class="nb"><a data-to="p/10-the-facade/" href="sample/p/10-the-facade/" aria-label="The Façade, outside back cover" data-peek="face-10-s.webp">Façade</a>.</span></p>
           </div>
           <picture class="sp-still"><source media="(max-width:599px) and (max-aspect-ratio:1/2)" srcset="assets/popup/art/still-2-t.webp" width="820" height="685"><source media="(max-width:599px) and (orientation:portrait)" srcset="assets/popup/art/still-2-p.webp" width="820" height="617"><source media="(max-width:899px)" srcset="assets/popup/art/still-2-s.webp" width="842" height="508"><img src="assets/popup/art/still-2.webp" width="1404" height="847" loading="lazy" decoding="async" alt="The magazine open at The Courtyard, a brand’s double page. Walls, stairs and a tree stand up across both pages, and the sun rises behind the arcade."></picture>
         </div>
@@ -419,7 +422,7 @@ if(c.contains("motion")&&"WebGL2RenderingContext" in window&&"IntersectionObserv
         <div class="sp-stop">
           <div class="sp-copy">
             <h3>Made to <em>share<b class="stop">.</b></em></h3>
-            <p class="sp-ways"><a data-to="p/09-pictures/?card=school&amp;shape=story#feature-15" href="sample/p/09-pictures/?card=school&amp;shape=story#feature-15">Make a card</a> of any picture<span class="sp-more">, </span><span class="sp-more nb">for Instagram, LinkedIn or Facebook</span>.</p>
+            <p class="sp-ways"><a data-to="p/09-pictures/?card=school&amp;shape=story#feature-15" href="sample/p/09-pictures/?card=school&amp;shape=story#feature-15">Make a card</a> with your own project<span class="sp-more">, </span><span class="sp-more nb">for Instagram, LinkedIn or Facebook</span>.</p>
           </div>
           <picture class="sp-still"><source media="(max-width:599px) and (max-aspect-ratio:1/2)" srcset="assets/popup/art/still-3-t.webp" width="820" height="732"><source media="(max-width:599px) and (orientation:portrait)" srcset="assets/popup/art/still-3-s.webp" width="875" height="781"><img src="assets/popup/art/still-3.webp" width="1404" height="1221" loading="lazy" decoding="async" alt="The magazine open at page 09. Its card, Places to sit, stands up large: a building in front of an orange sun, on blue paper. The building steps out in layers of cut paper. Two smaller cards stand beside it: an Instagram post, and a card for LinkedIn and Facebook. The large one is the Instagram story."></picture>
         </div>
@@ -443,188 +446,189 @@ for(var i=0;i<e.length;i++)e[i].classList.toggle("is-on",i===n);scrollTo(0,Math.
   </section>
 
   
-  <section id="join" class="join" aria-labelledby="join-title">
-    <header class="join-head">
-      <div class="join-title">
-        <p class="eyebrow">Take part</p>
-        <h2 id="join-title" tabindex="-1">Two doors. <em>One building</em><b class="stop">.</b></h2>
-        <p class="join-lede">Door A is for your work. Door B is for your brand. Open the one that is yours.</p>
-      </div>
+  <link rel="stylesheet" href="css/take-part.css">
+  <section id="join" aria-labelledby="join-title">
+    <h2 class="vh" id="join-title" tabindex="-1">Take part in Issue 01</h2>
 
-      <div class="plan">
-        <div class="plan-head"><h3 class="plan-title">How Issue 01 comes together</h3></div>
-        <ol class="plan-steps">
-          <li><span class="node" aria-hidden="true">1</span><span class="label">Month one</span><p><strong>Open call.</strong> Architects, students and artists submit their work.</p></li>
-          <li><span class="node" aria-hidden="true">2</span><span class="label">Month two</span><p><strong>Curation.</strong> The DOT. team selects. Architects compose the moodboards. Brands join.</p></li>
-          <li><span class="node" aria-hidden="true">3</span><span class="label">Month three</span><p><strong>Issue 01.</strong> The digital edition goes out. Printed copies reach selected studios and colleges.</p></li>
-        </ol>
-        <p class="plan-after">Three editions, one each quarter. Then monthly. Every edition stays in the free archive. Dates, places and numbers are planned and may change.</p>
-      </div>
-    </header>
+    <div class="tp-desk" id="tpDesk">
 
-    <div class="door-tabs" id="doorTabs" role="tablist" aria-label="Choose your door" hidden>
-      <button type="button" role="tab" id="tabFeatured" data-door="featured" aria-controls="featured" aria-selected="true"><b aria-hidden="true">A</b><span><small>For your work</small>Get featured</span></button>
-      <button type="button" role="tab" id="tabBrands" data-door="brands" aria-controls="brands" aria-selected="false" tabindex="-1"><b aria-hidden="true">B</b><span><small>For your brand</small>Request to join</span></button>
-    </div>
+      <nav class="tp-tabs" id="tpTabs" aria-label="Who are you?">
+        <a href="#featured" id="tpTabWork" data-side="featured"><small>For your work</small><span>I design<b class="stop" aria-hidden="true">.</b></span></a>
+        <a href="#brands" id="tpTabBrand" data-side="brands"><small>For your brand</small><span>I make<b class="stop" aria-hidden="true">.</b></span></a>
+      </nav>
+      <p class="tp-where" data-panel="featured"><span>DOT. Magazine, architecture and design.</span> <span>Issue 01, planned for 2027.</span></p>
+      <p class="tp-where" data-panel="brands"><span>Five places in DOT. Magazine, Issue 01.</span> <span>Planned for 2027. Backed by DezignBank.</span></p>
 
-    <div class="doors" id="doors">
-      <i class="walker" id="walker" aria-hidden="true"></i>
       
-      <div class="door-panel"><article id="featured" class="door door-a">
-        <header class="door-top">
-          <div class="door-title">
-            <p class="kicker">For architects, studios, students and artists</p>
-            <h3 tabindex="-1">Get <em>featured</em><b class="stop">.</b></h3>
-            <p class="door-lede">Good work is published free. It cannot be bought.</p>
+      <div class="tp-stage" id="tpStage">
+        <i class="tp-probe" id="tpProbe" aria-hidden="true"></i>
+        <div class="tp-book" id="tpBook" role="img" aria-label="Sample pages of the magazine">
+          <i class="tp-shadow tp-sh-l" aria-hidden="true"></i><i class="tp-shadow tp-sh-r" aria-hidden="true"></i>
+          <i class="tp-edge tp-edge-l" aria-hidden="true"></i><i class="tp-edge tp-edge-r" aria-hidden="true"></i>
+
+          <div class="tp-spread" data-id="cover" data-closed="front">
+            <div class="tp-pg r tp-pg-cover"><img class="tp-full" src="assets/img/take-part/cover-building-800.webp" width="800" height="1000" alt="" loading="lazy" decoding="async"><img class="tp-cover-logo" src="assets/logo/dot-logo.svg" width="280" height="66" alt=""><span class="tp-cover-no">Issue 01 · 2027</span></div>
           </div>
-          <figure class="door-fig"><span class="arch"><span class="arch-in"><img src="assets/img/door-architect-arch-900.webp" srcset="assets/img/door-architect-arch-600.webp 600w, assets/img/door-architect-arch-900.webp 900w, assets/img/door-architect-arch-1400.webp 1400w" sizes="(min-width: 1920px) 380px, 260px" width="900" height="1126" loading="lazy" decoding="async" alt="An architect drawing at a board on a stone terrace, in front of an orange sun. Illustration generated for DOT."></span></span></figure>
-          <span class="door-n" aria-hidden="true">A</span>
-          <span class="door-datum" aria-hidden="true">▽ <b>+0.00</b></span>
-        </header>
 
-        <section class="door-row row-form" aria-labelledby="askA">
-          <h4 class="row-h row-room" id="askA"><i class="lamp" aria-hidden="true"></i><span class="vh">Door A: </span>Who is at the door?</h4>
-          <p class="row-lede">Three short lines are enough to start: who you are, where you work and what you made.</p>
-          <p class="for-room" id="forRoom" data-template="For Room {n} · {name}" hidden>For Room 07 · Matter</p>
-
-          <form class="tell" id="tellForm" action="https://wa.me/918796689847" method="get" target="_blank" novalidate>
-            <div class="tell-fields">
-              <p class="field field-compose"><label for="subName">Name <span class="field-cue">Required</span></label><input id="subName" type="text" data-key="name" autocomplete="name" placeholder="Your name or studio" required aria-required="true" aria-describedby="subNameErr"><span class="field-err" id="subNameErr" role="alert" hidden>Add your name so we know who is writing.</span></p>
-              <p class="field field-compose"><label for="subCity">City <span class="field-cue">Optional</span></label><input id="subCity" type="text" data-key="city" autocomplete="address-level2" placeholder="Your city"></p>
-              <p class="field field-compose field-about"><label for="subAbout">About the work <span class="field-cue">Optional</span></label><input id="subAbout" type="text" data-key="about" autocomplete="off" placeholder="One line about the project"></p>
+          <div class="tp-spread" data-id="house">
+            <div class="tp-pg l tp-pg-open" data-ground="sand"><img class="tp-cut" src="assets/img/rooms/01-portrait-800.webp" width="800" height="600" alt="" loading="lazy" decoding="async"><p class="tp-folio-l"><span>Sample</span></p></div>
+            <div class="tp-pg r tp-pg-facts">
+              <p class="tp-run"><span class="tp-run-room"><span class="tp-rn">Room 01 · </span>Portrait</span><span>Sample</span></p>
+              <div class="tp-nmbox"><span class="tp-nm" data-who="name">Your name</span></div>
+              <p class="tp-work"><span data-work>Your work, in one line.</span></p>
+              <dl class="tp-facts"><div class="tp-f-by"><dt>By</dt><dd data-by>Your name</dd></div><div><dt>City</dt><dd data-city>Your city</dd></div><div class="tp-f-kind" hidden><dt>Kind</dt><dd data-kind>House</dd></div></dl>
             </div>
+          </div>
 
-            <p class="verdict" id="verdict" aria-live="polite" data-none="Your name is enough to start." data-open="The door is open, {name}." data-open-plain="The door is open." data-all="The door is open, {name}. All four windows are lit." data-all-plain="The door is open. All four windows are lit." data-error="Add your name first. It is all we need to start.">Your name is enough to start.</p>
-            <p class="door-action">
-              <a class="btn" id="submitBtn" href="https://wa.me/918796689847?text=Hello%20DOT.%20Magazine%2C%20I%20would%20like%20to%20tell%20you%20about%20a%20project%20for%20Issue%2001.%0AName%3A%20%0ACity%3A%20%0AAbout%20the%20work%3A%20" target="_blank" rel="noopener" aria-describedby="verdict fineFeatured" data-draft="Hello DOT. Magazine, I would like to tell you about a project for Issue 01." data-room="Room: {n} {name}" data-ticked="What I can say now: {list}">Tell us on WhatsApp <span class="ext" aria-hidden="true">↗</span><span class="vh"> (opens in a new tab)</span></a>
-              <a class="btn btn-line alt-mail" id="submitMail" href="mailto:dot.magazine@dezignbank.com?subject=A%20project%20for%20DOT.%20Magazine%2C%20Issue%2001&amp;body=Hello%20DOT.%20Magazine%2C%20I%20would%20like%20to%20tell%20you%20about%20a%20project%20for%20Issue%2001.%0AName%3A%20%0ACity%3A%20%0AAbout%20the%20work%3A%20" aria-describedby="verdict fineFeatured">Tell us by email <span class="arr" aria-hidden="true">→</span></a>
-            </p>
-            <p class="fine" id="fineFeatured">Either one opens a draft with what you wrote here. You decide whether to send it. What you send is used only to answer you.</p>
-            <div class="status" id="statusFeatured" role="status" hidden>
-              <p class="status-line" data-wa="WhatsApp should open in a new tab with a draft. Nothing is sent until you send it." data-mail="Your mail app should open with a draft. Nothing is sent until you send it.">WhatsApp should open in a new tab with a draft. Nothing is sent until you send it.</p>
-              <p class="status-more">Did it not open? <a class="status-again" href="https://wa.me/918796689847" target="_blank" rel="noopener">Open it again<span class="vh"> (opens in a new tab)</span></a> <button class="status-copy" type="button" data-done="Copied. Paste it where you like.">Copy the message</button></p>
-            </div>
-          </form>
-        </section>
+          <div class="tp-spread" data-id="courtyard">
+            <div class="tp-pg l tp-pg-photo"><img class="tp-across" src="assets/img/take-part/open-spread-1536.webp" srcset="assets/img/take-part/open-spread-900.webp 900w, assets/img/take-part/open-spread-1536.webp 1536w" sizes="(max-width: 699px) 68vw, 70vw" width="1536" height="1024" alt="" loading="lazy" decoding="async"><i class="tp-dusk"></i></div>
+            <div class="tp-pg r tp-pg-photo"><img class="tp-across" src="assets/img/take-part/open-spread-1536.webp" srcset="assets/img/take-part/open-spread-900.webp 900w, assets/img/take-part/open-spread-1536.webp 1536w" sizes="(max-width: 699px) 68vw, 70vw" width="1536" height="1024" alt="" loading="lazy" decoding="async"><i class="tp-dusk"></i><div class="tp-nmbox"><span class="tp-nm" data-who="brand">Your brand</span></div><span class="tp-smp">Sample</span></div>
+          </div>
 
-        <section class="door-row row-list">
-          <fieldset class="elig">
-            <legend class="row-h">Am I eligible?</legend>
-            <p class="row-lede">Four things we will ask about. Tick the ones that are already true: each tick lights a window<span class="needs-js"> and goes into your message</span>. None of them holds the door shut.</p>
-            <div class="elig-tower">
-              <label class="check"><input type="checkbox" data-key="account" data-short="I have a DezignBank account or will create one"><span class="box" aria-hidden="true"></span><span>I have a DezignBank account, or will create one. It is free, and it is where the work is submitted.</span></label>
-              <label class="check"><input type="checkbox" data-key="own" data-short="the work is my own"><span class="box" aria-hidden="true"></span><span>The project is my own work, or my studio's. Built or unbuilt.</span></label>
-              <label class="check"><input type="checkbox" data-key="rights" data-short="I hold the rights"><span class="box" aria-hidden="true"></span><span>I hold the rights to the drawings and photographs.</span></label>
-              <label class="check"><input type="checkbox" data-key="images" data-short="images and a short description are ready"><span class="box" aria-hidden="true"></span><span>I can share high-resolution images and a short description.</span></label>
+          <div class="tp-spread" data-id="room">
+            <div class="tp-pg l tp-pg-read">
+              <p class="tp-run"><span>Matter</span><span>Sample</span></p>
+              <p class="tp-ask">What does a material know that a drawing does not?</p>
+              <img class="tp-cut" src="assets/img/rooms/07-matter-800.webp" width="800" height="600" alt="" loading="lazy" decoding="async">
+              <div class="tp-lines" aria-hidden="true"><i></i><i></i></div>
             </div>
-            <p class="elig-note">Student work and artworks count as projects. <a class="link-arrow" id="account" href="https://app.dezignbank.com/signup?onboarding_source=dot-magazine&amp;utm_source=dot-magazine&amp;utm_medium=website&amp;utm_campaign=dot-magazine&amp;utm_content=get-featured" target="_blank" rel="noopener">Create a DezignBank account <span class="ext" aria-hidden="true">↗</span><span class="vh"> (opens in a new tab)</span></a></p>
+            <div class="tp-pg r tp-pg-product"><img class="tp-full" src="assets/img/take-part/clay-block-1086.webp" srcset="assets/img/take-part/clay-block-640.webp 640w, assets/img/take-part/clay-block-1086.webp 1086w" sizes="(max-width: 699px) 49vw, 34vw" width="1086" height="1448" alt="" loading="lazy" decoding="async"><div class="tp-nmbox"><span class="tp-nm" data-low=".86" data-who="brand">Your brand</span></div><span class="tp-smp">Sample</span></div>
+          </div>
+
+          <div class="tp-spread" data-id="window">
+            <div class="tp-pg l tp-pg-open" data-ground="lime"><img class="tp-cut" src="assets/img/rooms/10-tectonics-800.webp" width="800" height="600" alt="" loading="lazy" decoding="async"><p class="tp-folio-l"><span>Sample</span></p></div>
+            <div class="tp-pg r tp-pg-half">
+              <div class="tp-half-top"><p class="tp-run"><span>Tectonics</span><span>Sample</span></p><p class="tp-ask">The intelligence of building.</p><div class="tp-lines" aria-hidden="true"><i></i><i></i></div></div>
+              <div class="tp-half-ad"><div class="tp-nmbox"><span class="tp-nm" data-who="brand">Your brand</span></div><span class="tp-smp">Sample</span><span class="tp-tile"><img src="assets/img/take-part/blue-tile-704.webp" width="704" height="1200" alt="" loading="lazy" decoding="async"></span></div>
+            </div>
+          </div>
+
+          <div class="tp-spread" data-id="dot">
+            <div class="tp-pg l tp-pg-read">
+              <p class="tp-run"><span>Palette</span><span>Sample</span></p>
+              <p class="tp-ask">An architect’s moodboard.</p>
+              <img class="tp-cut" src="assets/img/rooms/08-palette-800.webp" width="800" height="600" alt="" loading="lazy" decoding="async">
+              <div class="tp-lines" aria-hidden="true"><i></i><i></i></div>
+            </div>
+            <div class="tp-pg r tp-pg-mood"><img class="tp-mood" src="assets/img/take-part/moodboard-1800.webp" srcset="assets/img/take-part/moodboard-900.webp 900w, assets/img/take-part/moodboard-1800.webp 1800w" sizes="68vw" width="1800" height="1200" alt="" loading="lazy" decoding="async"><i class="tp-thread"></i><i class="tp-orange-dot"></i><div class="tp-tag"><span class="tp-tag-k">Sample tag</span><div class="tp-nmbox"><span class="tp-nm" data-who="brand">Your brand</span></div></div></div>
+          </div>
+
+          <div class="tp-spread" data-id="facade" data-closed="back">
+            <div class="tp-pg l tp-pg-back"><div class="tp-flat"><img src="assets/img/take-part/back-cover-1122.webp" srcset="assets/img/take-part/back-cover-640.webp 640w, assets/img/take-part/back-cover-1122.webp 1122w" sizes="(max-width: 699px) 49vw, 48vw" width="1122" height="1402" alt="" loading="lazy" decoding="async"><i class="tp-ink-blue"></i></div><div class="tp-nmbox"><span class="tp-nm" data-low=".9" data-who="brand">Your brand</span></div><span class="tp-smp">Sample</span></div>
+          </div>
+        </div>
+      </div>
+
+      
+      <div class="tp-panel" id="tpWork" data-panel="featured">
+        <i class="tp-at" id="featured"></i>
+        <h3 class="vh tp-h" id="tpWorkTitle" tabindex="-1">I design: get featured</h3>
+        <p class="tp-vow">Good work is published free. <em>It cannot be bought</em><b class="stop">.</b></p>
+        <form class="tp-form" id="tpFormWork" novalidate>
+          <p class="tp-field tp-field-name"><label for="tpName">Type your name or studio</label><input id="tpName" type="text" data-key="name" maxlength="100" autocomplete="name" autocapitalize="words" spellcheck="false" enterkeyhint="next" placeholder="Your name" aria-required="true" aria-describedby="tpNameErr"><span class="tp-err" id="tpNameErr" role="alert" hidden>Type your name first. It is all we need to start.</span></p>
+          <div class="tp-kinds"><p class="tp-from" id="tpFromWork" hidden><span class="tp-from-t"></span><button type="button" class="tp-from-x"><span aria-hidden="true">×</span></button></p>
+            <fieldset><legend>What kind of work?<span class="vh"> Optional. Choose it again to take it away.</span></legend>
+            <div class="tp-kind-row" id="tpKinds">
+              <label><input type="radio" name="tp-kind" value="house"><span>House</span></label>
+              <label><input type="radio" name="tp-kind" value="interior"><span>Interior</span></label>
+              <label><input type="radio" name="tp-kind" value="landscape"><span>Landscape</span></label>
+              <label><input type="radio" name="tp-kind" value="public"><span>Public space</span></label>
+              <label><input type="radio" name="tp-kind" value="heritage"><span>Heritage</span></label>
+              <label><input type="radio" name="tp-kind" value="art"><span>Art</span></label>
+              <label><input type="radio" name="tp-kind" value="student"><span>Student work</span></label>
+            </div><button class="tp-kinds-on" type="button" tabindex="-1" aria-hidden="true" hidden>→</button></fieldset></div>
+          <div class="tp-pair">
+            <p class="tp-field"><label for="tpCity">City</label><input id="tpCity" type="text" data-key="city" maxlength="40" autocomplete="address-level2" autocapitalize="words" spellcheck="false" enterkeyhint="next" placeholder="Optional"></p>
+            <p class="tp-field"><label for="tpLine">The work, in one line</label><input id="tpLine" type="text" data-key="about" maxlength="90" autocomplete="off" enterkeyhint="send" placeholder="Optional"></p>
+          </div>
+          <div class="tp-send">
+            <a class="btn" data-send="wa" href="https://wa.me/918796689847?text=Hello%20DOT.%20Magazine%2C%20I%20would%20like%20to%20tell%20you%20about%20a%20project%20for%20Issue%2001.%0AName%3A%20%0ACity%3A%20%0AAbout%20the%20work%3A%20" target="_blank" rel="noopener">Tell us on WhatsApp <span class="ext" aria-hidden="true">↗</span><span class="vh"> (opens in a new tab)</span></a>
+            <a class="tp-mail" data-send="mail" href="mailto:dot.magazine@dezignbank.com?subject=A%20project%20for%20DOT.%20Magazine%2C%20Issue%2001&amp;body=Hello%20DOT.%20Magazine%2C%20I%20would%20like%20to%20tell%20you%20about%20a%20project%20for%20Issue%2001.%0AName%3A%20%0ACity%3A%20%0AAbout%20the%20work%3A%20">or by email</a>
+          </div>
+          <p class="tp-note" role="status" data-wa="WhatsApp opens with your draft. Nothing is sent until you send it." data-mail="Your mail app opens with your draft. Nothing is sent until you send it.">Opens a draft. Nothing is sent until you send it.</p>
+          <a class="tp-more needs-js" href="#tpSteps">See the four steps</a>
+          <p class="tp-out" hidden><span>Did it not open?</span> <a class="tp-again" href="https://wa.me/918796689847" target="_blank" rel="noopener">Open it again<span class="vh"> (opens in a new tab)</span></a> <button class="tp-copy" type="button" data-done="Copied. Paste it where you like.">Copy the message</button></p>
+        </form>
+      </div>
+
+      
+      <div class="tp-panel" id="tpBrand" data-panel="brands">
+        <i class="tp-at" id="brands"></i>
+        <h3 class="vh tp-h" id="tpBrandTitle" tabindex="-1">I make: request to join</h3>
+        <form class="tp-form" id="tpFormBrand" novalidate>
+          <p class="tp-field tp-field-name"><label for="tpMaker">Type your brand</label><input id="tpMaker" type="text" data-key="brand" maxlength="100" autocomplete="organization" autocapitalize="words" spellcheck="false" enterkeyhint="next" placeholder="Your brand" aria-required="true" aria-describedby="tpMakerErr"><span class="tp-err" id="tpMakerErr" role="alert" hidden>Type your brand first. It is all we need to start.</span></p>
+          <p class="tp-from" id="tpFromBrand" hidden><span class="tp-from-t"></span><button type="button" class="tp-from-x"><span aria-hidden="true">×</span></button></p>
+          <fieldset class="tp-places"><legend class="vh">Choose a place in the magazine</legend>
+            <label class="tp-place"><input type="radio" name="tp-place" value="courtyard" checked><span class="tp-p-in"><svg viewBox="0 0 48 34" aria-hidden="true"><path class="tp-y" d="M2 2h22v30H2zM24 2h22v30H24z"/><path class="tp-o" d="M2 2h22v30H2zM24 2h22v30H24z"/></svg><b><span class="tp-the">The </span>Courtyard</b><small>Double-page spread</small></span></label>
+            <label class="tp-place"><input type="radio" name="tp-place" value="room"><span class="tp-p-in"><svg viewBox="0 0 48 34" aria-hidden="true"><path class="tp-y" d="M24 2h22v30H24z"/><path class="tp-o" d="M2 2h22v30H2zM24 2h22v30H24z"/></svg><b><span class="tp-the">The </span>Room</b><small>Single page</small></span></label>
+            <label class="tp-place"><input type="radio" name="tp-place" value="window"><span class="tp-p-in"><svg viewBox="0 0 48 34" aria-hidden="true"><path class="tp-y" d="M24 17h22v15H24z"/><path class="tp-o" d="M2 2h22v30H2zM24 2h22v30H24zM24 17h22"/></svg><b><span class="tp-the">The </span>Window</b><small>Half page</small></span></label>
+            <label class="tp-place"><input type="radio" name="tp-place" value="dot"><span class="tp-p-in"><svg viewBox="0 0 48 34" aria-hidden="true"><circle class="tp-y tp-y-dot" cx="35" cy="15" r="4.6"/><path class="tp-o" d="M2 2h22v30H2zM24 2h22v30H24z"/></svg><b><span class="tp-the">The </span>Dot</b><small>Tag in a moodboard</small></span></label>
+            <label class="tp-place"><input type="radio" name="tp-place" value="facade"><span class="tp-p-in"><svg viewBox="0 0 48 34" aria-hidden="true"><path class="tp-y" d="M13 2h22v30H13z"/><path class="tp-o" d="M13 2h22v30H13zM38 4v28"/></svg><b><span class="tp-the">The </span>Façade</b><small>Outside back cover</small></span></label>
           </fieldset>
-        </section>
-
-        <details class="next door-row" open>
-          <summary><span class="row-h">What happens next</span></summary>
-          <ol class="steps">
-            <li>Tell us your name, city and one line about the work</li>
-            <li>We reply with how to submit it on DezignBank</li>
-            <li>The DOT. team selects what goes in the fifteen rooms</li>
-            <li>Selected work is published in your name and stays in the archive</li>
-          </ol>
-        </details>
-      </article></div>
-
-      <div class="door-panel"><article id="brands" class="door door-b">
-        <header class="door-top">
-          <div class="door-title">
-            <p class="kicker">For material and product brands</p>
-            <h3 tabindex="-1">Request to <em>join</em><b class="stop">.</b></h3>
-            <p class="door-lede">What could an architect build with your product?</p>
+          <p class="tp-say needs-js" id="tpSay" aria-live="polite"><span class="tp-say-t">Both facing pages are yours: your product at scale and the space it transforms.</span> <span class="tp-say-k"><span class="tp-say-f">Double-page spread · </span><span class="tp-say-m">Print and digital</span></span></p>
+          <div class="tp-send">
+            <a class="btn" data-send="wa" href="https://wa.me/918796689847?text=Hello%20DOT.%20Magazine%2C%20we%20would%20like%20to%20request%20to%20join%20Issue%2001.%0ABrand%3A%20%0APlace%20we%20ask%20about%3A%20%0AProduct%20photo%20or%20link%3A%20" target="_blank" rel="noopener"><span>Ask about <span class="needs-js" data-ask>The Courtyard</span><span class="tp-plain">a place</span></span> <span class="ext" aria-hidden="true">↗</span><span class="vh"> on WhatsApp (opens in a new tab)</span></a>
+            <a class="tp-mail" data-send="mail" href="mailto:dot.magazine@dezignbank.com?subject=Request%20to%20join%20DOT.%20Magazine%2C%20Issue%2001&amp;body=Hello%20DOT.%20Magazine%2C%20we%20would%20like%20to%20request%20to%20join%20Issue%2001.%0ABrand%3A%20%0APlace%20we%20ask%20about%3A%20%0AProduct%20photo%20or%20link%3A%20">or by email</a>
           </div>
-          <figure class="door-fig"><span class="arch"><span class="arch-in"><img src="assets/img/door-maker-arch-900.webp" srcset="assets/img/door-maker-arch-600.webp 600w, assets/img/door-maker-arch-900.webp 900w, assets/img/door-maker-arch-1400.webp 1400w" sizes="(min-width: 1920px) 380px, 260px" width="900" height="1126" loading="lazy" decoding="async" alt="A maker setting one block, marked with an orange dot, into a clay lattice wall. Illustration generated for DOT."></span></span></figure>
-          <span class="door-n" aria-hidden="true">B</span>
-          <span class="door-datum" aria-hidden="true">▽ <b>+0.00</b></span>
-        </header>
+          <p class="tp-note" role="status" data-wa="WhatsApp opens with your draft. Add one product photo or a link. Nothing is sent until you send it." data-mail="Your mail app opens with your draft. Add one product photo or a link. Nothing is sent until you send it.">Opens a WhatsApp draft. Add one product photo or a link. Nothing is sent until you send it.</p>
+          <p class="tp-out" hidden><span>Did it not open?</span> <a class="tp-again" href="https://wa.me/918796689847" target="_blank" rel="noopener">Open it again<span class="vh"> (opens in a new tab)</span></a> <button class="tp-copy" type="button" data-done="Copied. Paste it where you like.">Copy the message</button></p>
+        </form>
+        <p class="tp-vow">Editorial space is never <em>for sale</em><b class="stop">.</b></p>
+      </div>
 
-        <section class="door-row row-form" aria-labelledby="askB">
-          <h4 class="row-h row-room" id="askB"><i class="lamp" aria-hidden="true"></i><span class="vh">Door B: </span>Who is at the door?</h4>
-          <div class="reach">
-            <p class="reach-head"><span class="reach-t">Who Issue 01 is planned to reach</span></p>
-            <dl class="reach-list">
-              <div><dt>Digital</dt><dd>About 15,000 architects and studio owners on our mailing list.</dd></div>
-              <div><dt>Print</dt><dd>Up to 2,000 complimentary copies for selected architects, studio owners, industry leaders and architecture colleges.</dd></div>
-            </dl>
-          </div>
-          <p class="for-room" id="forRoomB" data-template="Seen in Room {n} · {name}" hidden>Seen in Room 07 · Matter</p>
-
-          <div class="req">
-            <form class="req-form" id="reqForm" action="https://wa.me/918796689847" method="get" target="_blank" novalidate aria-describedby="fineBrands" data-draft="Hello DOT. Magazine, we would like to request to join Issue 01." data-room="Seen in: Room {n} {name}">
-              
-              <p class="field field-draft"><label for="reqText">Your request</label><textarea id="reqText" name="text" rows="4">Hello DOT. Magazine, we would like to request to join Issue 01.
-Brand:
-Product: </textarea></p>
-              <p class="field field-compose"><label for="reqBrand">Brand <span class="field-cue">Required</span></label><input id="reqBrand" type="text" data-key="brand" autocomplete="organization" placeholder="Your brand" required aria-required="true" aria-describedby="reqBrandErr"><span class="field-err" id="reqBrandErr" role="alert" hidden>Add your brand name so we know who is asking.</span></p>
-              <p class="field field-compose"><label for="reqProduct">Product <span class="field-cue">Optional</span></label><input id="reqProduct" type="text" data-key="product" autocomplete="off" placeholder="One product you want architects to see"></p>
-              <p class="verdict" id="verdictB" aria-live="polite" data-none="Your brand name is enough to start." data-all="Ready to send, {brand}." data-error="Add your brand name first. It is all we need to start.">Your brand name is enough to start.</p>
-              <p class="door-action">
-                <button class="btn" type="submit">Request on WhatsApp <span class="ext" aria-hidden="true">↗</span><span class="vh"> (opens in a new tab)</span></button>
-                <a class="btn btn-line alt-mail" href="mailto:dot.magazine@dezignbank.com?subject=Request%20to%20join%20DOT.%20Magazine%2C%20Issue%2001&amp;body=Hello%20DOT.%20Magazine%2C%20we%20would%20like%20to%20request%20to%20join%20Issue%2001.">Request by email <span class="arr" aria-hidden="true">→</span></a>
-              </p>
-              <p class="fine" id="fineBrands">Either one opens a draft with what you wrote here. You decide whether to send it. What you send is used only to answer you.</p>
-              <div class="status" id="statusBrands" role="status" hidden>
-                <p class="status-line" data-wa="WhatsApp should open in a new tab with a draft. Nothing is sent until you send it." data-mail="Your mail app should open with a draft. Nothing is sent until you send it.">WhatsApp should open in a new tab with a draft. Nothing is sent until you send it.</p>
-                <p class="status-more">Did it not open? <a class="status-again" href="https://wa.me/918796689847" target="_blank" rel="noopener">Open it again<span class="vh"> (opens in a new tab)</span></a> <button class="status-copy" type="button" data-done="Copied. Paste it where you like.">Copy the message</button></p>
-              </div>
-            </form>
-            <div class="tag tag-live" id="liveTag" role="group" aria-label="Sample tag, a preview of The Dot">
-              <p class="tag-kicker">Sample tag</p>
-              <p class="tag-brand">Your brand</p>
-              <p class="tag-name">Your product</p>
-            </div>
-          </div>
-        </section>
-
-        <section class="door-row row-list" aria-labelledby="placesLabel">
-          <h4 class="row-h" id="placesLabel">The five brand places</h4>
-          <p class="row-lede">Five planned formats for a brand in Issue 01. They are separate from the fifteen rooms of the contents.</p>
-          <ul class="places">
-            <li><i class="pg pg-spread" aria-hidden="true"></i><b>The Courtyard</b><span>Double-page spread. Print and digital.</span></li>
-            <li><i class="pg pg-page" aria-hidden="true"></i><b>The Room</b><span>Single page. Print and digital.</span></li>
-            <li><i class="pg pg-half" aria-hidden="true"></i><b>The Window</b><span>Half page. Print and digital.</span></li>
-            <li><i class="pg pg-back" aria-hidden="true"></i><b>The Façade</b><span>Outside back cover. Print and digital.</span></li>
-            <li><i class="pg pg-dot" aria-hidden="true"></i><b>The Dot</b><span>A tag on your product in an architect's moodboard. In the digital edition, it will open your product's page.</span></li>
-          </ul>
-        </section>
-
-        <details class="next door-row" open>
-          <summary><span class="row-h">What happens next</span></summary>
-          <ol class="steps">
-            <li>You send the request. Your brand name is enough to start</li>
-            <li>The DOT. team replies with the five brand places for Issue 01</li>
-            <li>You choose a place and the team confirms it with you</li>
-            <li>Your brand appears in that place: a page in print and digital, or The Dot on your product in an architect's moodboard</li>
-          </ol>
-        </details>
-      </article></div>
+      
+      <div class="tp-under" data-panel="featured">
+        <p class="tp-under-k">One project becomes (see the sample)</p>
+        <ul class="tp-gets">
+          <li><a data-to="p/03-take-a-seat/" href="sample/p/03-take-a-seat/" target="_blank" rel="noopener">an opening picture<span class="vh"> (sample, opens in a new tab)</span></a></li>
+          <li><a data-to="p/04-in-pictures/" href="sample/p/04-in-pictures/" target="_blank" rel="noopener">many views<span class="vh"> (sample, opens in a new tab)</span></a></li>
+          <li><a data-to="p/09-pictures/" href="sample/p/09-pictures/" target="_blank" rel="noopener">share cards<span class="vh"> (sample, opens in a new tab)</span></a></li>
+          <li><a data-to="p/04-in-pictures/tower/" href="sample/p/04-in-pictures/tower/" target="_blank" rel="noopener">its own link<span class="vh"> (sample, opens in a new tab)</span></a></li>
+        </ul>
+      </div>
+      <dl class="tp-under tp-reach" data-panel="brands">
+        <div><dt>Planned in digital</dt><dd><b>50,000+</b><span class="tp-wide">studios, colleges and architects across the industry</span><span class="tp-thin">studios, colleges, architects</span></dd></div>
+        <div><dt>Planned in print, up to</dt><dd><b>2,000</b><span class="tp-wide">copies, sent free to senior architects and top colleges</span><span class="tp-thin">free copies to senior architects, top colleges</span></dd></div>
+      </dl>
     </div>
 
-    <div class="join-foot">
-      <div class="vow-block">
-        <p class="vow">Editorial space is never for sale<b class="stop">.</b></p>
-        <p class="vow-note">The DOT. team selects what goes in the fifteen rooms. Brands join through the five brand places.</p>
-      </div>
-      <div class="asks" id="ask" tabindex="-1">
-        <div class="ask">
-          <p class="ask-q">Just here to read?</p>
-          <p class="ask-a">Issue 01 will be free to read online. Ask, and we will tell you when it is out.</p>
-          <p class="ask-links"><a class="link-arrow" href="mailto:dot.magazine@dezignbank.com?subject=Tell%20me%20when%20Issue%2001%20is%20out&amp;body=Hello%20DOT.%20Magazine%2C%20please%20tell%20me%20when%20Issue%2001%20is%20out." aria-describedby="fineRead">Ask by email <span class="arr" aria-hidden="true">→</span></a> <a class="link-arrow" href="https://wa.me/918796689847?text=Hello%20DOT.%20Magazine%2C%20please%20tell%20me%20when%20Issue%2001%20is%20out." target="_blank" rel="noopener" aria-describedby="fineRead">Ask on WhatsApp <span class="ext" aria-hidden="true">↗</span><span class="vh"> (opens in a new tab)</span></a></p>
-        </div>
-        <div class="ask">
-          <p class="ask-q">Running a competition or a gathering?</p>
-          <p class="ask-a">Tell the DOT. team about it for Horizon, the room for the design calendar.</p>
-          <p class="ask-links"><a class="link-arrow" href="mailto:dot.magazine@dezignbank.com?subject=A%20competition%20or%20gathering%20for%20the%20design%20calendar&amp;body=Hello%20DOT.%20Magazine%2C%20I%20would%20like%20to%20tell%20you%20about%20a%20competition%20or%20gathering%20for%20the%20design%20calendar." aria-describedby="fineRead">Tell us by email <span class="arr" aria-hidden="true">→</span></a> <a class="link-arrow" href="https://wa.me/918796689847?text=Hello%20DOT.%20Magazine%2C%20I%20would%20like%20to%20tell%20you%20about%20a%20competition%20or%20gathering%20for%20the%20design%20calendar." target="_blank" rel="noopener" aria-describedby="fineRead">Tell us on WhatsApp <span class="ext" aria-hidden="true">↗</span><span class="vh"> (opens in a new tab)</span></a></p>
-        </div>
-        <p class="fine" id="fineRead">Each opens a draft. You decide whether to send it. What you send is used only to answer you.</p>
+    
+    <div class="tp-next" data-panel="featured">
+      <figure class="tp-next-pic"><img src="assets/img/door-architect-stand-900.webp" srcset="assets/img/door-architect-stand-600.webp 600w, assets/img/door-architect-stand-900.webp 900w, assets/img/door-architect-stand-1400.webp 1400w" sizes="(min-width: 1080px) 44vw, 100vw" width="900" height="1126" loading="lazy" decoding="async" alt="An architect drawing at a board on a stone terrace, in front of an orange sun. Illustration generated for DOT."></figure>
+      <div>
+        <h3 id="tpSteps" tabindex="-1">Four steps <em>to being published</em><b class="stop">.</b></h3>
+        <ol class="tp-steps">
+          <li><b>1</b><p><strong>Send your name,</strong> your city and one line about the work.</p></li>
+          <li><b>2</b><div><small>Month one</small><p><strong>Submit on DezignBank,</strong> the network behind DOT. <a class="link-arrow" id="account" href="https://app.dezignbank.com/signup?onboarding_source=dot-magazine&amp;utm_source=dot-magazine&amp;utm_medium=website&amp;utm_campaign=dot-magazine&amp;utm_content=get-featured" target="_blank" rel="noopener">Open a free account <span class="ext" aria-hidden="true">↗</span><span class="vh"> (opens in a new tab)</span></a></p></div></li>
+          <li><b>3</b><div><small>Month two</small><p><strong>The DOT. team selects.</strong></p></div></li>
+          <li><b>4</b><div><small>Month three</small><p><strong>Selected work is published in your name.</strong> It stays in the free archive.</p></div></li>
+        </ol>
+        <p class="tp-ready"><strong>Have ready:</strong> your own work, built or unbuilt; the rights to its drawings and photographs; high-resolution images; a short description. Student work and artworks count as projects.</p>
       </div>
     </div>
+
+    <div class="tp-next" data-panel="brands">
+      <figure class="tp-next-pic"><img src="assets/img/take-part/orange-table-1760.webp" srcset="assets/img/take-part/orange-table-900.webp 900w, assets/img/take-part/orange-table-1760.webp 1760w" sizes="(min-width: 1080px) 52vw, 100vw" width="1760" height="1480" loading="lazy" decoding="async" alt="The same sample spread in the printed magazine and on a phone, on an orange disc. Illustration generated for DOT."></figure>
+      <div>
+        <h3>Three steps <em>to your place</em><b class="stop">.</b></h3>
+        <ol class="tp-steps">
+          <li><b>1</b><p><strong>Send one product photo</strong> or a link.</p></li>
+          <li><b>2</b><p><strong>Not sure?</strong> We help you choose.</p></li>
+          <li><b>3</b><p><strong>We confirm</strong> availability and placement.</p></li>
+        </ol>
+        <div class="tp-twice needs-js">
+          <a class="btn" id="tpTwice" href="https://wa.me/918796689847?text=Hello%20DOT.%20Magazine%2C%20we%20would%20like%20to%20request%20to%20join%20Issue%2001.%0ABrand%3A%20%0APlace%20we%20ask%20about%3A%20%0AProduct%20photo%20or%20link%3A%20" target="_blank" rel="noopener"><span>Ask about <span data-ask>The Courtyard</span></span> <span class="ext" aria-hidden="true">↗</span><span class="vh"> on WhatsApp (opens in a new tab)</span></a>
+          <p class="tp-note" id="tpTwiceNote" role="status"></p>
+        </div>
+        <p class="tp-ready"><a class="link-arrow" id="tpSee" data-to="p/05-courtyard/" href="sample/p/05-courtyard/" target="_blank" rel="noopener">See <span>The Courtyard</span> in the sample <span class="ext" aria-hidden="true">↗</span><span class="vh"> (opens in a new tab)</span></a></p>
+      </div>
+    </div>
+
+    <aside class="tp-reader" id="ask" tabindex="-1" aria-label="For readers and for the design calendar">
+      <p><strong>Just here to read?</strong> Ask for news of <span class="nb">Issue 01</span> <span class="nb"><a href="https://wa.me/918796689847?text=Hello%20DOT.%20Magazine%2C%20please%20tell%20me%20when%20Issue%2001%20is%20out." target="_blank" rel="noopener">on WhatsApp<span class="vh"> (opens in a new tab)</span></a> or <a href="mailto:dot.magazine@dezignbank.com?subject=Tell%20me%20when%20Issue%2001%20is%20out&amp;body=Hello%20DOT.%20Magazine%2C%20please%20tell%20me%20when%20Issue%2001%20is%20out.">by email</a>.</span></p>
+      <p><strong>Running a competition or a gathering?</strong> Tell us <span class="nb"><a href="https://wa.me/918796689847?text=Hello%20DOT.%20Magazine%2C%20I%20would%20like%20to%20tell%20you%20about%20a%20competition%20or%20gathering%20for%20the%20design%20calendar." target="_blank" rel="noopener">on WhatsApp<span class="vh"> (opens in a new tab)</span></a> or <a href="mailto:dot.magazine@dezignbank.com?subject=A%20competition%20or%20gathering%20for%20the%20design%20calendar&amp;body=Hello%20DOT.%20Magazine%2C%20I%20would%20like%20to%20tell%20you%20about%20a%20competition%20or%20gathering%20for%20the%20design%20calendar.">by email</a>.</span></p>
+      <p class="tp-plan">What you send is used only to answer you. <span class="nb">Issue 01</span> arrives in 2027. Three editions, one each quarter. Then monthly. Dates, places and numbers are planned and may change. Illustrations are generated for DOT.; sample products are unbranded.</p>
+    </aside>
   </section>
 </main>
 
@@ -650,6 +654,7 @@ Product: </textarea></p>
         <ul>
           <li><a href="#featured"><small>For your work</small>Get featured</a></li>
           <li><a href="#brands"><small>For your brand</small>Request to join</a></li>
+          <li><a href="#ask"><small>For reading</small>Tell me when it is out</a></li>
         </ul>
       </div>
       <div>

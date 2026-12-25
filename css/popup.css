@@ -101,9 +101,10 @@
   #sample.is-live .sp-copy{top:calc(var(--top) + 25px);right:var(--pad)}
   #sample.is-live .sp-copy p{position:static;width:auto;max-width:30em;margin-top:12px}
   #sample .sp-stop:first-of-type .sp-copy p{font-size:clamp(15px,4.35vw,18px)}
-  #sample.is-live .sp-copy p.sp-ways{margin-top:6px;line-height:36px}
-  #sample .sp-ways a{min-height:36px} #sample .sp-ways a::after{inset:0 -4px}
-  #sample.is-live .sp-stop:nth-of-type(4) .sp-ways a::after{inset:-4px -4px}
+  #sample .sp-copy p.sp-ways{line-height:40px} #sample.is-live .sp-copy p.sp-ways{margin-top:4px}
+  #sample .sp-ways a{line-height:32px} #sample .sp-ways a::after{inset:0 -4px -12px} #sample .sp-ways a.sp-up::after{inset:-12px -4px 0}
+  #sample .sp-ways a[data-to^="p/07"]::after{left:-5px;right:-13px}
+  #sample.is-live .sp-stop:nth-of-type(4) .sp-ways a::after{inset:-6px -4px}
   #sample.is-live .sp-more{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
   #sample.is-live .sp-acts{top:auto;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:var(--pad);right:var(--pad);flex-wrap:nowrap;gap:0;align-items:stretch}
   #sample.is-live .sp-acts .sp-link{display:none}

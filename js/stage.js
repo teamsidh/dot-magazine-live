@@ -1,5 +1,6 @@
 
 const LUMA = [0.299, 0.587, 0.114];
+const PAPERED = new Set(['palette', 'tectonics']);
 export const LOOK = {
   angle: 30,
   paperCut: 0.035,
@@ -209,7 +210,7 @@ uniform vec4 uH;       /* sun key lo, sun key hi, tone gain, local contrast */
 uniform vec4 uLife;    /* time, foliage sway, sun rim shimmer, blue shimmer */
 uniform vec4 uVel;     /* camera travel in screen-grid space (unit x, y), dot stretch, ink breathing */
 uniform vec4 uFx;      /* this room's own event: aged (1 = sepia … 0), unripe greens (1 … 0), light sweep position, light sweep strength */
-uniform vec4 uFx2;     /* a second event: kind (1 contours, 2 swatches, 3 blocks, 4 pixels), progress 0…1, -, - */
+uniform vec4 uFx2;     /* a second event: kind (1 contours, 2 swatches, 3 blocks, 4 pixels), progress 0…1, 1 = this picture holds the page's paper in its openings, - */
 uniform vec4 uLamp;    /* the dot as a light: x (picture heights), y, strength, 1 while the reader holds the sun away from its place */
 uniform vec4 uMis;     /* at speed the colour slips out of register along the travel: uv offset x, y, ink roughness (cells), - */
 uniform sampler2D uDepth;   /* this room's depth map in the top half of the texture (white = near, black = nothing there) */
@@ -416,6 +417,7 @@ void main(){
         k += uLamp.z * (clamp(slope, -.46, .55) * fall + .1 * exp(-dl * dl * 9.)) * (1. - sn);
       }
       if (uAct.y > 0. && uAct.x > 12.5 && uAct.x < 13.5) k += uAct.y * .5 * exp(-sq((length(p - uAct.zw) - uAct2.x) / .05)) * (1. - sn);      /* Keystone: what the reader sends reaches the keystone and runs on through the stone */
+      if (uFx2.z > 0.) k = mix(k, 1., 1. - smoothstep(.03, .09, distance(c0, vec3(.965, .945, .906))));      /* the paper seen through an opening of the model is the page itself: no light falls on it */
       c0 *= k;
       if (uAct.y > 0.) {
         float l = dot(c0, vec3(.299, .587, .114)), ns = 1. - sn;
@@ -993,7 +995,7 @@ export function createStage(canvas, options = {}) {
       gl.uniform4f(u.uF, L.tone, s.alpha === false ? 0 : L.minCover, L.shadow, built >= 1 ? 0 : 1 - smooth(0, L.sunOnly, built));
       gl.uniform4f(u.uG, s.sunR, L.sunPale, L.sunRim, L.sunRimCells / cells);
       gl.uniform4f(u.uFx, s.fx.aged, s.fx.raw, s.fx.sweep, s.fx.light);
-      gl.uniform4f(u.uFx2, s.fx.kind || 0, unit01(s.fx.k, 1), 0, 0);
+      gl.uniform4f(u.uFx2, s.fx.kind || 0, unit01(s.fx.k, 1), PAPERED.has(s.id) ? 1 : 0, 0);
       const held = lamp.hold > 0 && lamp.id === s.id ? clamp(lamp.hold, 0, 1) : 0;
       const lpx = (held > 0 ? ox + ((lamp.x - sx) / sh - ox) * held : ox) + s.lampOff[0], lpy = (held > 0 ? oy + ((lamp.y - sy) / sh - oy) * held : oy) + s.lampOff[1];
       const ac = s.act, acK = built > 0.55 && ac.kind ? clamp(ac.k, 0, 1) : 0;

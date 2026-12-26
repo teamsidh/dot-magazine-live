@@ -17,7 +17,7 @@ export function init(ctx) {
   if (!host) return;
   know(ctx.issue.pictures);
   const labelOf = (id) => ctx.picture(id).label;
-  const app = document.createElement("div"); app.className = "popup"; app.innerHTML = markup(labelOf, ctx.canHover()); host.append(app);
+  const app = document.createElement("div"); app.className = "popup"; app.innerHTML = markup(labelOf, ctx.canHover(), ctx.href("link", "featured")); host.append(app);
   const $ = (q) => app.querySelector(q), list = (key) => $(`[data-list="${key}"]`), word = (key) => $(`[data-word="${key}"]`);
   const card = $(".popup__card"), table = $(".popup__table"), hint = $(".popup__hint"), status = $(".popup__status"), zoom = $("#card-zoom"), chooser = $("input[type=file]");
   const root = document.documentElement, still = matchMedia("(prefers-reduced-motion: reduce)"), narrow = matchMedia("(max-width: 559px), (max-width: 699px) and (min-height: 501px)"), beside = matchMedia("(min-width: 1100px)");
@@ -82,7 +82,7 @@ export function init(ctx) {
     const f = state.frame[kind()]; zoom.min = kind() === "cut" ? 60 : 100; zoom.value = Math.round(f.z * 100); zoom.setAttribute("value", zoom.value); zoom.setAttribute("aria-valuetext", zoom.value + " per cent");
     $('[data-do="centre"]').disabled = f.x === 0 && f.y === 0 && f.z === 1;
     $('[data-do="undo"]').disabled = !history.length; $('[data-do="again"]').disabled = same(state, FIRST);
-    $("[data-copy]").hidden = state.pic === "own";
+    $("[data-copy]").hidden = state.pic === "own"; $("[data-featured]").hidden = state.pic !== "own";
     const w = [state.words.title, state.words.studio].filter(Boolean).join(", ");
     card.setAttribute("aria-label", `Your card: ${w || "no words"}. ${LOOKS[state.look]}, ${PAPERS[state.paper].name}, ${SHAPES[state.shape].name}. Arrow keys move the picture, plus and minus change its size.`);
   }

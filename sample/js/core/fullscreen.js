@@ -45,7 +45,7 @@ export function init(ctx) {
     const first = ctx.turn.current.index === 0, last = ctx.turn.current.index === ctx.turn.views().length - 1;
     edges[0].hidden = !active || first;
     edges[1].hidden = !active;
-    edges[1].setAttribute("aria-label", last ? "Finish · The full magazine" : "Next page");
+    edges[1].setAttribute("aria-label", last ? "Finish · What Issue 01 will have" : "Next page");
   }
   const quiet = () => !active || layers.size || ctx.guide?.isOpen || document.querySelector("dialog[open]") || ctx.router.current?.kind !== "page";
   const shown = () => hud.classList.contains("is-on");

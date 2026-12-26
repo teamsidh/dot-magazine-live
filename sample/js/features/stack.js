@@ -128,7 +128,7 @@ export function init(ctx) {
   }, {passive:false});
   let drag;
   list.addEventListener("pointerdown", e => {
-    if (!e.isPrimary || e.button || e.target.closest("button,.hotspot,.reveal__handle,.btn,input")) return;
+    if (e.pointerType === "touch" || !e.isPrimary || e.button || e.target.closest("button,.hotspot,.reveal__handle,.btn,input")) return;
     drag = {x:e.clientX,y:e.clientY,id:e.pointerId};
   });
   list.addEventListener("pointermove", e => {

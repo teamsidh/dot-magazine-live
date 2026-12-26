@@ -109,23 +109,26 @@ export function init(ctx) {
     ctx.media?.play(film,true);
   });
   for (const type of ["pause", "error"]) film.addEventListener(type, () => syncFilm(false), true);
+  function goTo(target) {
+    target.scrollIntoView({block:"start",behavior:"instant"});
+    target.focus({preventScroll:true});
+  }
   room.addEventListener("click", e => {
     const link = e.target.closest('a[href^="#"]');
     if (!link) return;
     e.preventDefault();
     stopFilm();
-    const target = room.querySelector(link.hash);
-    target.scrollIntoView({block:"start",behavior:"instant"});
-    target.focus({preventScroll:true});
+    goTo(room.querySelector(link.hash));
   });
   ctx.bus.on("view", () => { choose(null); stopFilm(); });
-  ctx.bus.on("route", ({route}) => {
+  ctx.bus.on("route", ({route,cause}) => {
     document.querySelector(".locate-dialog[open]")?.close();
     const n = route.hash?.match(/^#feature-(11|12|13)$/)?.[1];
     if (n) {
       ctx.feature?.(n);
       ctx.pageEl(route.page).scrollTop = 0;
     }
+    if (cause !== "pop" && route.page === "08" && ["#room-title","#window-title"].includes(route.hash)) goTo(room.querySelector(route.hash));
     if (route.page !== "08" || route.kind !== "page") stopFilm();
   });
   ctx.places = { loupe, stopFilm, clear:()=>choose(null) };

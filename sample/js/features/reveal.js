@@ -8,7 +8,7 @@ export function init(ctx) {
   frame.querySelector(".pic__open").append(over);
   frame.insertAdjacentHTML("beforeend", `
     <input class="reveal__range" type="range" min="0" max="100" step="1" value="50" aria-label="Drawing to picture">
-    <span class="reveal__handle" aria-hidden="true"><span class="reveal__knob">↔</span></span>`);
+    <span class="reveal__handle" data-no-turn aria-hidden="true"><span class="reveal__knob">↔</span></span>`);
   const range = frame.querySelector(".reveal__range"), handle = frame.querySelector(".reveal__handle");
   const buttons = [...page.querySelectorAll(".drawing-tools [data-set]")];
   let value;

@@ -7,7 +7,7 @@
     <header class="room__head">
       <p class="kicker">Full page {{sample}}</p>
       <h1 class="display" id="room-title" tabindex="-1">The Room<span class="stop">.</span></h1>
-      <p class="room__brand"><span class="ph">Your brand</span></p>
+      <p class="room__brand"><span class="ph">Your brand</span>{{ask:room}}</p>
     </header>
     <div class="room__media">
       {{pic:room|class=room__art pic--quiet;sizes=(min-width: 1100px) 40vw, 100vw}}
@@ -27,7 +27,7 @@
       <div class="window__text">
         <p class="kicker">Half page {{sample}}</p>
         <h2 class="h2" id="window-title" tabindex="-1">The Window<span class="stop">.</span></h2>
-        <p class="window__brand"><span class="ph">Your brand</span></p>
+        <p class="window__brand"><span class="ph">Your brand</span>{{ask:window}}</p>
       </div>
       {{pic:window|class=window__art pic--quiet;card;sizes=(min-width: 1100px) 24vw, 100vw}}
     </aside>

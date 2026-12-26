@@ -14,7 +14,7 @@ const KINDS = [
 const PLACES = new Map([
   ["courtyard", { name: "The Courtyard", format: "double-page spread", line: "Both facing pages are yours: your product at scale and the space it transforms.", media: "Print and digital", sample: "p/05-courtyard/" }],
   ["room", { name: "The Room", format: "single page", line: "One product: its form, its finish and where to use it.", media: "Print and digital", sample: "p/08-the-room/" }],
-  ["window", { name: "The Window", format: "half page", line: "One colour or texture, with a close-up and a caption.", media: "Print and digital", sample: "p/08-the-room/window/" }],
+  ["window", { name: "The Window", format: "half page", line: "One colour or texture, with a close-up and a caption.", media: "Print and digital", sample: "p/08-the-room/#window-title" }],
   ["dot", { name: "The Dot", format: "tag in a moodboard", line: "An architect selects your product. A reader taps the dot, and it opens your product’s page.", media: "Digital only", sample: "p/07-the-dot/" }],
   ["facade", { name: "The Façade", format: "outside back cover", line: "The magazine closes. Your brand stays in view.", media: "Print and digital", sample: "p/10-the-facade/" }],
 ]);

@@ -17,6 +17,7 @@ export function createMarkup(issue, manifest, root = "") {
     story: (pageId) => `p/${pages.get(pageId).slug}/story/`,
     finish: () => `p/${pages.get("10").slug}/finish/`,
     link: (name) => issue.links[name],
+    ask(place) { if (!issue.places[place]) throw new Error(`unknown brand place ${place}`); return issue.links.brands.replace("#", `?place=${place}#`); },
   };
   const href = (kind, a, b) => { const s = root + path[kind](a, b); return /^[a-z]+:\/\//i.test(s) ? new URL(s).href : s; };
   const cardHref = (id) => { if (!P[id]) throw new Error(`unknown picture ${id}`); return `${href("page", "09")}?card=${id}#feature-15`; };
@@ -25,6 +26,7 @@ export function createMarkup(issue, manifest, root = "") {
   function pointCard(link, id) {
     link.href = cardHref(id); link.dataset.card = id; link.lastElementChild.textContent = cardName(id);
   }
+  const ask = (place) => `<a class="ask-place" href="${href("ask", place)}">Ask for ${esc(issue.places[place])}</a>`;
   const src = (id, w, phone) => `${root}assets/pics/${id}${phone ? "-phone" : ""}-${w}.webp`;
   const srcset = (id, widths, phone) => widths.map((w) => `${src(id, w, phone)} ${w}w`).join(", ");
   const parseOpts = (s = "") => Object.fromEntries(s.split(";").filter(Boolean).map((kv) => { const i = kv.indexOf("="); return i < 0 ? [kv.trim(), true] : [kv.slice(0, i).trim(), kv.slice(i + 1).trim()]; }));
@@ -85,7 +87,7 @@ export function createMarkup(issue, manifest, root = "") {
     if (page.spread) attrs.push(`data-spread-side="${page.spread}"`);
     const turn = `<nav class="page__turn" aria-label="Pages">` +
       (prev ? `<a href="${href("page", prev.id)}" rel="prev">Page ${prev.id}: ${esc(prev.title)}</a>` : `<span></span>`) +
-      (next ? `<a href="${href("page", next.id)}" rel="next">Page ${next.id}: ${esc(next.title)}</a>` : `<a href="${href("finish")}">The full magazine</a>`) + `</nav>`;
+      (next ? `<a href="${href("page", next.id)}" rel="next">Page ${next.id}: ${esc(next.title)}</a>` : `<a href="${href("finish")}">What Issue 01 will have</a>`) + `</nav>`;
     return `<article ${attrs.join(" ")}>\n${inner.trim()}\n${turn}\n</article>`;
   }
   function meta(r) {
@@ -116,6 +118,7 @@ export function createMarkup(issue, manifest, root = "") {
         case "img": return img(arg.trim(), o);
         case "thumb": return thumb(arg.trim(), o);
         case "card": return card(arg.trim());
+        case "ask": return ask(arg.trim());
         case "feature": return featureLine(arg.trim());
         case "features": return featuresList();
         case "sample": return `<span class="chip chip--sample">Sample</span>`;
@@ -124,5 +127,5 @@ export function createMarkup(issue, manifest, root = "") {
       }
     });
   }
-  return { path, href, src, img, pic, card, pointCard, thumb, featureLine, featuresList, wrapPage, expand, esc, meta };
+  return { path, href, src, img, pic, card, pointCard, ask, thumb, featureLine, featuresList, wrapPage, expand, esc, meta };
 }

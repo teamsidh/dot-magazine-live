@@ -374,6 +374,7 @@ export function init(ctx) {
     else if (e.key === "End" && e.target === document.body) { e.preventDefault(); ctx.router.go({ kind: "page", page: issue.pages.at(-1).id }, { via: "key" }); }
   });
   const noDrag = (t) => t.closest?.("input, textarea, select, [contenteditable], [data-keys], [data-no-turn], video");
+  const noSwipe = (e) => { const own = noDrag(e.target); return own && !(e.pointerType === "touch" && own.matches("[data-swipe], [data-swipe] video")); };
   function scrollsX(t, dir) {
     for (let el = t; el && el !== host; el = el.parentElement) {
       if (el.scrollWidth > el.clientWidth + 2) {
@@ -405,7 +406,7 @@ export function init(ctx) {
   }
   let drag = null;
   host.addEventListener("pointerdown", (e) => {
-    if (!e.isPrimary || (e.pointerType === "mouse" && e.button !== 0) || blocked() || noDrag(e.target)) return;
+    if (!e.isPrimary || (e.pointerType === "mouse" && e.button !== 0) || blocked() || noSwipe(e)) return;
     if (e.pointerType === "mouse" && scrollsX(e.target, 0)) return;
     if (running) running.hurry ? running.hurry() : settleRunning();
     drag = { id: e.pointerId, type: e.pointerType, x0: e.clientX, y0: e.clientY, dx: 0, p: 0, mode: "pending", samples: [[e.timeStamp, e.clientX]], target: e.target };

@@ -1,5 +1,5 @@
 
-const DUR = 5000;
+const DUR = 5000, READ = 25000;
 export function init(ctx) {
   const { markup, issue } = ctx;
   const { esc } = markup;
@@ -9,6 +9,7 @@ export function init(ctx) {
     ...ctx.page("04").stack,
   ];
   const end = slides.length - 1;
+  const stay = () => slides[i].title ? READ : DUR;
   let i = 0, route, opener, elapsed = 0, last = 0, raf = 0, paused = true;
   let down, timer;
   const el = document.createElement("div");
@@ -40,8 +41,8 @@ export function init(ctx) {
   function tick(now) {
     if (paused || !route) return;
     elapsed += now-(last || now); last = now;
-    segs[i].style.transform = "scaleX("+Math.min(1,elapsed/DUR)+")";
-    if (elapsed >= DUR) go(i+1);
+    segs[i].style.transform = "scaleX("+Math.min(1,elapsed/stay())+")";
+    if (elapsed >= stay()) go(i+1);
     else raf = requestAnimationFrame(tick);
   }
   function pause(value, explicit = false) {
@@ -100,7 +101,7 @@ export function init(ctx) {
       stage.innerHTML = `<div class="story__inner">
         <p class="kicker">Sample edition · The architect's feature</p>
         <h2 class="display">Take a seat<span class="stop">.</span></h2>
-        <p class="lede">A stair that turns into a place to read.</p>
+        <p class="story__text"><span class="chip chip--sample">Sample text</span>${esc(ctx.page("03").story)}</p>
         <p>Words and pictures <span class="ph">Your studio</span></p>
         <p>Illustrations of imagined buildings, generated for DOT.</p>
       </div>`;

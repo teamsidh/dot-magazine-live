@@ -22,7 +22,7 @@ export function init(root, { quiet = () => false, change = (fn) => fn(), turned 
     clearTimeout(later); later = 0;
     const r = root.getBoundingClientRect(), h = stage.offsetHeight; if (dead || !h || r.top > h * 0.5 || r.bottom < h * 0.5) return;
     if (sure !== true && location.hash !== "#sample") { later = setTimeout(keep, 700); return; }
-    const p = [+(-r.top / Math.max(1, r.height - h)).toFixed(5), here()], was = history.state && history.state.dotSample;
+    const p = [+(-r.top / Math.max(1, r.height - h)).toFixed(5), pop.rest ?? here()], was = history.state && history.state.dotSample;
     if (location.hash === "#sample" && Array.isArray(was) && was[0] === p[0] && was[1] === p[1]) return;
     try { history.replaceState({ ...history.state, dotSample: p, dotStill: null }, "", location.pathname + location.search + "#sample"); } catch (e) {   }
   }

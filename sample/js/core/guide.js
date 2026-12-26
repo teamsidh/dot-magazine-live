@@ -1,7 +1,7 @@
 export function init(ctx) {
   const fine = () => ctx.canHover();
   const steps = [
-    {target:"turn",text:()=> ctx.turn.current.pages.includes("10") ? "This is the sample. Finish opens the full magazine invitation." : fine() ? "This is the sample. Click Next or use the arrow keys." : "This is the sample. Swipe or tap Next."},
+    {target:"turn",text:()=> ctx.turn.current.pages.includes("10") ? "This is the sample. Finish shows what Issue 01 will have." : fine() ? "This is the sample. Click Next to turn the page." : "This is the sample. Swipe or tap Next to turn the page."},
     {target:"contents",text:()=>"Open Contents to find all ten pages and sixteen features."},
     {target:"brands",page:"07",text:()=>`Turn Brands on. ${fine() ? "Hover over" : "Tap"} the picture once to see every product name.`},
     {target:"picture",page:"03",text:()=>`${fine() ? "Click" : "Tap"} the reader to zoom in or share just this picture.`},
@@ -22,7 +22,7 @@ export function init(ctx) {
       <div class="guide__actions">
         <button class="btn btn--ghost guide__skip" type="button">Skip</button>
         <button class="guide__reset" type="button" hidden>Reset trail</button>
-        <button class="btn btn--solid guide__next" type="button">Next</button>
+        <button class="btn btn--solid guide__next" type="button">Next tip</button>
       </div>
     </div>`;
   document.body.append(root);
@@ -99,7 +99,7 @@ export function init(ctx) {
     nEl.textContent = index + 1;
     text.textContent = step.text();
     pips.forEach((p,k) => p.classList.toggle("is-on",k<=index));
-    nextBtn.textContent = index === steps.length-1 ? "Done":"Next";
+    nextBtn.textContent = index === steps.length-1 ? "Done":"Next tip";
     resetBtn.hidden = !(index===4 && origin.replay);
     ctx.chrome.wake();
     position();
@@ -184,7 +184,7 @@ export function init(ctx) {
   for (const type of ["pointerdown","keydown","wheel"]) addEventListener(type,cancel,{once:true,passive:true,capture:true});
   ctx.bus.on("route", ({route,cause}) => {
     cancel();
-    if (cause!=="start" || route.kind!=="page" || route.hash || ctx.store.get("guide")) return;
+    if (cause!=="start" || route.kind!=="page" || route.page!=="01" || route.hash || ctx.store.get("guide")) return;
     const test = key => {try { window[key].setItem("dot-final:storage","1"); window[key].removeItem("dot-final:storage"); return true; } catch {return false;}};
     if(!test("localStorage") && !test("sessionStorage")) return;
     timer = setTimeout(()=>{

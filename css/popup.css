@@ -59,6 +59,7 @@
 #sample.is-live .sp-stop{display:block;inset:0;margin:0;pointer-events:none}
 #sample.is-live .sp-copy{position:absolute;z-index:3;left:var(--sp-l);top:calc(var(--top) + 38px);opacity:0;pointer-events:none;transition:opacity .16s linear}
 #sample.is-live .is-on .sp-copy{opacity:1;pointer-events:auto;transition:opacity .34s linear .12s}
+#sample.is-back,#sample.is-back *{transition:none!important}
 #sample.is-gl .sp-copy,#sample.is-gl .sp-stage>.sp-acts{transition:none!important}
 #sample.is-live :is(h2,h3){font-size:var(--h);white-space:nowrap}
 #sample.is-live .sp-copy p{position:absolute;top:calc(var(--h)*2.06 + 8px);width:max-content;max-width:min(22em,30cqw);margin:0}

@@ -22,11 +22,11 @@ export function finishHTML(markup, issue) {
 <div class="finish__sheet">
   <a class="finish__close" href="${markup.href("page", "10")}" aria-label="Close, back to The Façade">${ICON.close}</a>
   <header class="finish__head">
-    <p class="kicker">${esc(issue.issueLine)} · ${esc(issue.edition)}</p>
+    <p class="kicker">${esc(issue.edition)}</p>
     <h2 class="finish__title display" id="finish-title" tabindex="-1">${esc(f.title)}&#8288;<span class="stop">.</span></h2>
-    <p class="finish__lede lede">Explore projects through pictures, drawings and short films. Open a product to see four studies.</p>
+    <p class="finish__lede lede">${esc(f.lede)}</p>
   </header>
-  <div class="finish__doors">${doors}</div>
+  <div class="finish__doors">${doors}<a class="finish__tell" href="${markup.href("link", "ask")}">Tell me when it is out</a></div>
   <ol class="finish__offers">${offers}</ol>
   <footer class="finish__foot">
     <button class="btn" type="button" data-action="share-issue">${ICON.share}<span>Share the issue</span></button>
@@ -140,6 +140,7 @@ export function init(ctx) {
         <a class="btn btn--solid" href="${ctx.href("page", "02")}">Every feature · page 02</a>
         <button class="btn" type="button" data-action="guide">How to read</button>
         <a class="btn" href="${ctx.url("edition/")}">Continuous edition</a>
+        <nav class="sheet__ways" aria-label="On the DOT. website"><a href="${ctx.href("link", "featured")}">Get featured</a><a href="${ctx.href("link", "brands")}">Request to join</a><a href="${ctx.href("link", "landing")}">DOT. website</a></nav>
       </footer>
     </div>`;
   document.body.append(sheet);
@@ -381,7 +382,7 @@ export function init(ctx) {
     }
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", themeOf[tone] || themeOf.paper || "#F6F1E7");
     const last = index === ctx.turn.views().length - 1;
-    next.setAttribute("aria-label", last ? "Finish · The full magazine" : "Next · " + nameOf(index+1));
+    next.setAttribute("aria-label", last ? "Finish · What Issue 01 will have" : "Next · " + nameOf(index+1));
     nameBack();
     if(!ctx.guide?.isOpen) status.textContent = `Page ${pages.map(Number).join(" and ")} of ${total}, ${nameOf(index)}`;
     showFeature(featureOf(pages));

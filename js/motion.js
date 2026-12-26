@@ -1752,7 +1752,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
   const settle = () => {
     if (touching || glide || override || jumping || filmOn || dead || qaFree) return;
     if (barHeld) { if (armIdle) armIdle(); return; }
-    const y = window.scrollY; if (y <= top1 + 2 || y >= top2 + len2) return;
+    const y = window.scrollY; if (y <= top1 + 2 || y >= top2 + len2) { handY = -1; return; }
     if (touch && swiped) {
       swiped = false;
       const R = restList(false), d = capDir;
@@ -1765,7 +1765,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
     }
     const from = handY, end = wipeEnd(y, userDir), to = end != null ? end : nearRest(y); handY = -1;
     if (to == null || Math.abs(to - y) < 2) return;
-    if (!touch && end == null && from >= 0 && Math.abs(y - from) < 96 && (to - y) * userDir < 0 && (to - from) * userDir <= 2) return;
+    if ((!touch || performance.now() - wheelAt < 1500) && end == null && from >= 0 && (to - y) * userDir < 0 && (to - from) * userDir <= 2) return;
     const tw = scrollToY(to, clamp(0.3 + Math.abs(to - y) / 500, 0.35, end != null ? 0.95 : 0.6), "power2.inOut", true);
     if (tw) { settling = true; tw.eventCallback("onComplete", () => { glide = null; glideTo = -1; settling = false; }); }
   };

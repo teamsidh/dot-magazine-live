@@ -227,6 +227,7 @@ export function init(root, opt = {}) {
   const walk = $('.sp-walk'), stage = $('.sp-stage'), canvas = $('.sp-canvas'), tag = $('.sp-tag'), names = $$('.sp-name'), peek = $('.sp-peek'), hits = $$('.sp-hits a');
   const stops = $$('.sp-stop'), boxes = stops.map(s => s.querySelector('.sp-still')), base = canvas.dataset.kit, art = canvas.dataset.art;
   const off = [], on = (t, e, f, o) => { t.addEventListener(e, f, o); off.push(() => t.removeEventListener(e, f, o)); };
+  const kept0 = (() => { try { const p = history.state.dotSample; return location.hash === '#sample' && Array.isArray(p) && +p[0] > 0 && HOME[p[1]] != null ? HOME[p[1]] : -1; } catch { return -1; } })();
   let cap = 2, q = 0, shown = 0, stop = -1, near = false, dead = false, raf = 0, last = 0, seen = 0, W = 1, HT = 1, dpr = 1, ready = false, first = true;
   const lean = { x: 0, y: 0, tx: 0, ty: 0 };
   const aim = { at: null, of: null, on: 0, x: -1, y: -1 }, lit = k => aim.of === k ? aim.on : 0;
@@ -238,18 +239,21 @@ export function init(root, opt = {}) {
   const words = () => { if (S.cut) return STOP[Math.round(S.cut.u < .5 ? S.cut.from : S.cut.to)]; const i = Math.floor(S.shown), h = HUSH[i]; return STOP[!h || S.shown - i < (h[1] + h[2]) / 2 ? i : i + 1]; };
   const voice = () => { const i = Math.floor(S.shown), h = S.cut ? HUSH.cut : HUSH[i], f = S.cut ? S.cut.u : S.shown - i; return h ? Math.max(1 - span(f, h[0], h[1]), span(f, h[2], h[3])) : 1; };
   const copies = stops.map(s => s.querySelector('.sp-copy')); const acts = $('.sp-stage>.sp-acts'); let said = 1, handing = false;
+  const link = acts.querySelector('.sp-link'), plainWay = ['#join', 'Go to Take part '], WAY = { 1: ['#featured', 'Get featured '], 2: ['#brands', 'Request to join '] };
+  const lead = n => { const [to, say] = WAY[n] || plainWay; link.setAttribute('href', to); link.firstChild.data = say; };
+  off.push(() => { lead(0); link.style.opacity = ''; });
   function speak(dt) {
     const v = voice(), end = S.cut ? (S.cut.to === LAST) !== (S.cut.from === LAST) : S.shown > 6 && S.shown < LAST; said = Math.min(v, said + dt / 240); if (end) handing = true; else if (said === 1) handing = false;
-    copies.forEach((c, i) => { c.style.opacity = ready && i === stop ? said.toFixed(3) : ''; }); acts.style.opacity = !ready ? '' : stop === STOP[LAST] ? 0 : handing ? said.toFixed(3) : 1; return said === v;
+    copies.forEach((c, i) => { c.style.opacity = ready && i === stop ? said.toFixed(3) : ''; }); link.style.opacity = said.toFixed(3); acts.style.opacity = !ready ? '' : stop === STOP[LAST] ? 0 : handing ? said.toFixed(3) : 1; return said === v;
   }
-  function mark(n) { if (n === stop) return; if (n === STOP[LAST] || stop === STOP[LAST]) handing = true; stop = n; said = 0; stops.forEach((s, i) => s.classList.toggle('is-on', i === n)); root.dataset.stop = n; }
+  function mark(n) { if (n === stop) return; if (n === STOP[LAST] || stop === STOP[LAST]) handing = true; said = stop < 0 && stops[n].classList.contains('is-on') ? 1 : 0; link.style.opacity = said.toFixed(3); stop = n; stops.forEach((s, i) => s.classList.toggle('is-on', i === n)); root.dataset.stop = n; lead(n); }
   function wake() { if (!raf && !dead) { last = 0; raf = requestAnimationFrame(frame); } }
-  function onScroll() { read(); aim.at = null; if (!ready) mark(STOP[resting()]); if (near) wake(); }
+  function onScroll() { read(); aim.at = null; if (!ready) { if (S.way < 0 && y - S.turn > 40) S.way = 1; mark(STOP[resting()]); } if (near) wake(); }
   function frame(now) {
     raf = 0; if (dead) return;
     const woke = !last, gap = woke ? 16.7 : now - last, dt = clamp(gap, 4, 50); last = now; if (ready) spare(gap);
     if (woke && seen) { const z = Math.max(0, now - seen); S.v *= Math.exp(-z / 800); S.mean *= Math.exp(-z / 1300); if (z > 1200) S.tempo = S.mass = 0; else { S.tempo *= Math.exp(-z / 2500); S.mass = 1 - (1 - S.mass) * Math.exp(-z / 2500); } } seen = now;
-    if (ready) pace(S, y, len, dt); else { const r = resting(); Object.assign(S, { shown: r, goal: r, y, turn: y, v: 0, mean: 0, tempo: 0, mass: 0, stood: 0, cut: null, lead: 0, rests: true }); }
+    if (ready) pace(S, y, len, dt); else { if (S.fresh > 0) { S.fresh -= dt; S.held = y; } if (Math.abs(y - S.held) > 24) S.hold = -1; const r = resting(); Object.assign(S, { shown: r, goal: r, y, turn: S.way < 0 ? Math.min(S.turn, y) : y, v: 0, mean: 0, tempo: 0, mass: 0, stood: 0, cut: null, lead: 0, rests: true }); }
     shown = S.shown;
     mark(ready ? words() : STOP[shown]); const spoken = speak(dt);
     lean.x += (lean.tx - lean.x) * (1 - Math.exp(-dt / 260)); lean.y += (lean.ty - lean.y) * (1 - Math.exp(-dt / 260));
@@ -275,9 +279,9 @@ export function init(root, opt = {}) {
   function measure() {
     W = stage.clientWidth; HT = stage.clientHeight; sharp();
     read(); S.tall = HT; const kept = HOME.find(h => h >= (S.cut ? S.cut.to : S.shown) - .5);
-    if (first) { if (S.mem && Math.abs(y - S.mem.y) < 3) { S.hold = S.mem.stop; S.held = y; } } else if (y > 0 && y < len && resting() !== kept) { S.hold = kept; S.held = y; S.fresh = 500; }
+    if (first) { if (S.mem && Math.abs(y - S.mem.y) < 3) { S.hold = S.mem.stop; S.held = y; } else if (kept0 >= 0 && kept0 !== resting()) { if (kept0 === sooner(beat(q))) S.way = -1; else { S.hold = kept0; S.held = y; } } }   else if (y > 0 && y < len && resting() !== kept) { S.hold = kept; S.held = y; S.fresh = 500; }
     if (first) { S.shown = S.goal = shown = resting(); first = false; } S.y = S.turn = y; if (!ready) mark(STOP[resting()]);
-    if (eng) { eng.size(); if (near) wake(); }
+    if (eng) eng.size(); if (near) wake();
   }
   const io = new IntersectionObserver(es => { near = es[es.length - 1].isIntersecting; if (near) { start(); onScroll(); } }, { rootMargin: '200% 0px' });
   io.observe(root); off.push(() => io.disconnect());
@@ -545,6 +549,7 @@ export function init(root, opt = {}) {
   }
   measure(); onScroll(); if (document.fonts) document.fonts.ready.then(() => { if (!dead) measure(); });
   const api = {
+    get rest() { return STOP[resting()]; },
     destroy() { if (dead) { const s = live.get(root); if (s && s !== api) s.destroy(); return; } dead = true; cancelAnimationFrame(raf); off.forEach(f => f()); if (eng) eng.kill(); root.classList.remove('is-gl', 'is-own', 'is-live'); [...copies, acts].forEach(c => { c.style.opacity = ''; }); delete root.dataset.stop; live.delete(root); },
     hold(s) { if (ready) { cancelAnimationFrame(raf); raf = 1; S.cut = null; S.shown = s; mark(words()); said = 1; speak(0); eng.draw(s, 0, { x: 0, y: 0 }); } }, get ready() { return ready; }, get at() { return shown; }, get dpr() { return dpr; }, get cams() { return eng && eng.cams; }, get edge() { return edge; }, get still() { return !raf; }, get cut() { return S.cut; }
   };

@@ -51,7 +51,7 @@ export function productHTML(markup, issue, productId, study, interactive = false
   </div>
   <div class="product__visit">
     <p class="product__line lede">${esc(pr.line)}</p>
-    <a class="btn btn--solid" href="${markup.href("link","brands")}">Visit brand<span class="product__visit-note"> · Sample link</span></a>
+    <p class="product__visit-line"><span class="product__visit-sample">Visit brand · Sample</span>${markup.ask("dot")}</p>
   </div>
   <section class="product__seen seen" aria-labelledby="seen-${pr.id}">
     <h3 class="label" id="seen-${pr.id}">Sample placement</h3>

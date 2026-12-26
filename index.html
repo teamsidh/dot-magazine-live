@@ -441,8 +441,10 @@ if(c.contains("motion")&&"WebGL2RenderingContext" in window&&"IntersectionObserv
 
     
     <script>(function(s,p){
-if(!s.classList.contains("is-live")||location.hash!=="#sample")return;var q=p&&+p[0]>.03?+p[0]:0,e=s.querySelectorAll(".sp-stop"),n=q&&e[p[1]]?+p[1]:0,r=s.getBoundingClientRect();
-for(var i=0;i<e.length;i++)e[i].classList.toggle("is-on",i===n);scrollTo(0,Math.round(r.top+pageYOffset+q*(r.height-innerHeight)))})(document.getElementById("sample"),history.state&&history.state.dotSample)</script>
+if(!s.classList.contains("is-live")||location.hash!=="#sample")return;var q=p&&+p[0]>0?+p[0]:0,e=s.querySelectorAll(".sp-stop"),n=q&&e[p[1]]?+p[1]:0,r;
+s.classList.add("is-back");for(var i=0;i<e.length;i++)e[i].classList.toggle("is-on",i===n);if(n)s.dataset.stop=n;r=s.getBoundingClientRect();s.classList.remove("is-back");
+var k=n===1?["#featured","Get featured "]:n===2?["#brands","Request to join "]:0,l=s.querySelector(".sp-stage>.sp-acts .sp-link");if(k&&l){l.setAttribute("href",k[0]);l.firstChild.data=k[1]}
+scrollTo(0,Math.round(r.top+pageYOffset+q*(r.height-innerHeight)))})(document.getElementById("sample"),history.state&&history.state.dotSample)</script>
   </section>
 
   
@@ -598,7 +600,7 @@ for(var i=0;i<e.length;i++)e[i].classList.toggle("is-on",i===n);scrollTo(0,Math.
       <div>
         <h3 id="tpSteps" tabindex="-1">Four steps <em>to being published</em><b class="stop">.</b></h3>
         <ol class="tp-steps">
-          <li><b>1</b><p><strong>Send your name,</strong> your city and one line about the work.</p></li>
+          <li><b>1</b><p><strong>Send your name,</strong> your city and one line about the work. We reply with how to submit it.</p></li>
           <li><b>2</b><div><small>Month one</small><p><strong>Submit on DezignBank,</strong> the network behind DOT. <a class="link-arrow" id="account" href="https://app.dezignbank.com/signup?onboarding_source=dot-magazine&amp;utm_source=dot-magazine&amp;utm_medium=website&amp;utm_campaign=dot-magazine&amp;utm_content=get-featured" target="_blank" rel="noopener">Open a free account <span class="ext" aria-hidden="true">↗</span><span class="vh"> (opens in a new tab)</span></a></p></div></li>
           <li><b>3</b><div><small>Month two</small><p><strong>The DOT. team selects.</strong></p></div></li>
           <li><b>4</b><div><small>Month three</small><p><strong>Selected work is published in your name.</strong> It stays in the free archive.</p></div></li>
@@ -625,7 +627,7 @@ for(var i=0;i<e.length;i++)e[i].classList.toggle("is-on",i===n);scrollTo(0,Math.
     </div>
 
     <aside class="tp-reader" id="ask" tabindex="-1" aria-label="For readers and for the design calendar">
-      <p><strong>Just here to read?</strong> Ask for news of <span class="nb">Issue 01</span> <span class="nb"><a href="https://wa.me/918796689847?text=Hello%20DOT.%20Magazine%2C%20please%20tell%20me%20when%20Issue%2001%20is%20out." target="_blank" rel="noopener">on WhatsApp<span class="vh"> (opens in a new tab)</span></a> or <a href="mailto:dot.magazine@dezignbank.com?subject=Tell%20me%20when%20Issue%2001%20is%20out&amp;body=Hello%20DOT.%20Magazine%2C%20please%20tell%20me%20when%20Issue%2001%20is%20out.">by email</a>.</span></p>
+      <p><strong>Just here to read?</strong> <span class="nb">Issue 01</span> will be free to read online. Ask for news <span class="nb"><a href="https://wa.me/918796689847?text=Hello%20DOT.%20Magazine%2C%20please%20tell%20me%20when%20Issue%2001%20is%20out." target="_blank" rel="noopener">on WhatsApp<span class="vh"> (opens in a new tab)</span></a> or <a href="mailto:dot.magazine@dezignbank.com?subject=Tell%20me%20when%20Issue%2001%20is%20out&amp;body=Hello%20DOT.%20Magazine%2C%20please%20tell%20me%20when%20Issue%2001%20is%20out.">by email</a>.</span></p>
       <p><strong>Running a competition or a gathering?</strong> Tell us <span class="nb"><a href="https://wa.me/918796689847?text=Hello%20DOT.%20Magazine%2C%20I%20would%20like%20to%20tell%20you%20about%20a%20competition%20or%20gathering%20for%20the%20design%20calendar." target="_blank" rel="noopener">on WhatsApp<span class="vh"> (opens in a new tab)</span></a> or <a href="mailto:dot.magazine@dezignbank.com?subject=A%20competition%20or%20gathering%20for%20the%20design%20calendar&amp;body=Hello%20DOT.%20Magazine%2C%20I%20would%20like%20to%20tell%20you%20about%20a%20competition%20or%20gathering%20for%20the%20design%20calendar.">by email</a>.</span></p>
       <p class="tp-plan">What you send is used only to answer you. <span class="nb">Issue 01</span> arrives in 2027. Three editions, one each quarter. Then monthly. Dates, places and numbers are planned and may change. Illustrations are generated for DOT.; sample products are unbranded.</p>
     </aside>
@@ -669,7 +671,6 @@ for(var i=0;i<e.length;i++)e[i].classList.toggle("is-on",i===n);scrollTo(0,Math.
   </div>
   <p class="foot-mark"><img src="assets/logo/dot-logo-light.svg" width="3511" height="833" loading="lazy" decoding="async" alt="DOT. Design of Things"></p>
   <p class="foot-base"><span>Backed by <span class="brand">DezignBank</span></span> <span>Issue 01 · 2027</span> <a class="tier-link to-static" href="?static">Read as a plain page</a> <a class="tier-link to-motion" href="./">Walk the building</a> <a href="#cover">Back to the street ↑</a></p>
-  <p class="foot-note">Illustrations generated for DOT. They are imagined buildings, not pictures of real projects, studios, brands or people. Sample products are unbranded. Visits are counted without cookies.</p>
 </footer>
 
 <div class="dotlayer" id="dot" aria-hidden="true">

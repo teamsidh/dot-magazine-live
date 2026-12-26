@@ -50,6 +50,7 @@
 .popup__panel { grid-area:1/1; visibility:hidden; opacity:0; transform:translateX(calc(var(--side,1)*18px)); transition:opacity 120ms linear,transform 200ms var(--ease-in),visibility 0s 160ms; min-width:0; align-content:start; display:grid; gap:var(--s3) }
 .popup__panel.is-on { visibility:visible; opacity:1; transform:none; transition:opacity 200ms linear 40ms,transform var(--t-mid) var(--ease-out),visibility 0s }
 .popup__note { color:var(--ink-2); font-size:1rem; line-height:1.35 }
+.popup__note a { font-weight:600; color:var(--ink); white-space:nowrap; text-underline-offset:.25em; padding-top:14px }
 .popup__panel--words { gap:var(--s4) }
 .popup__field { position:relative; display:grid; border-bottom:1px solid rgba(20,19,18,.45); transition:border-color var(--t-fast) }
 .popup__field:focus-within { border-color:var(--ink); box-shadow:0 1px 0 var(--ink) }
@@ -267,7 +268,7 @@
 @media (min-width:316px) and (max-width:699px) and (min-height:501px) {
   .is-making:not(.large) .reach { min-height:0; grid-template-columns:repeat(5,auto); animation:popup-rail 260ms var(--ease-out) }
   .is-making:not(.large) .reach__line,.is-making:not(.large) .reach .reach__full::before { display:none }
-  .is-making:not(.large) .reach .reach__full { position:static }
+  .is-making:not(.large) .reach .reach__full { position:static; padding-top:0 }
 }
 @keyframes popup-rail { from { box-shadow:0 -52px 0 var(--bg) } }
 @media (max-width:429px) { .popup__film-name b { display:none } }
@@ -298,3 +299,5 @@
 @media (min-width:700px) { .js.large .pictures > .studio { grid-template-columns:minmax(0,1fr); grid-template-rows:auto; grid-template-areas:"title" "table" "desk"; height:auto; position:static; margin-inline:0 } .large .popup__table { height:600px } .large .popup__card { --foot:36px } }
 .large :is(.popup__label,.popup__field input,.popup__note,.popup__shape span) { line-height:1.25; height:auto }
 @media (prefers-reduced-motion:reduce) { .is-making .reach { animation:none!important } .popup *,.popup *::before,.popup *::after { transition-duration:1ms!important; transition-delay:0s!important; animation:none!important } }
+@media (max-width:559px) { html:not(.large) .popup__note:has(a:not([hidden])) { display:flex; justify-content:space-between; gap:0 var(--s2); font-size:.875rem; white-space:nowrap }
+  html:not(.large) .popup__note a { margin-top:-14px } }

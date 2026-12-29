@@ -92,7 +92,7 @@ if (sampleEl) {
   window.addEventListener("pagehide", () => sample.keep());
   try { sampleMq.addEventListener("change", () => { if (sampleMq.matches) wakeSample(); else if (settled !== "static" && sampleEl.classList.contains("is-live")) stillSample(plainSample); }); } catch (e) {   }
 }
-const BELOW = /^#(join(-title)?|featured|brands|ask)$/;
+const BELOW = /^#(join(-title)?|featured|brands|ask|calendar)$/;
 const under = {
   keep(sure) {
     const s = history.state || {}, put = (o, hash) => { try { history.replaceState({ ...s, ...o }, "", location.pathname + location.search + hash); } catch (e) {   } };
@@ -129,9 +129,9 @@ function findSpot() {
   const join = $("#join"), h = window.innerHeight; if (!join) return null;
   const jt = join.getBoundingClientRect().top; if (jt > h * 0.6) return sampleSpot(h) || (settled === "static" ? plainSpot(h) : null);
   const a = document.activeElement;
-  let el = a && a !== document.body && a.closest && a.closest("#join,.foot") && !a.matches("#join,.vh,#ask") && inView(a, h) ? a : null;
+  let el = a && a !== document.body && a.closest && a.closest("#join,.foot") && !a.matches("#join,.vh,#ask,#calendar") && inView(a, h) ? a : null;
   if (Math.abs(jt) < 28 && !(el && el.matches("input[type=text]") && root.classList.contains("tp-typing"))) return { el: join, top: Math.max(0, jt), off: jt, y: pageTop(join) };
-  if (!el) { let first = null; for (const e of document.querySelectorAll("#join .tp-stage,#join .tp-field,#join .tp-kinds,#join .tp-place,#join .tp-send,#join .tp-vow,#join .tp-under,#join .tp-next h3,#join .tp-steps li,#join .tp-ready,#join .tp-reader p,.foot a,.foot p")) { const r = e.getBoundingClientRect(); if (r.height <= 0 || r.top < 40 || r.top > h - 8) continue; first = first || e; if (r.top > h * 0.3) { el = e; break; } } el = el || first; }
+  if (!el) { let first = null; for (const e of document.querySelectorAll("#join .tp-stage,#join .tp-field,#join .tp-kinds,#join .tp-place,#join .tp-send,#join .tp-vow,#join .tp-under,#join .tp-next h3,#join .tp-steps li,#join .tp-ready,#ask h2,#ask .cp-head p,#ask .cp-stamp,#ask .cp-to,#ask .cp-top,#ask .cp-f,#ask .cp-send,#join .tp-reader p,.foot a,.foot p")) { const r = e.getBoundingClientRect(); if (r.height <= 0 || r.top < 40 || r.top > h - 8) continue; first = first || e; if (r.top > h * 0.3) { el = e; break; } } el = el || first; }
   return { el: el || join, top: (el || join).getBoundingClientRect().top, off: jt, used: !!el && el === a, y: pageTop(el || join) };
 }
 const noteSpot = (now) => { if (now === true || performance.now() >= spotLock) spot = findSpot(); };

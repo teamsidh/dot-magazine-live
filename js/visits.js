@@ -34,7 +34,7 @@
   const toSample = (href) => { try { return home && new URL(href, document.baseURI).href.startsWith(sample); } catch (err) { return false; } };
   addEventListener("click", (e) => {
     const t = e.target instanceof Element ? e.target.closest("a[href], button") : null; if (!t) return;
-    const href = t.getAttribute("href") || "", door = t.closest('[data-panel="featured"]') ? "project" : t.closest('[data-panel="brands"]') ? "brand" : "other";
+    const href = t.getAttribute("href") || "", door = t.closest('[data-panel="featured"]') ? "project" : t.closest('[data-panel="brands"]') ? "brand" : t.closest("#ask") ? "free_copy" : "other";
     if (t.getAttribute("role") === "tab") return;
     if (/^https:\/\/wa\.me\//.test(href)) { if (!e.defaultPrevented) count("whatsapp_" + door); }
     else if (/^mailto:/.test(href)) { if (!e.defaultPrevented) count("email_" + door); }
@@ -42,6 +42,7 @@
     else if (/^https:\/\/app\.dezignbank\.com/.test(href)) count("visit_dezignbank");
     else if (/#featured$/.test(href)) count("go_to_get_featured");
     else if (/#brands$/.test(href)) count("go_to_request_to_join");
+    else if (/#ask$/.test(href)) count("go_to_free_copy");
     else if (href && toSample(href)) count("open_sample");
     else if (t.id === "play") count("play_film");
     else if (t.matches("[data-save]")) count("card_save");

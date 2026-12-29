@@ -61,6 +61,8 @@ export const CONTACT = {
   drafts: {
     featured: "Hello DOT. Magazine, I would like to tell you about a project for Issue 01.",
     join: "Hello DOT. Magazine, we would like to request to join Issue 01.",
+    copy: "Hello DOT. Magazine, please send me the free digital copy of Issue 01.",
+    print: "If our studio is eligible, please post us a printed copy too.",
   },
 };
 export const pad = (n) => String(n).padStart(2, "0");

@@ -26,7 +26,7 @@ export function finishHTML(markup, issue) {
     <h2 class="finish__title display" id="finish-title" tabindex="-1">${esc(f.title)}&#8288;<span class="stop">.</span></h2>
     <p class="finish__lede lede">${esc(f.lede)}</p>
   </header>
-  <div class="finish__doors">${doors}<a class="finish__tell" href="${markup.href("link", "ask")}">Tell me when it is out</a></div>
+  <div class="finish__doors">${doors}<a class="finish__tell" href="${markup.href("link", "ask")}">Get your free copy</a></div>
   <ol class="finish__offers">${offers}</ol>
   <footer class="finish__foot">
     <button class="btn" type="button" data-action="share-issue">${ICON.share}<span>Share the issue</span></button>

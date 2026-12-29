@@ -19,6 +19,17 @@ const PLACES = new Map([
   ["facade", { name: "The Façade", format: "outside back cover", line: "The magazine closes. Your brand stays in view.", media: "Print and digital", sample: "p/10-the-facade/" }],
 ]);
 const SIDES = ["featured", "brands"];
+export function copyMessage(button, msg, quiet) {
+  const label = button.dataset.label || (button.dataset.label = button.textContent);
+  const done = () => { button.textContent = button.dataset.done; setTimeout(() => { button.textContent = label; }, 2600); };
+  const plain = () => {
+    const t = document.createElement("textarea"); t.value = msg; t.setAttribute("readonly", ""); t.style.cssText = "position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0";
+    document.body.appendChild(t); t.select();
+    try { if (document.execCommand("copy")) done(); } catch (err) {   }
+    t.remove(); quiet(button);
+  };
+  try { navigator.clipboard.writeText(msg).then(done, plain); } catch (err) { plain(); }
+}
 export function initTakePart({ bus = null, push = () => {}, quiet = (el) => el && el.focus({ preventScroll: true }), roomName = () => "" } = {}) {
   const root = document.documentElement, join = document.getElementById("join");
   const $ = (s, e = join) => e.querySelector(s), $$ = (s, e = join) => Array.from(e.querySelectorAll(s));
@@ -298,7 +309,7 @@ export function initTakePart({ bus = null, push = () => {}, quiet = (el) => el &
     measure(); state.held = true; stage.classList.add("is-held"); root.classList.add("tp-typing"); holdTop(); lay(); print(goal); draw();
     setTimeout(keep, 40); setTimeout(keep, 380);
   }
-  function release() { if (!state.held) return; state.held = false; size = ""; stage.classList.remove("is-held"); root.classList.remove("tp-typing"); covered(); measure(); lay(); print(goal); draw(); }
+  function release() { if (!state.held) return; state.held = false; size = ""; stage.classList.remove("is-held"); if (!document.activeElement.closest("#cpPrint")) root.classList.remove("tp-typing"); covered(); measure(); lay(); print(goal); draw(); }
   let size = "";
   const refit = () => { if (!state.held) { if (fields.includes(document.activeElement)) hold(); return; } if (!narrow.matches) { release(); return; } measure(); lay(); print(goal); draw(); keep(); };
   if (vv) { listen(vv, "resize", refit); listen(vv, "scroll", () => { if (state.held) holdTop(); }); }
@@ -356,15 +367,7 @@ export function initTakePart({ bus = null, push = () => {}, quiet = (el) => el &
       $(".tp-places input:checked", form).focus({ preventScroll: true }); raise($(".tp-send", form), $(".tp-places", form));
     });
     listen(copy, "click", () => {
-      const label = copy.dataset.label || (copy.dataset.label = copy.textContent), msg = message(side);
-      const done = () => { copy.textContent = copy.dataset.done; setTimeout(() => { copy.textContent = label; }, 2600); };
-      const plain = () => {
-        const t = document.createElement("textarea"); t.value = msg; t.setAttribute("readonly", ""); t.style.cssText = "position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0";
-        document.body.appendChild(t); t.select();
-        try { if (document.execCommand("copy")) done(); } catch (err) {   }
-        t.remove(); quiet(copy);
-      };
-      try { navigator.clipboard.writeText(msg).then(done, plain); } catch (err) { plain(); }
+      copyMessage(copy, message(side), quiet);
     });
   });
   const heard = $("#tpTwiceNote");

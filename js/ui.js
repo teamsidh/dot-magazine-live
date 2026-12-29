@@ -2,6 +2,7 @@
 import * as DATA from "./data.js";
 import { createSound } from "./sound.js";
 import { initTakePart } from "./take-part.js";
+import { initFreeCopy } from "./free-copy.js";
 const STORE_STOP = "dot:stop";
 const FALLBACK = {
   notes: [
@@ -28,7 +29,7 @@ export function addressAtBoot(data = DATA) {
   const out = { hash, stop: null, door: null, restored: false };
   const m = /^room-(\d\d?)$/.exec(hash);
   if (m && +m[1] >= 1 && +m[1] <= 15) out.stop = "r" + pad(+m[1]);
-  else if (hash === "featured" || hash === "brands" || hash === "ask") { out.stop = "join"; out.door = hash; }
+  else if (hash === "featured" || hash === "brands" || hash === "ask" || hash === "calendar") { out.stop = "join"; out.door = hash; }
   else if (hash === "join-title") out.stop = "join";
   else if (hash === "relay") out.stop = "hand1";
   else if (/^floor-[012]$/.test(hash)) out.stop = "r" + pad(+hash.slice(6) * 5 + 1);
@@ -283,7 +284,7 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
     clearTimeout(replaceTimer);
     replaceTimer = setTimeout(() => {
       if (film.on) return;
-      if (name === "join" && /^#(featured|brands|ask)$/.test(location.hash)) return;
+      if (name === "join" && /^#(featured|brands|ask|calendar)$/.test(location.hash)) return;
       const shown = resolve(location.hash);
       if (location.hash && shown && shown.type === "stop" && shown.name === name) return;
       try { if ((location.hash || "") !== hashFor(name)) history.replaceState(history.state, "", urlFor(hashFor(name))); } catch (e) {   }
@@ -305,7 +306,7 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
     if (id === "sample" || id === "sample-title") return stop("sample", makeFocusable($("#sample-title")), "#sample");
     if (id === "join" || id === "join-title") return stop("join", makeFocusable($("#join-title")), "#join");
     if (id === "featured" || id === "brands") return { type: "door", side: id, el: $("#join"), hash: "#" + id };
-    if (id === "ask") return { type: "door", side: null, el: $("#ask"), hash: "#ask" };
+    if (id === "ask" || id === "calendar") return { type: "door", side: null, el: $("#" + id), hash: "#" + id };
     if (names.includes(id)) return stop(id);
     return null;
   }
@@ -321,7 +322,7 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
     });
   }
   const pageY = (el) => Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY));
-  const doorY = (target) => (target.side ? pageY(target.el) : Math.max(0, Math.round(pageY(target.el) - window.innerHeight * 0.32)));
+  const doorY = (target) => (target.side ? pageY(target.el) : Math.max(0, Math.round(pageY(target.el) - (target.el.id === "ask" ? (motion() ? $("#bar").offsetHeight : 0) : window.innerHeight * 0.32))));
   function atDoor(target, byLink) {
     if (!target.side) { focusQuiet(makeFocusable(target.el)); return; }
     take.show(target.side);
@@ -850,6 +851,7 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
       const to = a && a.getAttribute("href"); if (to) take.ahead(to === "#join" ? null : to.slice(1));
     }, { passive: true }));
   });
+  part("free copy", () => { undo.push(initFreeCopy({ quiet: focusQuiet })); });
   part("take menu", () => {
     const pill = $("#barTake"), menu = $("#takeMenu");
     if (!pill || !menu) return;

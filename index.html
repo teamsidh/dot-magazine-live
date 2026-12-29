@@ -24,7 +24,7 @@
 <script>(function(d,w){var c=d.classList,Q="(orientation: landscape) and (max-height: 520px)",mm=w.matchMedia,h=location.hash;c.add("js");
 var side=function(){var k=/^#(featured|brands)$/.exec(location.hash),s="";try{s=(history.state||{}).dotSide||sessionStorage.getItem("dot:door")}catch(e){}d.dataset.door=k?k[1]:s==="brands"?s:"featured"};side();w.addEventListener("hashchange",side);
 var sh=mm.call(w,Q).matches;if(sh)c.add("short");c.add(/[?&]static\b/.test(location.search)||sh||mm.call(w,"(prefers-reduced-motion: reduce)").matches?"static":"motion");
-if(c.contains("motion")){c.add("is-loading");if(h&&h!=="#cover")c.add(/^#(sample|join|featured|brands|ask)$/.test(h)?"to-below":"to-walk");try{history.scrollRestoration="manual"}catch(e){}
+if(c.contains("motion")){c.add("is-loading");if(h&&h!=="#cover")c.add(/^#(sample|join|featured|brands|ask|calendar)$/.test(h)?"to-below":"to-walk");try{history.scrollRestoration="manual"}catch(e){}
 try{if(c.contains("to-walk")&&Date.now()-history.state.dotTurn<9000)c.add("to-turn")}catch(e){}
 w.__dotPlain=function(){if(w.DOT)return;var i=document.querySelector("img.cover-img");if(i&&i.dataset.src&&i.src.indexOf("/tower-")>0)i.removeAttribute("data-src");c.remove("js","motion","is-loading","is-late","to-walk","to-below","to-turn");c.add("static")};setTimeout(w.__dotPlain,12000)}
 ["wheel","touchstart","keydown","pointerdown"].forEach(function(t){w.addEventListener(t,function(){w.__dotMoved=1},{passive:true})});
@@ -53,7 +53,7 @@ w.__dotPlain=function(){if(w.DOT)return;var i=document.querySelector("img.cover-
     <div class="take-menu" id="takeMenu" hidden>
       <a href="#featured"><small>For your work</small><span>Get featured <span class="arr" aria-hidden="true">→</span></span></a>
       <a href="#brands"><small>For your brand</small><span>Request to join <span class="arr" aria-hidden="true">→</span></span></a>
-      <a href="#ask"><small>For reading</small><span>Tell me when it is out <span class="arr" aria-hidden="true">→</span></span></a>
+      <a href="#ask"><small>For reading</small><span>Get your free copy <span class="arr" aria-hidden="true">→</span></span></a>
     </div>
     </nav>
 </header>
@@ -118,7 +118,7 @@ w.__dotPlain=function(){if(w.DOT)return;var i=document.querySelector("img.cover-
         <picture class="lockup-pic"><source media="(max-width: 899px)" srcset="assets/logo/dot-logo.svg" width="93" height="22"><img class="lockup" src="assets/logo/dot-logo-backed-by-dezignbank.svg" width="360" height="87" alt="DOT. Design of Things. Backed by DezignBank"></picture>
         <p class="issue-line">Issue 01 · 2027<span class="backed"> · Backed by <span class="brand">DezignBank</span></span></p>
         <h1><span class="l">Nobody</span> <span class="l">builds</span> <span class="l"><em>alone</em><b class="stop">.</b></span></h1>
-        <p class="cover-lede">An architecture and design magazine from India. Everyone who makes a building meets here. <span class="cover-offer"><span class="co-long">Issue 01 arrives in 2027. </span><a href="#featured">Get featured</a>, <a href="#brands">request to join<span class="co-long"> as a brand</span></a>, or&nbsp;<a href="#ask"><span class="co-long">ask to </span>hear when it is out</a>.</span></p>
+        <p class="cover-lede">An architecture and design magazine from India. Everyone who makes a building meets here. <span class="cover-offer"><span class="co-long">Issue 01 arrives in 2027. </span><a href="#featured">Get featured</a>, <a href="#brands">request to join<span class="co-long"> as a brand</span></a>, or&nbsp;<a href="#ask">get your free copy</a>.</span></p>
         <p class="cue"><i></i>Scroll to begin</p>
         <button class="play" id="play" type="button"><span class="tri" aria-hidden="true"></span><span class="play-label">Play the film <small>90 sec · with sound</small></span></button>
         <a class="walk-link link-arrow" href="./">Walk the building <span class="arr" aria-hidden="true">→</span></a>
@@ -319,7 +319,7 @@ w.addEventListener("hashchange",function(){if(c.contains("is-loading")){c.add("t
             <span class="room-n" aria-hidden="true">15</span>
             <h4 class="room-name" tabindex="-1">Horizon</h4>
             <p class="room-line">Competitions and gatherings for the design calendar. Running one? Tell the DOT. team.</p>
-            <p class="room-meta"><span>Second floor · The idea</span> <a href="#ask">Running a competition or a gathering? Tell us <span class="arr" aria-hidden="true">→</span></a></p>
+            <p class="room-meta"><span>Second floor · The idea</span> <a href="#calendar">Running a competition or a gathering? Tell us <span class="arr" aria-hidden="true">→</span></a></p>
           </article>
         </section>
       </div>
@@ -349,7 +349,7 @@ w.addEventListener("hashchange",function(){if(c.contains("is-loading")){c.add("t
           <p class="street-cta">
             <a class="btn-door" href="#featured"><small>Architects, studios, students, artists</small><span>Get featured <span class="arr" aria-hidden="true">→</span></span></a>
             <a class="btn-door" href="#brands"><small>Material and product brands</small><span>Request to join <span class="arr" aria-hidden="true">→</span></span></a>
-            <a class="btn-read" href="#ask"><small>Readers, students, people building a home</small><span>Tell me when it is out <span class="arr" aria-hidden="true">→</span></span></a>
+            <a class="btn-read" href="#ask"><small>Readers, students, people building a home</small><span>Get your free copy <span class="arr" aria-hidden="true">→</span></span></a>
             <a class="btn-read btn-see" href="#sample"><span>See the sample <span class="arr" aria-hidden="true">→</span></span></a>
           </p>
         </div>
@@ -626,8 +626,85 @@ scrollTo(0,Math.round(r.top+pageYOffset+q*(r.height-innerHeight)))})(document.ge
       </div>
     </div>
 
-    <aside class="tp-reader" id="ask" tabindex="-1" aria-label="For readers and for the design calendar">
-      <p><strong>Just here to read?</strong> <span class="nb">Issue 01</span> will be free to read online. Ask for news <span class="nb"><a href="https://wa.me/918796689847?text=Hello%20DOT.%20Magazine%2C%20please%20tell%20me%20when%20Issue%2001%20is%20out." target="_blank" rel="noopener">on WhatsApp<span class="vh"> (opens in a new tab)</span></a> or <a href="mailto:dot.magazine@dezignbank.com?subject=Tell%20me%20when%20Issue%2001%20is%20out&amp;body=Hello%20DOT.%20Magazine%2C%20please%20tell%20me%20when%20Issue%2001%20is%20out.">by email</a>.</span></p>
+    
+    <link rel="stylesheet" href="css/free-copy.css">
+    <section id="ask" tabindex="-1" aria-labelledby="cpTitle">
+    <div class="cp">
+
+      <header class="cp-head">
+        <h2 id="cpTitle">Get your free copy<b class="stop">.</b></h2>
+        <p>Digital for everyone. Print for eligible studios.</p>
+      </header>
+
+      <div class="cp-post" id="cpPost" aria-hidden="true">
+        <div class="cp-env">
+          <div class="cp-shade"></div>
+          <div class="cp-back"></div>
+          <div class="cp-mag">
+            <div class="cp-cover">
+              <img class="cp-art" src="assets/img/take-part/cover-building-800.webp" width="800" height="1000" alt="" loading="lazy" decoding="async">
+              <img class="cp-logo" src="assets/logo/dot-logo.svg" width="3511" height="833" alt="">
+            </div>
+          </div>
+          <div class="cp-front">
+            <div class="cp-relief"></div>
+            <div class="cp-stamp"><svg viewBox="-4 -4 106 148" focusable="false"><path class="cp-stamp-paper" d="M0 0h1.25 a2.25 2.25 0 0 0 4.5 0h1.25h1.25 a2.25 2.25 0 0 0 4.5 0h1.25h1.25 a2.25 2.25 0 0 0 4.5 0h1.25h1.25 a2.25 2.25 0 0 0 4.5 0h1.25h1.25 a2.25 2.25 0 0 0 4.5 0h1.25h1.25 a2.25 2.25 0 0 0 4.5 0h1.25h1.25 a2.25 2.25 0 0 0 4.5 0h1.25h1.25 a2.25 2.25 0 0 0 4.5 0h1.25h1.25 a2.25 2.25 0 0 0 4.5 0h1.25h1.25 a2.25 2.25 0 0 0 4.5 0h1.25h1.25 a2.25 2.25 0 0 0 4.5 0h1.25h1.25 a2.25 2.25 0 0 0 4.5 0h1.25h1.25 a2.25 2.25 0 0 0 4.5 0h1.25h1.25 a2.25 2.25 0 0 0 4.5 0h1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25h-1.25 a2.25 2.25 0 0 0 -4.5 0h-1.25h-1.25 a2.25 2.25 0 0 0 -4.5 0h-1.25h-1.25 a2.25 2.25 0 0 0 -4.5 0h-1.25h-1.25 a2.25 2.25 0 0 0 -4.5 0h-1.25h-1.25 a2.25 2.25 0 0 0 -4.5 0h-1.25h-1.25 a2.25 2.25 0 0 0 -4.5 0h-1.25h-1.25 a2.25 2.25 0 0 0 -4.5 0h-1.25h-1.25 a2.25 2.25 0 0 0 -4.5 0h-1.25h-1.25 a2.25 2.25 0 0 0 -4.5 0h-1.25h-1.25 a2.25 2.25 0 0 0 -4.5 0h-1.25h-1.25 a2.25 2.25 0 0 0 -4.5 0h-1.25h-1.25 a2.25 2.25 0 0 0 -4.5 0h-1.25h-1.25 a2.25 2.25 0 0 0 -4.5 0h-1.25h-1.25 a2.25 2.25 0 0 0 -4.5 0h-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25z"/></svg><span><img src="assets/img/take-part/cover-building-800.webp" width="800" height="1000" alt="" loading="lazy" decoding="async"></span></div>
+            <svg class="cp-mark" viewBox="0 0 300 130" focusable="false">
+              <defs>
+                <path id="cpTop" d="M28.4 78.3A39 39 0 1 1 101.6 78.3"/><path id="cpLow" d="M13.8 65a51.2 51.2 0 0 0 102.4 0"/>
+                <filter id="cpInk" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".42" numOctaves="2" seed="8" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".16" numOctaves="3" seed="21"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -5.2 4.3"/><feComposite in="d" operator="in"/></filter>
+              </defs>
+              <g filter="url(#cpInk)" fill="none" stroke="currentColor">
+                <circle cx="65" cy="65" r="58" stroke-width="2.2"/><circle cx="65" cy="65" r="32" stroke-width="1.3"/>
+                <circle cx="65" cy="65" r="9" fill="currentColor" stroke="none"/>
+                <text fill="currentColor" stroke="none" text-anchor="middle"><textPath href="#cpTop" startOffset="50%">DOT. ISSUE 01</textPath></text><text fill="currentColor" stroke="none" text-anchor="middle"><textPath href="#cpLow" startOffset="50%">2027</textPath></text>
+                <path stroke-width="2.2" d="M127 38q14-9 28 0t28 0 28 0 28 0 28 0 28 0M131 52q14-9 28 0t28 0 28 0 28 0 28 0 22 0M132 66q14-9 28 0t28 0 28 0 28 0 28 0 22 0M131 80q14-9 28 0t28 0 28 0 28 0 28 0 22 0M127 94q14-9 28 0t28 0 28 0 28 0 28 0 28 0"/>
+              </g>
+            </svg>
+            <div class="cp-to" id="cpTo"><p class="is-blank" data-line="name">Your name</p><p class="is-blank" data-line="studio">Your studio</p><p class="is-blank" data-line="address">Your address</p><p data-line="place" hidden></p></div>
+          </div>
+          <svg class="cp-lip" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false"><path d="M0 .5C18 3.7 36 3.4 50 3.4S82 3.7 100 .5"/></svg>
+        </div>
+      </div>
+
+      <form class="cp-form" id="cpForm" novalidate>
+        <div class="cp-part" role="group" aria-labelledby="cpPart1">
+          <div class="cp-top"><h3 id="cpPart1">Digital copy</h3><p>Free for everyone.</p></div>
+          <div class="cp-f"><label for="cpName">Your name</label><input id="cpName" aria-describedby="cpNameErr" name="name" type="text" autocomplete="name" maxlength="80" aria-required="true"><span class="tp-err" id="cpNameErr" hidden></span></div>
+          <div class="cp-f"><label for="cpMobile">Mobile number</label><input id="cpMobile" aria-describedby="cpMobileErr" name="mobile" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" aria-required="true"><span class="tp-err" id="cpMobileErr" hidden></span></div>
+          <div class="cp-f"><label for="cpEmail">Email</label><input id="cpEmail" aria-describedby="cpEmailErr" name="email" type="email" inputmode="email" autocomplete="email" maxlength="120" aria-required="true"><span class="tp-err" id="cpEmailErr" hidden></span></div>
+        </div>
+
+        <div class="cp-part cp-print" role="group" aria-labelledby="cpPart2">
+          <div class="cp-top"><h3 id="cpPart2">Printed copy</h3><p>Free for eligible studios.</p><button class="cp-open" type="button" aria-expanded="false" aria-controls="cpPrint" aria-labelledby="cpPart2"></button></div>
+          <div class="cp-fields" id="cpPrint">
+            <p class="cp-say">Tell us about your studio. If it is eligible, we post you a printed copy.</p>
+            <div class="cp-f"><label for="cpStudio">Studio name</label><input id="cpStudio" aria-describedby="cpStudioErr" name="studio" type="text" autocomplete="organization" maxlength="90"><span class="tp-err" id="cpStudioErr" hidden></span></div>
+            <div class="cp-f"><label for="cpAbout">About your studio, in one line</label><textarea id="cpAbout" aria-describedby="cpAboutErr" name="about" rows="1" autocomplete="off" maxlength="140"></textarea><span class="tp-err" id="cpAboutErr" hidden></span></div>
+            <div class="cp-f"><label for="cpAddress">Postal address</label><input id="cpAddress" aria-describedby="cpAddressErr" name="address" type="text" autocomplete="address-line1" maxlength="150"><span class="tp-err" id="cpAddressErr" hidden></span></div>
+            <div class="cp-two">
+              <div class="cp-f"><label for="cpCity">City</label><input id="cpCity" aria-describedby="cpCityErr" name="city" type="text" autocomplete="address-level2" maxlength="40"><span class="tp-err" id="cpCityErr" hidden></span></div>
+              <div class="cp-f"><label for="cpPin">PIN code</label><input id="cpPin" aria-describedby="cpPinErr" name="pin" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="7"><span class="tp-err" id="cpPinErr" hidden></span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cp-end">
+          <p class="cp-still"><b>Not eligible?</b> The digital copy is still yours.</p>
+          <div class="cp-send">
+            <a class="btn" data-send="wa" href="https://wa.me/918796689847?text=Hello%20DOT.%20Magazine%2C%20please%20send%20me%20the%20free%20digital%20copy%20of%20Issue%2001.%0AName%3A%20%0AMobile%3A%20%0AEmail%3A%20%0AFor%20a%20printed%20copy%2C%20if%20our%20studio%20is%20eligible%3A%0AStudio%3A%20%0AAbout%20the%20studio%3A%20%0APostal%20address%3A%20" target="_blank" rel="noopener">Send my details <span class="ext" aria-hidden="true">↗</span><span class="vh"> on WhatsApp (opens in a new tab)</span></a>
+            <a class="cp-mail" data-send="mail" href="mailto:dot.magazine@dezignbank.com?subject=My%20free%20copy%20of%20DOT.%20Magazine%2C%20Issue%2001&amp;body=Hello%20DOT.%20Magazine%2C%20please%20send%20me%20the%20free%20digital%20copy%20of%20Issue%2001.%0AName%3A%20%0AMobile%3A%20%0AEmail%3A%20%0AFor%20a%20printed%20copy%2C%20if%20our%20studio%20is%20eligible%3A%0AStudio%3A%20%0AAbout%20the%20studio%3A%20%0APostal%20address%3A%20">or by email</a>
+          </div>
+          <p class="cp-note" role="status" data-wa="WhatsApp opens with your draft. Nothing is sent until you send it." data-mail="Your mail app opens with your draft. Nothing is sent until you send it.">Opens a WhatsApp draft. Nothing is sent until you send it.</p>
+          <p class="tp-out" hidden><span>Did it not open?</span> <a class="tp-again" href="https://wa.me/918796689847" target="_blank" rel="noopener">Open it again<span class="vh"> (opens in a new tab)</span></a> <button class="tp-copy" type="button" data-done="Copied. Paste it where you like.">Copy the message</button></p>
+          <p class="cp-fine">Your details are used only to send you DOT. Magazine. Issue 01 is planned for 2027, with up to 2,000 printed copies.</p>
+        </div>
+      </form>
+
+    </div>
+    </section>
+
+    <aside class="tp-reader" id="calendar" tabindex="-1" aria-label="For the design calendar">
       <p><strong>Running a competition or a gathering?</strong> Tell us <span class="nb"><a href="https://wa.me/918796689847?text=Hello%20DOT.%20Magazine%2C%20I%20would%20like%20to%20tell%20you%20about%20a%20competition%20or%20gathering%20for%20the%20design%20calendar." target="_blank" rel="noopener">on WhatsApp<span class="vh"> (opens in a new tab)</span></a> or <a href="mailto:dot.magazine@dezignbank.com?subject=A%20competition%20or%20gathering%20for%20the%20design%20calendar&amp;body=Hello%20DOT.%20Magazine%2C%20I%20would%20like%20to%20tell%20you%20about%20a%20competition%20or%20gathering%20for%20the%20design%20calendar.">by email</a>.</span></p>
       <p class="tp-plan">What you send is used only to answer you. <span class="nb">Issue 01</span> arrives in 2027. Three editions, one each quarter. Then monthly. Dates, places and numbers are planned and may change. Illustrations are generated for DOT.; sample products are unbranded.</p>
     </aside>
@@ -656,7 +733,7 @@ scrollTo(0,Math.round(r.top+pageYOffset+q*(r.height-innerHeight)))})(document.ge
         <ul>
           <li><a href="#featured"><small>For your work</small>Get featured</a></li>
           <li><a href="#brands"><small>For your brand</small>Request to join</a></li>
-          <li><a href="#ask"><small>For reading</small>Tell me when it is out</a></li>
+          <li><a href="#ask"><small>For reading</small>Get your free&nbsp;copy</a></li>
         </ul>
       </div>
       <div>
@@ -713,6 +790,7 @@ scrollTo(0,Math.round(r.top+pageYOffset+q*(r.height-innerHeight)))})(document.ge
         <li><a href="#relay">The relay</a></li>
         <li><a href="#sample">See the sample</a></li>
         <li><a href="#join">Take part</a></li>
+        <li><a href="#ask">Get your free copy</a></li>
         <li class="tier-link to-static"><a href="?static">Read as a plain page</a></li>
         <li class="tier-link to-motion"><a href="./">Walk the building</a></li>
       </ul>

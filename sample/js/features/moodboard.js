@@ -29,16 +29,6 @@ export function init(ctx) {
   for (const type of ["pointerleave","focusout"]) page.addEventListener(type, () => {
     for (const link of rows) link.classList.remove("is-lit");
   });
-  const board = page.querySelector(".board__art"), dot = document.createElement("button");
-  dot.type = "button"; dot.className = "board__dot";
-  dot.setAttribute("aria-label", "The dot: show the four products");
-  dot.addEventListener("click", e => {
-    ctx.chrome.setBrands(true, {quiet:true});
-    ctx.tags.preview(page);
-    ctx.chrome.toast(`Now ${ctx.canHover() ? "click" : "tap"} a number.`);
-    if (!e.detail) board.querySelector(".tag").focus({preventScroll:true});
-  });
-  board.querySelector(".pic__frame").append(dot);
   const labels = { steps:"Steps, lower left", screen:"Screen, on the right" };
   const area = name => cropArea(ctx.picture("courtyard"), ctx.picture("courtyard-"+name));
   function loupe(el, id) {

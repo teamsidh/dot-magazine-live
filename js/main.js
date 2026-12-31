@@ -270,6 +270,7 @@ function toStatic(stop) {
   DOT.goTo = (name) => { const m = /^r(\d\d)$/.exec(name || ""); const el = m ? $("#room-" + m[1]) : document.getElementById(name); if (el) el.scrollIntoView(); };
   DOT.at = () => null;
   bus.emit("tier", { tier: "static" });
+  bus.emit("tone", { tone: "paper" });
   startUI("static");
   noteShort();
   const at = took && !window.__dotMoved ? under.place() : null, el = plainOf(stop);

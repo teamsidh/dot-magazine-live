@@ -215,7 +215,15 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
     const lift = $("#lift"); if (lift) lift.hidden = !/^r\d\d$/.test(name);
   }
   part("bar scroll", () => {
-    let lastY = window.scrollY, queued = false;
+    let lastY = window.scrollY, queued = false, stillT = 0;
+    const comeBack = () => {
+      const bar = $("#bar"), at = document.activeElement, h = bar ? bar.offsetHeight : 0;
+      if (!bar || isPhone() || root.classList.contains("tp-typing") || (at && /^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName))) return;
+      const inWay = $$("#street :is(h2,p,a),#sample .sp-stop.is-on :is(h2,h3,p,a),#join :is(h2,h3,h4,p,dt,dd,li>b,li>a,label,legend,input,textarea,select,button,.btn)").some((e) => {
+        const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && r.bottom > 6 && r.top < h - 6 && getComputedStyle(e).visibility !== "hidden";
+      });
+      if (!inWay) bar.classList.remove("is-hidden");
+    };
     const low = () => !motion() && root.classList.contains("short");
     const lowBar = () => { const bar = $("#bar"), y = window.scrollY; if (!bar) return; bar.classList.toggle("is-low", low() && y > 4); if (low()) bar.classList.toggle("is-hidden", window.innerHeight + y >= root.scrollHeight - 2 && !bar.contains(document.activeElement)); };
     const run = () => {
@@ -231,6 +239,7 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
       if (below && last && !bar.contains(document.activeElement)) bar.classList.add("is-hidden");
       else if (!below || jumped || performance.now() < state.barHold || y < lastY - 4 || bar.contains(document.activeElement)) bar.classList.remove("is-hidden");
       else if (y > lastY + 4) bar.classList.add("is-hidden");
+      clearTimeout(stillT); if (below && !last && !isPhone() && bar.classList.contains("is-hidden")) stillT = setTimeout(comeBack, 1000);
       lastY = y;
       railMarks();
     };
@@ -811,10 +820,14 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
   });
   listen(document, "keydown", (e) => { if (e.key === "Tab") state.tabAt = performance.now(); }, true);
   ["wheel", "touchstart", "pointerdown"].forEach((type) => listen(window, type, () => { state.stepping = false; state.keyIdx = -1; }, { passive: true }));
+  let again = null;
+  const away = () => { again = document.activeElement; };
+  listen(window, "blur", away); listen(document, "visibilitychange", () => { if (document.visibilityState === "hidden") away(); });
+  listen(window, "focus", () => { away(); setTimeout(() => { again = null; }, 100); });
   listen(document, "focusin", (e) => {
     if (!motion()) return;
     resetStageScroll(); requestAnimationFrame(resetStageScroll);
-    if (state.selfFocus || film.on || !e.target.closest) return;
+    if (state.selfFocus || film.on || !e.target.closest || e.target === again) return;
     const name = stopOf(e.target);
     if (!name || current() === name) return;
     const names = stopNames();

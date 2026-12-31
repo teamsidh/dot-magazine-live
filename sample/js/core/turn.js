@@ -342,7 +342,7 @@ export function init(ctx) {
     const vs = views(), i = current.index + delta;
     if (i >= vs.length) return ctx.router.go({ kind: "finish", page: "10" }, { origin, via });
     if (i < 0) return;
-    ctx.router.go({ kind: "page", page: vs[i][0] }, { origin, via });
+    ctx.router.turnTo(vs[i][0], { origin, via });
   }
   const blocked = () => openOverlay || ctx.guide?.isOpen || document.querySelector("dialog[open]");
   bus.on("route", ({ route, cause, origin, via, source }) => {
@@ -378,8 +378,8 @@ export function init(ctx) {
     const nowhere = e.target === document.body || e.target === title;
     const keys = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 };
     if (e.key in keys) { e.preventDefault(); step(keys[e.key], { via: "key" }); }
-    else if (e.key === "Home" && nowhere) { e.preventDefault(); ctx.router.go({ kind: "page", page: "01" }, { via: "key" }); }
-    else if (e.key === "End" && nowhere) { e.preventDefault(); ctx.router.go({ kind: "page", page: issue.pages.at(-1).id }, { via: "key" }); }
+    else if (e.key === "Home" && nowhere) { e.preventDefault(); ctx.router.turnTo("01", { via: "key" }); }
+    else if (e.key === "End" && nowhere) { e.preventDefault(); ctx.router.turnTo(issue.pages.at(-1).id, { via: "key" }); }
   });
   const noDrag = (t) => t.closest?.("input, textarea, select, [contenteditable], [data-keys], [data-no-turn], video");
   const noSwipe = (e) => { if (e.target.closest?.("[data-no-swipe]")) return true; const own = noDrag(e.target); return own && !(e.pointerType === "touch" && own.matches("[data-swipe], [data-swipe] video")); };
@@ -421,7 +421,7 @@ export function init(ctx) {
     pointing = document.querySelector(dir > 0 ? "#reach .full-stop" : "#reach .reach__prev")?.animate(
       [0, 8, 0, 4, 0].map((x) => ({ translate: `${x * dir}px` })), { duration: 620, easing: "ease-in-out" });
   }
-  let drag = null;
+  let drag = null, pan = null;
   const press = (e) => {
     if (!e.isPrimary || (e.pointerType === "mouse" && e.button !== 0) || blocked() || noSwipe(e)) return;
     if (e.pointerType === "mouse" && scrollsX(e.target, 0)) return;
@@ -435,9 +435,8 @@ export function init(ctx) {
     const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
     if (drag.mode === "pending") {
       if (Math.hypot(dx, dy) < 8 || running) return;
-      const up = drag.type === "touch" && -dy > Math.abs(dx) * 1.2, on = up && drag.target.closest?.(".page");
-      if (Math.abs(dx) < Math.abs(dy) * 1.2 || scrollsX(drag.target, -Math.sign(dx))) { drag = null; if (on && ends(on)) point(1); return; }
-      drag.mode = "drag";
+      if (Math.abs(dx) < Math.abs(dy) * 1.2 || scrollsX(drag.target, -Math.sign(dx))) { drag = null; return; }
+      drag.mode = "drag"; pan = null;
       try { host.setPointerCapture(e.pointerId); } catch {}
       doc.classList.add("is-dragging");
       drag.cur = elsOf(current.pages);
@@ -480,7 +479,7 @@ export function init(ctx) {
       const left = 1 - d.p, speed = Math.abs(v);
       const duration = Math.max(240, Math.min(480, (left * TURN_MS) / Math.max(1, speed / 0.6)));
       const turn = flip(d.dir, from, to, { p0: d.p, timing: { duration, easing: easeFollow }, via: "swipe" });
-      ctx.router.go({ kind: "page", page: to[0] }, { via: "swipe" });
+      ctx.router.turnTo(to[0], { via: "swipe" });
       await turn;
     } else if (commit && d.dir > 0 && current.index === views().length - 1) {
       await springResist(d.dx, d.cur);
@@ -492,6 +491,30 @@ export function init(ctx) {
   addEventListener("pointercancel", endDrag);
   host.addEventListener("dragstart", (e) => e.preventDefault());
   addEventListener("click", (e) => { if (suppressClick) { e.preventDefault(); e.stopPropagation(); suppressClick = false; } }, true);
+  const keepsUpDown = "input, textarea, select, [contenteditable], [data-no-turn], .is-tools .studio";
+  addEventListener("touchstart", (e) => {
+    pan = null;
+    const t = e.touches[0], on = e.target;
+    if (e.touches.length > 1 || blocked() || (visualViewport?.scale ?? 1) > 1.01) return;
+    if (!on.closest?.("#issue, #bar, #reach") || on.closest(keepsUpDown)) return;
+    const page = on.closest(".page") || ctx.pageEl(current.pages[0]);
+    pan = { page, x: t.clientX, y: t.clientY, top: page.scrollTop, up: ends(page), down: page.scrollTop <= 0, samples: [[e.timeStamp, t.clientY]] };
+  }, { passive: true });
+  addEventListener("touchmove", (e) => {
+    if (e.touches.length > 1) pan = null;
+    if (!pan) return;
+    pan.samples.push([e.timeStamp, e.touches[0].clientY]); if (pan.samples.length > 6) pan.samples.shift();
+  }, { passive: true });
+  addEventListener("touchcancel", () => { pan = null; });
+  addEventListener("touchend", (e) => {
+    const s = pan; pan = null;
+    if (!s || e.touches.length || blocked() || !getSelection().isCollapsed) return;
+    const t = e.changedTouches[0], dx = t.clientX - s.x, dy = t.clientY - s.y, far = Math.abs(dy), dir = dy < 0 ? 1 : -1;
+    if (far < 24 || far < Math.abs(dx) * 1.5 || !(dir > 0 ? s.up : s.down) || Math.abs(s.page.scrollTop - s.top) > 2) return;
+    const [t0, y0] = s.samples[0], [t1, y1] = s.samples.at(-1), v = t1 > t0 && e.timeStamp - t1 < 100 ? (y1 - y0) / (t1 - t0) : 0;
+    if (far > innerHeight * .25 || (far > 40 && Math.abs(v) > .4 && Math.sign(v) === Math.sign(dy))) step(dir, { via: "pan" });
+    else if (dir > 0) point(1);
+  });
   let wheel = { t: -1e4, ax: 0, ay: 0, locked: false, edge: 0 }, notched = -1e4, slid = -1e4, kept = { t: -1e4, y: 0, said: false };
   const NOTCH_REST = 700, SPIN_GAP = 120, SLID_REST = 300;
   const isNotch = (e, dy) => e.deltaMode > 0 || Math.abs(dy) >= 100 || Math.abs(dy) % 4.000244140625 === 0 ||
@@ -502,7 +525,7 @@ export function init(ctx) {
     const scale = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight : 1;
     const dx = e.deltaX * scale, dy = e.deltaY * scale;
     const now = e.timeStamp;
-    if (e.target.closest?.("input, textarea, select, [contenteditable], [data-no-turn], .is-tools .studio")) {
+    if (e.target.closest?.(keepsUpDown)) {
       const page = e.target.closest(".page"), rest = now - kept.t; kept.t = now;
       if (rest > 220) kept.said = false;
       if (rest > 1000 || dy * kept.y < 0) kept.y = 0;

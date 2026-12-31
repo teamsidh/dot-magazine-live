@@ -79,7 +79,7 @@ export function init(ctx) {
       { opacity: 1, transform: "scale(1)", offset: 0.4, easing: IO },
       { opacity: 0, transform: "scale(1.03)" },
     ], { delay, duration: dur, fill: "both" });
-    if (lift && r.width < 260 && r.height < 120) play(el, pulse("translate", "0 0", "0 -1px", 0.4), { delay, duration: dur });
+    if (lift && r.width < 260 && r.height < 120) play(el, pulse("translate", "0 0", "0 -1px", 0.4), { delay, duration: dur, composite: "add" });
   }
   function chip(el, delay, cue) {
     play(el, pulse("scale", "1", "1.04", 0.45), { delay, duration: CHIP_DUR });
@@ -91,7 +91,7 @@ export function init(ctx) {
     const to = t === "↓" ? "0 3px" : t === "↗" ? "2px -2px" : t === "↑" ? "0 -3px" : "3px 0";
     play(arrow, [
       { translate: "0 0", easing: "cubic-bezier(.33,0,.2,1)" }, { translate: to, offset: 0.45, easing: IO }, { translate: "0 0" },
-    ], { delay, duration: NUDGE_DUR });
+    ], { delay, duration: NUDGE_DUR, composite: "add" });
   }
   function plus(el, delay) {
     play(el, pulse("scale", "1", "1.1", 0.45), { delay, duration: CHIP_DUR, pseudoElement: "::after" });

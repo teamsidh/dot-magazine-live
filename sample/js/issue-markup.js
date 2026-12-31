@@ -37,7 +37,7 @@ export function createMarkup(issue, manifest, root = "") {
     const load = o.eager ? 'fetchpriority="high"' : 'loading="lazy"';
     const tag = `<img class="pic__img${o.cls ? " " + esc(o.cls) : ""}" src="${src(id, m.widths[0])}" srcset="${srcset(id, m.widths)}" sizes="${esc(sizes)}" width="${m.w}" height="${m.h}" alt="${esc(o.alt ?? p.alt)}" ${load} decoding="async">`;
     const cut = (media, of, c, name, s = sizes) => c ? `<source media="${esc(media)}" srcset="${srcset(of, c.widths, name)}" sizes="${esc(s)}" width="${c.w}" height="${c.h}">` : "";
-    const cuts = cut("(max-width: 699px)", id, m.phone, "phone") + (o.page ? cut("(min-width: 700px)", id, m.page, "page", o.page) : "") + (o.wide ? cut(issue.spreadQuery, o.wide, manifest[o.wide]) : "");
+    const cuts = (o.upright ? cut("(max-width: 699px) and (orientation: portrait)", o.upright, manifest[o.upright]) : "") + cut("(max-width: 699px)", id, m.phone, "phone") + (o.page ? cut("(min-width: 700px)", id, m.page, "page", o.page) : "") + (o.wide ? cut(issue.spreadQuery, o.wide, manifest[o.wide]) : "");
     return cuts ? `<picture>${cuts}${tag}</picture>` : tag;
   }
   function tagsFor(id) {
@@ -78,7 +78,7 @@ export function createMarkup(issue, manifest, root = "") {
     const entries = issue.plan.map((e, i) => {
       const at = i < 3 ? "left" : "right", mine = issue.features.filter((f) => e.pages.includes(f.page)).sort((a, b) => order(e, a) - order(e, b));
       const style = `--x:${e.at[0]};--y:${e.at[1]}`;
-      const head = `<span class="callout__n">${e.pages.join("–")}</span> <span class="callout__name">${esc(e.name)}</span>`;
+      const head = `<span class="callout__n" data-name="${esc(e.short || e.name)}">${e.pages.join("–")}</span> <span class="callout__name">${esc(e.name)}</span>`;
       const n = `class="entry__page" data-n="${e.pages.join("–")}"`;
       const page = e.pages.includes("02") ? `<div ${n} aria-current="page">${head}</div>` : `<a ${n} href="${href("page", e.pages[0])}">${head}</a>`;
       return `<li class="entry entry--${at} callout" style="${style}" data-window="${e.window.join(" ")}">${page}<ul>` + mine.map((f) =>

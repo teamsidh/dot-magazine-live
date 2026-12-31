@@ -38,10 +38,11 @@ const HIGH = { 2: 64, 4: 66, 6: 56, 7: 60, 8: 64 }; VIEW.high = VIEW.one.map((c,
 const STOP = [0, 1, 1, 2, 2, 3, 3, 4, 4];
 const HUSH = { 0: [.1, .36, .64, .9], 2: [.2, .5, .76, .98], 4: [.2, .5, .76, .98], 6: [.1, .28, .64, .92], cut: [.04, .3, .72, 1] };
 const HOME = [0, 2, 4, 6, 8], LAST = 8, SHARE = 5;
-const STEPS = [60, 150, 40, 160, 200, 150, 40, 160, 200, 150, 200, 190, 200, 230, 30, 230, 200];
+const WHEEL = [60, 150, 40, 160, 200, 150, 40, 160, 200, 150, 200, 190, 200, 230, 30, 230, 200], FINGER = [20, 170, 40, 190, 380, 150, 40, 180, 440, 100, 50, 150, 350, 50, 20, 40, 30];
+const finger = window.matchMedia('(max-width: 899px), (hover: none) and (pointer: coarse)');
+let STEPS, edge; const share = () => { STEPS = finger.matches ? FINGER : WHEEL; const sum = STEPS.reduce((a, b) => a + b); edge = STEPS.reduce((a, s) => (a.push(a[a.length - 1] + s / sum), a), [0]); }; share(); finger.addEventListener?.('change', share);
 const MOVE = [.42, .46, .4, .46, .4, 1.9, 1, 1], STAY = { 1: 180, 2: 420, 3: 180, 4: 420, 5: 700, 6: 1000, 7: 120 }, READ = { 1: 800, 3: 650, 5: 800, 7: 300 };
 const SEEN = 320, UNFOLD = .55, FAREWELL = 1, HURRY = 3.4, LEAF = .6, CUT = .6, PAGED = 1800;
-const sum = STEPS.reduce((a, b) => a + b), edge = STEPS.reduce((a, s) => (a.push(a[a.length - 1] + s / sum), a), [0]);
 const beat = q => { for (let i = 0; i < STEPS.length; i++) if (q <= edge[i + 1] || i === STEPS.length - 1) return i & 1 ? (i - 1) / 2 + span(q, edge[i], edge[i + 1]) : i / 2; };
 const later = b => HOME.find(h => h >= b - 1e-6), sooner = b => HOME.findLast(h => h <= b + 1e-6);
 const need = (s, stood = 0) => { let t = 0; MOVE.forEach((m, i) => t += m * clamp(i + 1 - s)); for (const k in STAY) if (+k >= s) t += Math.max(0, Math.min(STAY[k], +k === SHARE ? 320 : 1e4) - (+k === s ? stood : 0)) / 1000; return t; };

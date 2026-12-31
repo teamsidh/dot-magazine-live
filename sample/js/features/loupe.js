@@ -28,7 +28,12 @@ export function init(ctx) {
   let el = null, refs = null, route = null, opener = null, isOpen = false;
   let s = 1, tx = 0, ty = 0, box = { x: 0, y: 0, w: 0, h: 0 }, stage = { w: 0, h: 0 }, ar = 1;
   const index = issue.pages.find((p) => p.groups).groups.flatMap((g) => g.pics);
-  const picsOf = (id) => index.includes(id) ? index : Object.keys(issue.pictures).filter((k) => issue.pictures[k].home === issue.pictures[id].home && !issue.pictures[k].product && !index.includes(k));
+  const picsOf = (id) => {
+    if (index.includes(id)) return index;
+    const home = issue.pictures[id].home, views = ctx.page(home).stack?.flatMap((v) => v.pic || []);
+    if (views) return views.includes(id) ? views : [id];
+    return Object.keys(issue.pictures).filter((k) => issue.pictures[k].home === home && !issue.pictures[k].product && !index.includes(k));
+  };
   function build() {
     el = document.createElement("div");
     el.className = "loupe"; el.tabIndex = -1;

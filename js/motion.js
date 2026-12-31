@@ -6,8 +6,8 @@ const INK = { paper: "#F6F1E7", ink: "#141312", orange: "#E8490F", indigo: "#1D2
 const SF = 0.2;
 const SVH_PER_UNIT = 56;
 const PACE = {
-  wide: { hands: 0.86, end: 0.6, enter: 0.8, first: 0.74, go: 0.74, stay: 0.62, climb: 0.78, card: 1.25, roof: 0.8, sheet: 0.66, street: 0.8, last: 0.9 },
-  phone: { hands: 1, end: 0.8, enter: 0.85, first: 0.5, go: 0.76, stay: 0.66, climb: 0.5, card: 0.85, roof: 0.5, sheet: 0.66, street: 0.85, last: 0.9 },
+  wide: { hands: 0.77, back: 0.7, end: 0.42, flood: 0.5, enter: 0.6, place: 1.25, door: 0.55, first: 0.47, go: 0.48, land: 0.1, rest: 0.75, near: 0.48, open: 0.68, photo: 1.05, climb: 0.45, card: 1.15, roof: 0.54, sheet: 0.58, street: 0.58, last: 0.62 },
+  phone: { hands: 1.2, back: 1, end: 0.8, flood: 0.6, enter: 0.8, place: 0.85, door: 0.5, first: 0.4, go: 0.38, land: 0.1, rest: 0.64, near: 0.38, open: 0.45, photo: 1.1, climb: 0.38, card: 0.95, roof: 0.4, sheet: 0.66, street: 0.55, last: 0.9 },
 };
 const ACT1_SVH = 340;
 const FEATURE = [1, 8, 13, 15];
@@ -54,7 +54,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
       const feature = FEATURE.includes(n), first = n % 5 === 1, open = !!sceneTimes(n, 0), tv = n === 1 ? 0.76 : first ? 0.42 : feature ? 0.39 : open ? 0.33 : 0.35, d = (feature ? 0.46 : 0.4) + tv, a = t + tv;
       const o = sceneTimes(n, a);
       if (o) r.push({ n, s: t, d: o.e - t, tv, a, e: o.e, bEnd: a + 0.12, stop: o.stop, floor: ROOMS[n - 1].floor, o });
-      else r.push({ n, s: t, d, tv, a, e: t + d, bEnd: a + Math.min(0.3, (d - tv) * 0.45), stop: a + (d - tv) * 0.5, floor: ROOMS[n - 1].floor });
+      else r.push({ n, s: t, d, tv, a, e: t + d, bEnd: a + 0.1, stop: a + (d - tv) * 0.5, floor: ROOMS[n - 1].floor });
       t += r[n - 1].d;
       if (n === 5 || n === 10) { stairs.push({ f: n / 5 - 1, s: t, d: CLIMB.d }); t += CLIMB.d; }
     }
@@ -74,12 +74,13 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
     return { Q: K[K.length - 1][1], to: (t) => read(t, 0, 1), at: (q) => read(q, 1, 0) };
   };
   const ways = (w) => {
-    const P = [[S.enter.d, w.enter]];
+    const P = [[0.5, w.enter], [1, w.place], [S.enter.d, w.door]];
     for (const r of S.rooms) {
-      if (r.o) P.push([r.s + r.d, 1]); else P.push([r.a, r.n % 5 === 1 ? w.first : w.go], [r.s + r.d, w.stay]);
+      if (r.o) P.push([r.o.o0, w.near], [r.o.o1, w.open], [r.o.c0, w.photo], [r.e, 1]);
+      else P.push([r.a, r.n % 5 === 1 ? w.first : w.go], [r.a + w.land, w.go], [r.e, w.rest / (r.e - r.a - w.land)]);
       if (r.n === 5 || r.n === 10) { const c = S.stairs[r.n / 5 - 1]; P.push([c.s + CLIMB.full, w.climb], [c.s + CLIMB.shrink, w.card], [c.s + c.d, w.climb]); }
     }
-    return { one: wayOf([[A.s0, 1], [A.e, w.hands], [A.e + 0.9, 1], [A.flood, w.end], [A.T, 1]]), two: wayOf(P.concat([[S.roof.s + 1, w.roof], [S.street.s, w.sheet], [S.street.s + 0.9, w.street], [S.T, w.last]])) };
+    return { one: wayOf([[A.s0, 1], [A.e, w.hands], [A.e + 0.9, w.back], [A.flood, w.end], [A.T, w.flood]]), two: wayOf(P.concat([[S.roof.s + 1, w.roof], [S.street.s, w.sheet], [S.street.s + 0.9, w.street], [S.T, w.last]])) };
   };
   const WAYS = { wide: ways(PACE.wide), phone: ways(PACE.phone) };
   let way = WAYS.wide;
@@ -126,7 +127,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
   const scenes = makeScenes({ plan: S.rooms, stage2: el.stage2, root });
   const roomLinks = rooms.flatMap((r) => $$("a[href],button", r));
   let goHover = 0, goFocus = false, posterLive = false, posterAt = null; const goInk = new Array(15).fill(0);
-  const goNav = document.createElement("nav"); goNav.className = "poster-rooms"; goNav.setAttribute("aria-label", "Contents: fifteen rooms on three floors");
+  const goNav = document.createElement("nav"); goNav.className = "poster-rooms"; goNav.setAttribute("aria-label", "Contents: fifteen sections on three floors");
   el.over.append(goNav);
   goNav.addEventListener("focusin", () => { goFocus = true; }); goNav.addEventListener("focusout", (e) => { if (!goNav.contains(e.relatedTarget)) goFocus = false; });
   const gos = rooms.map((r, i) => {
@@ -227,6 +228,18 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
   const hintDone = () => { if (hint.t < 0 && hint.seen) return; hint.t = -1; hint.seen = true; try { sessionStorage.setItem(HINT_KEY, "1"); } catch (e) {   } };
   const PRESS = { atelier: 1, school: 1 };
   const actP = { n: 0, key: "", cue: "", cueOn: false, own: false, rest: false, id: -1, x0: 0, y0: 0, t0: 0, timer: 0, moved: false, mx: -1, my: -1, cueAt: 0, cueW: 0 };
+  const STAND = 2, LEAVE = 0.75, beside = { met: {}, n: 0, t: -1, away: [], go: -1 };
+  function byMouse(w) {
+    const h = 34, r = clamp(vw * 0.05, 20, 84); let x = ptr.x + 15, y = ptr.y + 18;
+    const fit = () => { x = clamp(x, L.rail + 16, vw - r - w); y = clamp(y, L.bar + 14, vh - 104 - h); };
+    fit();
+    for (let i = 0; i < 2; i++) beside.away.forEach((b, j) => {
+      if (x > b.right + 10 || x + w < b.left - 10 || y > b.bottom + 8 || y + h < b.top - 8) return;
+      if (j) y = (b.top + b.bottom) / 2 < vh / 2 ? b.bottom + 12 : b.top - h - 12; else x = b.right + 16;
+      fit();
+    });
+    return Math.round(x) + "|" + Math.round(y) + "|";
+  }
   const rcT = { x: 0, y: 0, w: 1, h: 1 };
   const pinEls = $$("#room-08 .pin"); let pinHot = -1;
   let inkC = null, inkX = null, inkBox = null, inkLast = null, inkAny = false, inkGone = 0;
@@ -474,8 +487,8 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
         if (r.o.c0 + 0.02 < r.e) key(r.e, v);
         continue;
       }
-      key(r.a, shiftX(v, -0.01 * dir), io2, r.n === 6 || r.n === 11 ? [L.cells[r.n - 1].cx, L.floorY(r.floor)] : null);
-      key(r.e, shiftX(v, 0.01 * dir));
+      key(r.a, shiftX(v, -L.track * dir), io2, r.n === 6 || r.n === 11 ? [L.cells[r.n - 1].cx, L.floorY(r.floor)] : null);
+      key(r.e, shiftX(v, L.track * dir));
       if (r.n === 5 || r.n === 10) {
         const st = S.stairs[r.n / 5 - 1];
         key(st.s + CLIMB.hop, climbView(st.f, false), io2);
@@ -716,7 +729,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
       const ratio = ws.map((w) => (two ? Math.min(1.5, w100 / w) : 1));
       if (two) lines.forEach((l, j) => { l.style.fontSize = ratio[j].toFixed(4) + "em"; });
       const rl = ratio[ratio.length - 1], prev = ratio.slice(0, -1).reduce((a, v) => a + v, 0);
-      const maxW = Math.min((two ? 1.08 : 1.26) * U, vw - L.rail - (L.phone ? Math.max(44, 0.115 * vw) : Math.max(76, 2 * framePad + 8)));
+      const maxW = Math.min((two ? 1.08 : 1.26) * U, vw - L.rail - (L.phone ? 2 * L.edge : Math.max(76, 2 * framePad + 8)));
       let F = (100 * maxW) / w100;
       F = two ? Math.min(F, (0.52 * W.CH * U) / (LH * prev + capR * rl)) : Math.min(F, (0.3 * W.CH * U) / capR);
       const csx = L.screenCx - restDx(c.floor, c.n) * U;
@@ -759,7 +772,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
       const yb = (c.y + bb[1] * c.h) * U + hideOf(o.i) * cap;
       const vr = L.variant(c.n), off = vr === "B" ? -1 : vr === "C" ? 1 : 0;
       let left = c.cx * U - w / 2 + off * 0.3 * U;
-      const sx0 = o.csx - w / 2 + off * 0.3 * U, lo = L.rail + (L.phone ? Math.max(20, 0.055 * vw) : framePad), hi = vw - (L.phone ? Math.max(20, 0.055 * vw) : framePad + 4);
+      const sx0 = o.csx - w / 2 + off * 0.3 * U, lo = L.phone ? L.edge + (vw < 600 ? 3 : 0) : L.rail + framePad, hi = vw - (L.phone ? L.edge : framePad + 4);
       if (sx0 < lo) left += lo - sx0; else if (sx0 + w > hi) left += hi - (sx0 + w);
       m.style.left = left.toFixed(2) + "px"; m.style.top = (yb - base).toFixed(2) + "px"; m.style.width = Math.ceil(w + 2) + "px";
       above[o.i] = (o.model + o.rise(F)) / U; mastBase[o.i] = yb / U;
@@ -857,7 +870,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
       keep = y >= joinY - 2 ? { z: 0, v: y - joinY } : y >= sampleY - 2 ? { z: 3, v: (y - sampleY) / sampleLen } : y > top2 + len2 ? { z: 4, v: (y - sampleY) / vh } : y >= top2 ? { z: 2, v: t2At(y) } : { z: 1, v: t1At(y) };
     }
     if (sized) {
-      vw = w; vh = h;
+      vw = w; vh = h; lead = null;
       setWay(vw < 900);
       stage.resize(vw, vh);
       L = W.layout(vw, vh, manifest); U = L.U; R0 = L.phone ? 10 : clamp(13 * L.k, 13, 16);
@@ -931,7 +944,8 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
       if (ticks[i]) tl1.fromTo(ticks[i], { "--f": 0 }, { "--f": 1, duration: 1.3, ease: "none" }, s0);
       tl1.to(li, { autoAlpha: 0, y: narrow ? 0 : -30, duration: narrow ? 0.12 : 0.05 }, s0 + (narrow ? 1.26 : i === 4 ? 1.32 : 1.21));
     });
-    tl1.to(title, { autoAlpha: 0, duration: narrow ? 0.4 : 0.16 }, A.e + (narrow ? 0 : 0.1));
+    if (narrow && rt) tl1.set(rt, { visibility: "hidden" }, A.e + 0.4);
+    tl1.to(title.filter((k) => !narrow || k !== rt), { autoAlpha: 0, duration: narrow ? 0.4 : 0.16 }, A.e + (narrow ? 0 : 0.1));
     if (end) {
       const lines = $$("span", end).filter((sp) => sp.parentNode === end);
       const e1 = A.e + (narrow ? 0.2 : 0.16);
@@ -985,6 +999,11 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
     tl2.to({}, { duration: 0.001 }, S.T - 0.001);
   })();
   let scrollY = window.scrollY, dirty = true, p1 = 0, p2 = 0, direct = 0, lastTime = 0, running = true;
+  let lead = null;
+  function leadNow() {
+    if (lead && (glide || override || jumping || filmOn || direct > 0 || (lead.d > 0 ? scrollY >= lead.y : scrollY <= lead.y) || (scrollY - lead.from) * lead.d < -12)) { lead = null; dirty = true; }
+    return lead;
+  }
   const par = { x: 0, y: 0 }, railEl = $("#rail"), camV = { x: 0, y: 0 };
   const barEls = $$("#bar .bar-logo,#bar .bar-nav>a,#bar .bar-nav>button,#rail>:not(.rail-prog)"); let barAt = null;
   let lastTx = null, lastTy = 0, tilt = false;
@@ -1170,13 +1189,19 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
     const gOn = hint.t >= 0;
     if (gOn) { const c = L.cells[0]; ghost.style.transform = `translate3d(${((c.x + A0.x * c.w - view.x) * view.unit + vw / 2).toFixed(1)}px,${((c.y + A0.y * c.h - view.y) * view.unit + vh / 2).toFixed(1)}px,0)`; }
     if (gOn !== hint.on) { hint.on = gOn; ghost.classList.toggle("on", gOn); }
-    const off = n && ACT_OFF[id0], done = !A0 || A0.used || (off && picked[id0 === "keystone" ? "keystone" : "sun"]), word = done ? "" : gOn ? CUE_HINT : CUE[id0][touch && vw >= 360 && !(sc && n === 14) ? 1 : 0];
+    const off = n && ACT_OFF[id0], done = !A0 || A0.used || (off && picked[id0 === "keystone" ? "keystone" : "sun"]), word = done ? "" : gOn ? CUE_HINT : CUE[id0][touch && vw >= (id0 === "patina" ? 375 : 360) && !(sc && n === 14) ? 1 : 0];
     let ck = "";
-    if (word && time - actP.cueAt > 0.35) {
-      if (!touch && !gOn && PRESS[id0] && A0.in && actP.mx >= 0) { if (!A0.down) ck = word + "|" + (actP.mx + 15) + "|" + (actP.my + 18) + "|"; }
+    if (word && time - actP.cueAt > (n === 1 && !hint.seen && !A0.in ? 0.55 : 0.35)) {
+      if (!touch && !beside.met[n] && ptr.on) {
+        beside.met[n] = true; beside.n = n; beside.t = time; beside.go = -1; cue.classList.remove("is-going");
+        if (cue.lastChild.textContent !== word) { cue.lastChild.textContent = word; } actP.cueW = cue.offsetWidth;
+        const room = $("#room-" + String(n).padStart(2, "0")); beside.away = (sc ? [".scene-say", ".scene-name"] : [".room-line"]).map((q) => $(q, room)).filter(Boolean).map((e) => e.getBoundingClientRect());
+      }
+      if (beside.t >= 0 && time - beside.t < STAND) { if (!A0.down) ck = word + "|" + byMouse(actP.cueW || cue.offsetWidth); }
+      else if (!touch && !gOn && PRESS[id0] && A0.in && actP.mx >= 0) { if (!A0.down) ck = word + "|" + (actP.mx + 15) + "|" + (actP.my + 18) + "|"; }
       else {
         const c = L.cells[n - 1], x1 = (c.x + bbOf(n - 1)[2] * c.w - view.x) * view.unit + vw / 2;
-        if (sc) ck = word + "|" + (vw - (L.phone ? 12 : 22)) + "|" + (sc.cueY || vh - (L.phone ? 82 : 86)) + "|line";
+        if (sc) ck = word + "|" + Math.round(vw - (L.phone ? 12 : clamp(vw * 0.05, 20, 84))) + "|" + (sc.cueY || vh - (L.phone ? 82 : 86)) + "|line";
         else ck = word + "|" + Math.round(L.phone && vw < 600 ? vw - 12 : Math.min(vw - 22, x1 - 4)) + "|" + Math.round((L.floorY(ROOMS[n - 1].floor) - view.y) * view.unit + vh / 2 + 1) + "|line";
       }
     }
@@ -1184,6 +1209,8 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
       const q = ck.split("|"), w = actP.cueW || cue.offsetWidth, x1 = +q[1], y1 = +q[2], line = !!q[3], g = D.r + 24;
       if (D.sx > (line ? x1 - w : x1) - g && D.sx < (line ? x1 : x1 + w) + g && Math.abs(D.sy - (line ? y1 : y1 + 16)) < 16 + g) ck = "";
     }
+    if (beside.t >= 0 && (!ck || time - beside.t >= STAND)) { if (time - beside.t < 0.8) beside.met[beside.n] = false; beside.t = -1; beside.go = ck ? time : -1; cue.classList.toggle("is-going", !!ck); }
+    if (beside.go >= 0 && (!ck || time - beside.go > LEAVE)) { beside.go = -1; cue.classList.remove("is-going"); }
     if (ck !== actP.cue) {
       actP.cue = ck;
       if (!ck) cue.classList.remove("on");
@@ -1227,7 +1254,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
     const dt = clamp(time - lastTime, 0.001, 0.1); lastTime = time; lifeT = time;
     let skipped = false;
     const jumped0 = direct > 0 || !!override;
-    const tp1 = t1At(scrollY) / A.T, tp2 = t2At(scrollY) / S.T;
+    const ld = leadNow(), tp1 = ld ? ld.p1 : t1At(scrollY) / A.T, tp2 = ld ? ld.p2 : t2At(scrollY) / S.T;
     if (direct > 0 || override) { p1 = tp1; p2 = tp2; if (direct === 2) direct = 0; }
     else if (touch && !filmOn) {
       const a1 = p2 > 0 && tp1 < 1 ? p1 : chase(0, p1, tp1, A.T, 1.25, dt), a2 = p1 < 0.999 && p2 === 0 ? 0 : chase(1, p2, tp2, S.T, 0.9, dt, climbing(p2 * S.T) ? 1.6 : 0);
@@ -1519,9 +1546,10 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
     if (!probing) {
       const two = zone === 2 && !override && D.wipe > 0 && D.wipe < 0.9;
       if (two || (dark && !pic.full) || (tone === "paper" && under !== "paper" && under !== "orange" && dOn && da >= 0.99)) {
-        if (!barAt) barAt = (dark && el.hudLevel ? barEls.concat(el.hudLevel) : barEls).map((e) => { const b = e.getBoundingClientRect(); return { e, x: b.left + b.width / 2, y: b.top + b.height / 2, on: false }; });
+        if (!barAt) barAt = (dark && el.hudLevel ? barEls.concat(el.hudLevel) : barEls).map((e) => { const b = e.getBoundingClientRect(); const f = e.matches(".bar-cta,.bar-take") ? 0.5 : 0; return { e, x: b.left + b.width / 2, y: b.top + b.height / 2, w: b.width * f, h: b.height * f, on: false }; });
         const x = two ? vw / 2 : dx, y = two ? vh / 2 : dy, r = two ? D.wipe * (Math.hypot(vw, vh) / 2 + 2) : dr;
-        for (const p of barAt) { const on = dark ? pic.inside(p.x, p.y) : Math.hypot(p.x - x, p.y - y) <= r; if (on !== p.on) { p.on = on; if (on) p.e.setAttribute("data-tone", dark ? pic.tone : two ? "indigo" : under); else p.e.removeAttribute("data-tone"); } }
+        const at = dark ? pic.inside : (px, py) => Math.hypot(px - x, py - y) <= r;
+        for (const p of barAt) { const on = p.w ? at(p.x - p.w, p.y) && at(p.x + p.w, p.y) && at(p.x, p.y - p.h) && at(p.x, p.y + p.h) : at(p.x, p.y); if (on !== p.on) { p.on = on; if (on) p.e.setAttribute("data-tone", dark ? pic.tone : two ? "indigo" : under); else p.e.removeAttribute("data-tone"); } }
       } else if (barAt) { barAt.forEach((p) => p.e.removeAttribute("data-tone")); barAt = null; }
       setClass("scene-foot", !!pic);
     }
@@ -1586,7 +1614,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
     if (railTone !== last.railTone && !probing && railEl) { last.railTone = railTone; railEl.setAttribute("data-tone", railTone); }
     if (dirty) {
       dirty = false;
-      const best = nearest(scrollY);
+      const best = nearest(ld ? ld.y : scrollY);
       if (best !== last.stop) { last.stop = best; emit("stop", { name: stops[best].name, index: best }); }
     }
     if (!tilt) { const amp = touch ? 0.2 : 0.05; stage.drift.x = Math.sin(time * 0.23) * amp; stage.drift.y = Math.cos(time * 0.17) * amp * 0.7; }
@@ -1893,7 +1921,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
   const REST = (() => {
     const R = [[0.24, 0.08, 0.42], [0.8, 0.62, 0.96]];
     for (const r of S.rooms) {
-      R.push(r.o ? [r.stop, r.o.o1 + EDGE, r.o.c0 - EDGE] : [r.stop, r.bEnd - 0.03, r.n % 5 === 0 ? r.e + 0.01 : r.e + 0.035]);
+      R.push(r.o ? [r.stop, r.o.o1 + EDGE, r.o.c0 - EDGE] : [r.stop, r.bEnd, r.n % 5 === 0 ? r.e + 0.01 : r.e + 0.035]);
       if (r.n === 5 || r.n === 10) { const s = S.stairs[r.n / 5 - 1].s; R.push([s + CLIMB.turn, s + CLIMB.turn - 0.1, s + CLIMB.turn + 0.1, 1], [s + CLIMB.stop, s + CLIMB.full + 0.06, s + CLIMB.shrink - 0.04]); }
     }
     const rf = S.roof.s, ss = S.street.s;
@@ -1904,7 +1932,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
   const y1Of = (t) => Math.round(y1At(t)), y2Of = (t) => Math.round(y2At(t));
   const restList = (turns) => REST1.map((r) => ({ y: y1Of(r[0]), a: y1Of(r[1]), b: y1Of(r[2]) })).concat(REST.filter((r) => turns || !r[3]).map((r) => ({ y: y2Of(r[0]), a: y2Of(r[1]), b: y2Of(r[2]) })));
   const NEAR = 0.25, REACH = 150;
-  const holdOn = (r) => touch ? 0.04 : clamp((100 - y2At(r.s) + y2At(S.rooms[r.n - 2].stop)) / (vh * SVH_PER_UNIT / 100) + 0.005, 0.055, 0.12);
+  const holdOn = (r) => touch ? 0.04 : clamp(t2At(y2At(S.rooms[r.n - 2].stop) + 100) - r.s + 0.005, 0.055, 0.12);
   const wipes = () => {
     const ss = S.street.s, R = [[y1Of(A.flood - 0.02), y2Of(0.08)], [y2Of(0.42), y2Of(0.62)], [y2Of(0.96), y2Of(1.32)], [y2Of(1.52), y2Of(S.rooms[0].a - 0.08)],
       [y2Of(ss + 0.06), y2Of(ss + 0.24)], [y2Of(ss + 0.245), y2Of(ss + 0.84)]];
@@ -1929,31 +1957,46 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
   let qaFree = false;
   let touching = false, idleT = 0, barHeld = false;
   let y0 = 0, capY = null, capDir = 0, capT = 0, swiped = false;
+  const wholes = () => {
+    const nar = vw < 900, rf = S.roof.s, ss = S.street.s;
+    const one = (nar ? [[0, 0.03], [0.36, 0.94]] : [[0, 0.45]]).concat([0, 1, 2, 3, 4].map((i) => [A.hand(i) + (nar ? 0.13 : i ? -0.07 : -0.21), A.hand(i) + 1.05]), [[A.e + (nar ? 0.64 : 0.56), A.flood]]);
+    const two = [[0, 0.42], [0.6, 0.96]];
+    for (const r of S.rooms) {
+      two.push(r.o ? [r.o.o1 + EDGE, r.o.c0 - EDGE] : [r.bEnd + (nar || r.n % 5 !== 1 ? 0 : 0.1), r.e + (nar ? 0.005 : r.n % 5 ? 0.02 : 0.01)]);
+      if (r.n === 5 || r.n === 10) { const s = S.stairs[r.n / 5 - 1].s; two.push([s + CLIMB.full + 0.09, s + CLIMB.shrink - 0.02]); }
+    }
+    two.push([rf + 1.2, ss + 0.03], [ss + 0.84, S.T]);
+    return one.map((z) => [y1At(z[0]), y1At(z[1])]).concat(two.map((z) => [y2At(z[0]), y2At(z[1])]));
+  };
+  const SHORT = 80;
+  function touchSettle(y, d) {
+    const Z = wholes(), at = d > 0 ? Z.find((z) => y <= z[1]) : Z.slice().reverse().find((z) => y >= z[0]); if (!at || !d) return;
+    const miss = d > 0 ? at[0] - y : y - at[1]; if (miss <= 0) return;
+    const inset = Math.min(14, (at[1] - at[0]) / 4), to = Math.round(d > 0 ? at[0] + inset : at[1] - inset);
+    if (miss < SHORT) {
+      const tw = scrollToY(to, clamp(0.3 + Math.abs(to - y) / 400, 0.35, 0.5), "power2.out", true);
+      if (tw) { settling = true; tw.eventCallback("onComplete", () => { glide = null; glideTo = -1; settling = false; }); }
+      return;
+    }
+    const one = y < top2; lead = { d, from: y, y: one ? Math.min(to, top2) : to, p1: one ? t1At(to) / A.T : 1, p2: one ? 0 : t2At(to) / S.T }; dirty = true;
+  }
   const settle = () => {
     if (touching || glide || override || jumping || filmOn || dead || qaFree) return;
     if (barHeld) { if (armIdle) armIdle(); return; }
     const y = window.scrollY; if (y <= top1 + 2 || y >= top2 + len2) { handY = -1; return; }
-    if (touch && swiped) {
-      swiped = false;
-      const R = restList(false), d = capDir;
-      if (R.some((r) => y >= r.a && y <= r.b && (d > 0 ? r.y > y0 + 14 : r.y < y0 - 14))) return;
-      const nx = d > 0 ? R.find((r) => r.y > y + 1 && r.y > y0 + 14) : R.slice().reverse().find((r) => r.y < y - 1 && r.y < y0 - 14);
-      const to = nx ? nx.y : d < 0 && y < R[0].y ? top1 : null;
-      if (to == null || Math.abs(to - y) < 2) return;
-      scrollToY(to, clamp(0.3 + Math.abs(to - y) / 1400, 0.4, 0.7), "power2.out", true);
-      return;
-    }
+    if (touch && performance.now() - wheelAt > 1500) { const d = swiped ? capDir : userDir; swiped = false; handY = -1; if (!lead) touchSettle(y, d); return; }
     const from = handY, end = wipeEnd(y, userDir), to = end != null ? end : nearRest(y); handY = -1;
     if (to == null || Math.abs(to - y) < 2) return;
-    if ((!touch || performance.now() - wheelAt < 1500) && end == null && from >= 0 && (to - y) * userDir < 0) return;
+    if (end == null && from >= 0 && (to - y) * userDir < 0) return;
     const tw = scrollToY(to, clamp(0.3 + Math.abs(to - y) / 500, 0.35, end != null ? 0.95 : 0.6), "power2.inOut", true);
     if (tw) { settling = true; tw.eventCallback("onComplete", () => { glide = null; glideTo = -1; settling = false; }); }
   };
   let holdY = -1, holdN = 0, guardY = -1, guardT = 0;
   const stopFling = (y, frames) => {
-    holdY = y; holdN = frames || 10; guardY = y; guardT = performance.now() + 650; root.style.overflow = "hidden"; window.scrollTo(0, y); scrollY = y; dirty = true;
+    holdY = y; holdN = frames || 10; guardY = y; guardT = performance.now() + 650; root.style.overflow = "hidden"; let runs = 2;
     const hold = () => {
       if (holdY < 0) return;
+      if (runs-- > 0 && (window.scrollY - holdY) * capDir > 0) holdY = guardY = window.scrollY;
       if (Math.abs(window.scrollY - holdY) > 1) window.scrollTo(0, holdY);
       if (--holdN > 0 && !touching) requestAnimationFrame(hold); else { root.style.overflow = ""; holdY = -1; }
     };
@@ -1972,15 +2015,12 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
       capDir = d > 0 ? 1 : -1; swiped = true;
       let v = 0; const now = performance.now(), from = tv.find((s) => now - s[0] < 90);
       if (from && tv.length > 1) { const lastS = tv[tv.length - 1]; if (lastS[0] - from[0] > 8) v = Math.abs(lastS[1] - from[1]) / (lastS[0] - from[0]); }
-      const ys = restList(false).map((r) => r.y), ahead = capDir > 0 ? ys.filter((y) => y > y0 + 14) : ys.filter((y) => y < y0 - 14).reverse();
+      const ys = restList(false).map((r) => r.y), past = ys.filter((y) => (capDir > 0 ? y > y0 + 14 && y <= y1 : y < y0 - 14 && y >= y1)).length, ahead = capDir > 0 ? ys.filter((y) => y > y1) : ys.filter((y) => y < y1).reverse();
       if (!ahead.length) return;
-      const at = p2 > 0 ? y2At(p2 * S.T) : y1At(p1 * A.T), over = (y) => (capDir > 0 ? y1 > y + 24 : y1 < y - 24), seen = (y) => (capDir > 0 ? at > y - 12 : at < y + 12);
-      let i = 0; while (i < ahead.length - 1 && over(ahead[i]) && seen(ahead[i])) i++;
-      const hands = ahead[i] <= y1Of(A.e + 1.3);
-      i = Math.min(ahead.length - 1, Math.max(i, Math.min(2, i + (hands ? 0 : v > VERY ? 2 : v > FAST ? 1 : 0))));
-      capY = ahead[i]; capT = performance.now();
-      if (over(capY) && !seen(capY) && y1 < top2 + len2) { const to = capY; capY = null; swiped = false; stopFling(to, 12); return; }
-      if (capDir > 0 ? y1 >= capY : y1 <= capY) { capY = null; stopFling(y1, 12); clearTimeout(idleT); idleT = setTimeout(settle, 260); }
+      const more = capDir > 0 && y1 < y1Of(A.e + 1.3) ? 0 : v > VERY ? 2 : v > FAST ? 1 : 0;
+      const whole = wholes().find((z) => y1 >= z[0] && y1 <= z[1]);
+      if (whole && !(y0 >= whole[0] - 2 && y0 <= whole[1] + 2) && more <= past) { stopFling(y1, 12); return; }
+      capY = ahead[Math.min(ahead.length - 1, Math.max(0, more - past))]; capT = performance.now();
     }, { passive: true }));
     listen(window, "scroll", () => {
       if (glide) return;
@@ -1992,7 +2032,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
       if (capY != null && !touching) {
         if (performance.now() - capT > 3000) { capY = null; return; }
         const y = window.scrollY;
-        if (capDir > 0 ? y >= capY - 1 : y <= capY + 1) { const to = capY; capY = null; swiped = false; stopFling(to); }
+        if (capDir > 0 ? y >= capY - 1 : y <= capY + 1) { capY = null; stopFling(y); }
       }
     }, { passive: true });
   } else {

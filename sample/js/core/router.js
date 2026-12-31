@@ -41,7 +41,7 @@ export function init(ctx) {
           returns.set(depth, { source: link || source || document.activeElement, scrolls: ctx.turn.current.pages.map(id => [id,ctx.pageEl(id).scrollTop]),
             route: current, place: ctx.overlays.get(current?.kind)?.place?.(link) });
           depth++;
-        }
+        } else returns.delete(depth);
         const state = {dot:depth}, over = history.state?.sheet;
         closeSheet = null;
         const write = () => history[replace || over ? "replaceState":"pushState"](state, "", url);
@@ -198,6 +198,10 @@ export function init(ctx) {
       if (same(r, current)) return false;
       change(r, "go", {origin, via, replace, source, link});
       return true;
+    },
+    turnTo(page, how) {
+      const studio = current.card || current.hash === "#feature-15";
+      return api.go({ kind: "page", page }, { ...how, replace: current.kind === "page" && !studio });
     },
     cover(close) {
       writeAddress();

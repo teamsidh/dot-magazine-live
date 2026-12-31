@@ -3,6 +3,8 @@ const ICON = {
   contents: `<svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4.5h9.5M8 10h9.5M8 15.5h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><g fill="currentColor"><circle cx="3.6" cy="4.5" r="1.7"/><circle cx="3.6" cy="10" r="1.7"/><circle cx="3.6" cy="15.5" r="1.7"/></g></svg>`,
   share: `<svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 13V3M6 6.5 10 2.5l4 4M4 10.5V17h12v-6.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   close: `<svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+  more: `<svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><g fill="currentColor"><circle cx="3.5" cy="10" r="1.9"/><circle cx="10" cy="10" r="1.9"/><circle cx="16.5" cy="10" r="1.9"/></g></svg>`,
+  full: `<svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   arrow: `<svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5.5 15.5 10 11 14.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
 };
 export function finishHTML(markup, issue) {
@@ -46,23 +48,22 @@ export function init(ctx) {
     <div class="bar__side">
       <a class="bar__logo" href="${ctx.href("page", "01")}" aria-label="DOT. Magazine, back to the cover"><span class="bar__mark" style="--logo:url('${ctx.url("assets/logo/dot-logo.svg")}');--logo-light:url('${ctx.url("assets/logo/dot-logo-light.svg")}')"></span></a>
       <span class="bar__edition">Sample</span>
-      <a class="bar__home" href="${ctx.href("link", "landing")}">DOT. website</a>
+      <a class="bar__home" href="${ctx.href("link", "landing")}" aria-label="Back to the DOT. website">${ICON.arrow}<span class="bar__home-dot">DOT. website</span><span class="bar__home-short">Website</span></a>
     </div>
     <div class="bar__side bar__tools">
-      <button class="brands" type="button" role="switch" aria-checked="false" data-guide="brands" title="Show the products in each picture">
+      <button class="brands" type="button" role="switch" aria-checked="false" data-brands data-guide="brands" title="Show the products in each picture">
         <span class="brands__label">Brands</span><span class="switch" aria-hidden="true"></span></button>
       <button class="bar__btn bar__contents" type="button" data-guide="contents" aria-haspopup="dialog" aria-label="Contents">${ICON.contents}<span class="bar__btn-text">Contents</span></button>
       <button class="bar__btn bar__full" type="button" aria-label="Full screen"></button>
       <button class="bar__btn bar__help" type="button" aria-label="How to read" title="How to read" data-action="guide" aria-haspopup="dialog">?</button>
       <button class="bar__btn bar__share" type="button" data-guide="share" aria-label="Share this page">${ICON.share}<span class="bar__btn-text">Share</span></button>
+      <button class="bar__btn bar__more" type="button" aria-label="More" aria-haspopup="dialog" aria-expanded="false">${ICON.more}</button>
     </div>`;
   reach.innerHTML = `
     <button class="reach__line reach__side" type="button"><strong></strong> <span></span><span class="vh">. Show it on this page</span></button>
     <div class="reach__turns reach__side">
       <button class="reach__prev" type="button" aria-label="Back">${ICON.arrow}<span>Back</span></button>
       <button class="reach__folio" type="button" aria-label="Contents"><span class="folio"></span></button>
-      <button class="reach__share" type="button" aria-label="Share this page">${ICON.share}</button>
-      <button class="reach__full" type="button" aria-label="Full screen"></button>
       <button class="reach__next" type="button" data-guide="turn" aria-label="Next page"><span class="reach__hint" aria-hidden="true"></span><span class="full-stop" aria-hidden="true">${ICON.arrow}</span></button>
     </div>`;
   const live = document.createElement("p");
@@ -88,7 +89,7 @@ export function init(ctx) {
   const observer = new ResizeObserver(fitRails);
   for (const node of [bar,reach,measure]) observer.observe(node);
   const sw = bar.querySelector(".brands");
-  const apply = (on) => { doc.dataset.brands = on ? "on" : "off"; sw.setAttribute("aria-checked", String(on)); };
+  const apply = (on) => { doc.dataset.brands = on ? "on" : "off"; for (const s of document.querySelectorAll("[role=switch][data-brands]")) s.setAttribute("aria-checked", String(on)); };
   const setBrands = (on, { quiet = false } = {}) => {
     store.set("brands", on ? "on" : "off"); apply(on); bus.emit("brands", { on });
     const tagged = (id) => [...ctx.pageEl(id).querySelectorAll(".pic .tag")].filter(t => t.closest(".pic").getClientRects().length);
@@ -115,7 +116,7 @@ export function init(ctx) {
       else { await navigator.clipboard.writeText(url); toast("Link copied."); }
     } catch {}
   }
-  for (const b of [bar.querySelector(".bar__share"), reach.querySelector(".reach__share")]) b.addEventListener("click", () => share(shareSubject()));
+  bar.querySelector(".bar__share").addEventListener("click", () => share(shareSubject()));
   reach.querySelector(".reach__prev").addEventListener("click", (e) => ctx.router.askedFrom ? ctx.router.backToAsker() : ctx.turn.prev(e.detail ? { x: e.clientX, y: e.clientY } : centreOf(e.currentTarget)));
   reach.querySelector(".reach__next").addEventListener("click", (e) => ctx.turn.next(centreOf(e.currentTarget.querySelector(".full-stop"))));
   const centreOf = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
@@ -181,10 +182,43 @@ export function init(ctx) {
   });
   contentsBtn.addEventListener("click", () => (sheet.open ? closeContents() : openContents()));
   reach.querySelector(".reach__folio").addEventListener("click", openContents);
+  const more = document.createElement("dialog"), moreBtn = bar.querySelector(".bar__more");
+  more.className = "sheet more-sheet tone-paper";
+  more.setAttribute("aria-label", "More");
+  more.innerHTML = `
+    <ul class="sheet__inner more">
+      <li class="more__brands"><button class="more__row" type="button" role="switch" aria-checked="false" data-brands><span>Brands</span><span class="switch" aria-hidden="true"></span></button></li>
+      <li><button class="more__row" type="button" data-more="full"><span>Full screen</span>${ICON.full}</button></li>
+      <li><button class="more__row" type="button" data-more="share"><span>Share this page</span>${ICON.share}</button></li>
+      <li><button class="more__row" type="button" data-action="guide"><span>How to read</span><span class="more__sign" aria-hidden="true">?</span></button></li>
+      <li><a class="more__row more__home" href="${ctx.href("link", "landing")}"><span>DOT. website</span>${ICON.arrow}</a></li>
+      <li><button class="more__row" type="button" data-more=""><span>Close</span>${ICON.close}</button></li>
+    </ul>`;
+  document.body.append(more);
+  apply(doc.dataset.brands === "on");
+  function openMore() {
+    if (more.open) return;
+    ctx.media.pauseAll(); more.showModal(); ctx.router.cover(closeMore); moreBtn.setAttribute("aria-expanded", "true");
+  }
+  function closeMore() {
+    if (!more.open) return;
+    more.close(); ctx.router.uncover();
+  }
+  moreBtn.addEventListener("click", openMore);
+  more.addEventListener("close", () => moreBtn.setAttribute("aria-expanded", "false"));
+  more.addEventListener("cancel", (e) => { e.preventDefault(); closeMore(); });
+  more.addEventListener("click", (e) => {
+    const row = e.target.closest(".more__row");
+    if (row?.dataset.action || row?.href) return;
+    if (row || !e.target.closest(".more")) closeMore();
+    if (row?.dataset.brands !== undefined) setBrands(doc.dataset.brands !== "on");
+    else if (row?.dataset.more === "full") ctx.fullscreen.enter();
+    else if (row?.dataset.more === "share") share(shareSubject());
+  });
   document.addEventListener("click", (e) => {
     const a = e.target.closest("[data-action]"); if (!a) return;
     const act = a.dataset.action;
-    if (act === "guide") { e.preventDefault(); if (sheet.open) { sheet.close(); ctx.router.uncover(); } ctx.fullscreen?.exit(); ctx.guide?.open(0); }
+    if (act === "guide") { e.preventDefault(); if (sheet.open) { sheet.close(); ctx.router.uncover(); } closeMore(); ctx.fullscreen?.exit(); ctx.guide?.open(0); }
     else if (act === "brands") { e.preventDefault(); setBrands(doc.dataset.brands !== "on"); }
     else if (act === "share-page") { e.preventDefault(); share(shareSubject()); }
     else if (act === "share-issue") { e.preventDefault(); share({ kind: "issue" }); }
@@ -231,6 +265,7 @@ export function init(ctx) {
   });
   updateTrail();
   bus.on("route",({route,cause,prev})=>{
+    if (more.open) more.close();
     if (sheet.open && (cause === "pop" || sheet.dataset.leaving)) {
       const jumped = !!sheet.dataset.leaving;
       returnFocus=null; sheet.close();
@@ -305,6 +340,7 @@ export function init(ctx) {
     hint.textContent = last ? "Finish" : "Next";
     reach.querySelector(".reach__prev").disabled = index === 0;
     doc.dataset.view = pages.join("-");
+    bar.classList.toggle("has-brands", pages.some((id) => ctx.pageEl(id).querySelector(".pic .tag") || ctx.page(id).features.includes("11")));
     ground();
     doc.classList.remove("is-turning");
   });
@@ -352,6 +388,16 @@ export function init(ctx) {
       const dx = from ? e.clientX - from.x : 0, dy = from ? Math.abs(e.clientY - from.y) : 0;
       from = null;
       if (dx > 56 && dx > dy * 1.6) ctx.router.back({ kind: "page", page: "10" });
+    });
+    const sheet = finishEl.querySelector(".finish__sheet"); let pull = null;
+    finishEl.addEventListener("touchstart", (e) => { const t = e.touches[0]; pull = e.touches.length === 1 && sheet.scrollTop <= 0 && (visualViewport?.scale ?? 1) < 1.01 ? { x: t.clientX, y: t.clientY, at: e.timeStamp } : null; }, { passive: true });
+    finishEl.addEventListener("touchcancel", () => { pull = null; });
+    finishEl.addEventListener("touchend", (e) => {
+      const s = pull, t = e.changedTouches[0]; pull = null;
+      if (!s || e.touches.length || sheet.scrollTop > 2) return;
+      const dy = t.clientY - s.y;
+      if (dy < Math.abs(t.clientX - s.x) * 1.5) return;
+      if (dy > innerHeight * .25 || (dy > 40 && dy / (e.timeStamp - s.at) > .4)) ctx.router.back({ kind: "page", page: "10" });
     });
     return finishEl;
   }

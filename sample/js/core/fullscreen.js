@@ -3,7 +3,7 @@ export function init(ctx) {
   const { bus, issue } = ctx;
   const doc = document.documentElement;
   const host = document.getElementById("issue");
-  const buttons = [...document.querySelectorAll(".bar__full, .reach__full")];
+  const button = document.querySelector(".bar__full"), more = document.querySelector(".bar__more");
   const total = String(issue.pages.length).padStart(2, "0");
   const request = doc.requestFullscreen || doc.webkitRequestFullscreen;
   const leave = document.exitFullscreen || document.webkitExitFullscreen;
@@ -32,11 +32,9 @@ export function init(ctx) {
     return b;
   });
   function label() {
-    for (const b of buttons) {
-      b.setAttribute("aria-label", active ? "Exit full screen" : "Full screen");
-      b.title = active ? "Exit full screen" : "Full screen";
-      b.innerHTML = active ? ICON.exit : ICON.enter;
-    }
+    button.setAttribute("aria-label", active ? "Exit full screen" : "Full screen");
+    button.title = active ? "Exit full screen" : "Full screen";
+    button.innerHTML = active ? ICON.exit : ICON.enter;
   }
   function updateFolio() {
     const pages = ctx.turn.current.pages;
@@ -136,7 +134,7 @@ export function init(ctx) {
   }
   function enter() {
     if (active) return;
-    returnFocus = buttons.find((b) => b.offsetParent) || buttons[0];
+    returnFocus = button.offsetParent ? button : more;
     let asked = false;
     if (request && !fullElement()) {
       try { Promise.resolve(request.call(doc, { navigationUI: "hide" })).catch(() => {}); asked = true; } catch {}
@@ -165,7 +163,7 @@ export function init(ctx) {
     bus.emit("immersive", { on: false });
   }
   const toggle = () => (active ? exit() : enter());
-  for (const b of buttons) b.addEventListener("click", toggle);
+  button.addEventListener("click", toggle);
   for (const type of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(type, () => { if (!fullElement() && active) exit(); });
   addEventListener("keydown", (e) => {
     if (!active || e.key !== "Escape" || e.defaultPrevented || quiet()) return;

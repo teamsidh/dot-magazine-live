@@ -4,6 +4,7 @@ export function init(ctx) {
   let active, origin, fromTouch = false;
   const tagged = node => node?.closest?.(".pic--tagged");
   const layer = fig => fig.querySelector(".pic__tags");
+  const dotted = fig => fig.matches(".board__art");
   const observer = new ResizeObserver(() => { if (active) layout(active); });
   const names = { "blue-squares": "tl", "open-lattice": "bl", "pale-veins": "tr", "dark-grain": "br" };
   function prepare(fig) {
@@ -11,7 +12,7 @@ export function init(ctx) {
     if (!group || fig.dataset.tagsReady || fig.matches(".ad__art")) return;
     fig.dataset.tagsReady = "1";
     fig.classList.add("pic--tagged");
-    group.hidden = true;
+    group.hidden = !dotted(fig);
     group.setAttribute("role", "group");
     const tags = group.querySelectorAll(".tag");
     tags.forEach((t, i) => t.style.setProperty("--i", Math.min(i, 3)));
@@ -21,7 +22,8 @@ export function init(ctx) {
       pill.append(...t.querySelectorAll(".tag__name, .tag__brand"));
       t.append(pill);
       t.setAttribute("aria-label", ctx.product(t.dataset.product).name + ", Your brand. Open product");
-      t.tabIndex = -1;
+      t.tabIndex = dotted(fig) ? 0 : -1;
+      if (dotted(fig)) t.querySelector(".tag__dot").textContent = "";
       t.dataset.corner = tags.length === 1 ? (fig.dataset.pic === "courtyard" ? "tr" : "tl") : names[t.dataset.product];
       const line = document.createElement("span");
       line.className = "tag__leader";
@@ -97,10 +99,18 @@ export function init(ctx) {
   function clear() {
     if (!active) return;
     observer.disconnect();
-    layer(active).hidden = true;
-    active.classList.remove("is-tagging");
-    for (const t of active.querySelectorAll(".tag")) t.tabIndex = -1;
+    const fig = active, group = layer(fig);
     active = null;
+    fig.classList.remove("is-tagging");
+    if (!dotted(fig)) {
+      group.hidden = true;
+      for (const t of group.querySelectorAll(".tag")) t.tabIndex = -1;
+      return;
+    }
+    group.removeAttribute("style");
+    group.classList.remove("is-list", "is-compact");
+    for (const t of group.querySelectorAll(".tag")) t.style.left = t.style.top = "";
+    for (const part of group.querySelectorAll(".tag__pill, .tag__leader")) part.removeAttribute("style");
   }
   function reveal(fig) {
     if (!on() || !fig || active === fig) return;

@@ -1,6 +1,6 @@
 
 import { CONTACT } from "./data.js";
-import { copyMessage } from "./take-part.js";
+import { aloud, copyMessage } from "./take-part.js";
 const STORE = "dot:copy";
 const NAMES = ["name", "mobile", "email", "studio", "about", "address", "city", "pin"], PRINT = NAMES.slice(3);
 export function initFreeCopy({ quiet = (el) => el && el.focus({ preventScroll: true }) } = {}) {
@@ -8,7 +8,7 @@ export function initFreeCopy({ quiet = (el) => el && el.focus({ preventScroll: t
   const $ = (s, e = box) => e.querySelector(s);
   const form = $("#cpForm"), post = $("#cpPost"), sheet = $(".cp", box), to = $("#cpTo"), fold = $(".cp-open"), narrow = matchMedia("(max-width: 599px)");
   const field = Object.fromEntries(NAMES.map((n) => [n, form.elements[n]])), { email, about } = field;
-  const val = (n) => field[n].value.replace(/\s+/g, " ").trim(), wantsPrint = () => !folded() && PRINT.some(val);
+  const val = (n) => field[n].value.replace(/\s+/g, " ").trim(), wantsPrint = () => !folded();
   const still = matchMedia("(prefers-reduced-motion: reduce)"); let sent = "", ink = 0;
   const off = [], listen = (t, type, fn, opts) => { t.addEventListener(type, fn, opts); off.push(() => t.removeEventListener(type, fn, opts)); };
   const remember = () => { try { sessionStorage.setItem(STORE, JSON.stringify({ ...Object.fromEntries(NAMES.map((n) => [n, field[n].value])), open: form.classList.contains("is-open"), sent })); } catch (e) {   } };
@@ -104,9 +104,12 @@ export function initFreeCopy({ quiet = (el) => el && el.focus({ preventScroll: t
     if (words) el.setAttribute("aria-invalid", "true"); else el.removeAttribute("aria-invalid");
     err.textContent = words; err.hidden = !words;
   }
-  const mend = (el) => NAMES.forEach((n) => { if (field[n].hasAttribute("aria-invalid") && (field[n] === el || !wantsPrint())) fault(n, CHECK[n](val(n))); });
+  const only = $(".cp-only");
+  function offer() { const n = PRINT.find((x) => field[x].hasAttribute("aria-invalid")); only.hidden = !n; if (n && only.parentNode !== field[n].parentNode) field[n].parentNode.append(only); }
+  listen(only, "click", () => { fold.click(); quiet(wa); });
+  const mend = (el) => { NAMES.forEach((n) => { if (field[n].hasAttribute("aria-invalid") && (field[n] === el || !wantsPrint())) fault(n, CHECK[n](val(n))); }); offer(); };
   function complete() {
-    const missing = NAMES.filter((n) => { const words = CHECK[n](val(n)); fault(n, words); return words; });
+    const missing = NAMES.filter((n) => { const words = CHECK[n](val(n)); fault(n, words); return words; }); offer();
     if (!missing.length) return true;
     field[missing[0]].focus(); return false;
   }
@@ -128,7 +131,7 @@ export function initFreeCopy({ quiet = (el) => el && el.focus({ preventScroll: t
     const by = el.getBoundingClientRect().top - was; if (narrow.matches && by && form.contains(el)) window.scrollBy({ top: by, behavior: "instant" });
   }
   function tell(by) {
-    drafts(); note.textContent = note.dataset[by].replace("your draft", "your draft for the digital " + (wantsPrint() ? "and the printed " : "") + "copy"); note.classList.add("said");
+    drafts(); note.textContent = note.dataset[by].replace("your draft", "your draft for the digital " + (wantsPrint() ? "and the printed " : "") + "copy"); note.classList.add("said"); aloud(note, $(".cp-done span"));
     again.href = by === "mail" ? mail.href : wa.href; if (by === "mail") again.removeAttribute("target"); else again.target = "_blank";
     out.hidden = false;
   }
@@ -137,14 +140,15 @@ export function initFreeCopy({ quiet = (el) => el && el.focus({ preventScroll: t
     if (!complete()) { e.preventDefault(); return; }
     const el = document.activeElement; if (NAMES.includes(el.name)) el.blur();
     tell(a.dataset.send); shut(a.dataset.send); remember();
-    asked = performance.now(); seek();
+    asked = performance.now(); seek(); if (!beside.matches) once();
   });
-  let asked = 0, askedT = 0;
+  let asked = 0, askedT = 0; const beside = matchMedia("(min-width: 1180px)");
   function seek() {
-    const top = Math.min(0, post.getBoundingClientRect().top - 64), low = out.getBoundingClientRect().bottom + 16 - window.innerHeight, by = matchMedia("(min-width: 1180px)").matches ? Math.max(top, low) : top;
+    const top = Math.min(0, post.getBoundingClientRect().top - 64), low = out.getBoundingClientRect().bottom + 16 - window.innerHeight, by = beside.matches ? Math.max(top, low) : top;
     if (Math.abs(by) > 8) window.scrollBy({ top: by, behavior: still.matches ? "auto" : "smooth" });
   }
-  listen(window, "resize", () => { if (!asked || performance.now() - asked > 1500) return; clearTimeout(askedT); askedT = setTimeout(() => { if (asked && sent) seek(); asked = 0; }, 1000); });
+  const once = () => { clearTimeout(askedT); askedT = setTimeout(() => { if (asked && sent) seek(); asked = 0; }, 1000); };
+  listen(window, "resize", () => { if (!asked || performance.now() - asked > 1500) return; once(); });
   for (const type of ["touchmove", "wheel"]) listen(window, type, () => { asked = 0; }, { passive: true });
   function shut(by) {
     clearTimeout(ink); sent = by; post.classList.remove("is-asked"); post.classList.toggle("is-shut", !!by); post.classList.toggle("was-shut", !by); write();

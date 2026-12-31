@@ -24,7 +24,8 @@ export function layout(vw, vh, manifest, shrink = null) {
   const k = phone ? (vw < 600 ? clamp(vw / 390, 0.92, 1.12) * tall : clamp(vw / 640, 1.15, 1.45)) : clamp(Math.min(vw / 1440, vh / 860), 1, 1.75);
   const capEst = (phone ? 225 : 172) * k;
   const U = Math.max(120, Math.min((phone ? (vw < 600 ? 1.4 : 1.16) : 0.56) * availW, (availH - capEst - (phone && vw < 600 ? 8 : 20)) / (phone && vw < 600 ? 0.66 : 0.70)));
-  const capW = phone ? Math.min(1, (vw - 40) / U) : 1;
+  const track = phone ? 0.008 : 0.018, edge = clamp(0.05 * vw, 20, 84) + track * U + 1;
+  const capW = phone ? Math.min(1, (vw - edge - 16) / U) : 1;
   const bubblePx = phone ? 40 : 52;
   const bubbleR = bubblePx / 2 / U;
   const floorY = (f) => -f * FP;
@@ -44,7 +45,7 @@ export function layout(vw, vh, manifest, shrink = null) {
   const variantDx = (n) => (variant(n) === "B" ? 0.12 : variant(n) === "C" ? -0.12 : 0);
   const caps = cells.map((c) => (variant(c.n) === "B"
     ? { x: c.cx - 0.22, y: floorY(c.floor), w: Math.max(0.74, Math.min(1, 450 / U)), h: CAP }
-    : { x: c.cx - capW / 2, y: floorY(c.floor), w: capW, h: CAP }));
+    : { x: c.cx - (phone ? (vw / 2 - edge) / U : capW / 2), y: floorY(c.floor), w: capW, h: CAP }));
   const bubbles = caps.map((k, i) => ({ x: k.x + bubbleR, y: floorY(cells[i].floor), r: bubbleR }));
   const screenCx = rail + availW / 2;
   const restTop = topInset;
@@ -105,7 +106,7 @@ export function layout(vw, vh, manifest, shrink = null) {
     roof: { pre: [B[14], stairs[2].start], treads: stairs[2].treads, turn: stairs[2].turn, post: [stairs[2].end, [sun.x, roofY]], sun },
   };
   return {
-    phone, rail, bar, foot, k, vw, vh, U, FP, CAP, GAP, capW, bubblePx, topInset, botInset, restTop, screenCx,
+    phone, rail, bar, foot, k, vw, vh, U, FP, CAP, GAP, capW, track, edge, bubblePx, topInset, botInset, restTop, screenCx,
     variant, variantDx, floorY, roofY, cells, caps, bubbles, stairs, route, sun, rest, poster, grid, small,
     interior: { x0: 0, x1: XR }, towers: { left: { x0: -SW, x1: 0 }, right: { x0: XR, x1: XR + SW } },
     halftoneCells: clamp(Math.round((CH * U) / (phone ? 6.5 : 7.5)), 26, 84),

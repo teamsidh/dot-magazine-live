@@ -52,6 +52,10 @@ export function productHTML(markup, issue, productId, study, interactive = false
     <p class="product__study-caption"></p>
     ${interactive ? `<button type="button" class="palette-toggle btn" aria-pressed="false">Show on moodboard</button>${markup.card(pr.studies[cur])}` : ""}
   </div>
+  <section class="product__facts" aria-labelledby="facts-${pr.id}">
+    <h3 class="label" id="facts-${pr.id}">Sample facts</h3>
+    <dl>${["Size", "Finish", "Website"].map((f) => `<div><dt>${f}</dt><dd>Your ${f.toLowerCase()}</dd></div>`).join("")}</dl>
+  </section>
   <div class="product__visit">${markup.ask("dot", true)}</div>
   <section class="product__seen seen" aria-labelledby="seen-${pr.id}">
     <h3 class="label" id="seen-${pr.id}">Sample placement</h3>

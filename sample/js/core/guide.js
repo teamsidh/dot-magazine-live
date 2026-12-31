@@ -118,6 +118,7 @@ export function init(ctx) {
     };
     ctx.media.pauseAll();
     isOpen=true;
+    ctx.router.cover(close);
     root.hidden=false;
     root.classList.toggle("is-still",ctx.reducedMotion());
     document.documentElement.classList.add("has-guide");
@@ -143,8 +144,9 @@ export function init(ctx) {
     for (const [id,y] of origin.scrolls) ctx.pageEl(id).scrollTop=y;
     background.forEach(e=>e.inert=false);
     isOpen=false;
-    const target=returnFocus?.isConnected && returnFocus!==document.body ? returnFocus : document.querySelector(".bar__help");
+    const target=returnFocus?.isConnected && returnFocus!==document.body ? returnFocus : [...document.querySelectorAll(".bar__help,.bar__more")].find(visible);
     target.focus({preventScroll:true});
+    ctx.router.uncover();
   }
   nextBtn.addEventListener("click", () => (index >= steps.length - 1 ? close(true) : go(index + 1)));
   skipBtn.addEventListener("click", () => close(true));

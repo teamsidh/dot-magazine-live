@@ -50,6 +50,15 @@
 @media (max-width:699px) and (min-height:760px){.js:not(.large) .entry:not(:has(li:nth-child(4))) .callout__line{min-height:44px}}
 @media (max-width:379px){.contents__note{font-size:.8125rem}}
 @media (max-width:699px) and (max-height:720px){.js:not(.large) .page--02 .contents{--u:.158px}.js:not(.large) .contents__note{margin-top:.4rem}.js:not(.large) .plan{margin-top:4px}.js:not(.large) .plan__entries{padding-top:4px}.js:not(.large) .entry .callout__line{min-height:29px}.js:not(.large) .entry .callout__n{min-width:26px;height:26px;padding:0 5px;font-size:.8125rem;box-shadow:0 0 0 2px var(--bg)}}
+@media (min-width:340px) and (max-width:699px){
+  .js:not(.large) .page--02 .contents{--u:min(clamp(.158px,calc((100svh - 492px)/1726),.32px),calc((100vw - 2*var(--margin) - 170px)/962));--tl:calc(74px - 60*var(--u))}
+  .js:not(.large) .entry .callout__n::before{content:attr(data-name);content:attr(data-name) / "";position:absolute;top:50%;translate:0 -50%;width:max-content;font:400 .875rem/1.2 var(--text);letter-spacing:0;color:var(--fg);text-wrap:balance}
+  .js:not(.large) .entry--right .callout__n::before{left:calc(50% + (1022 - var(--x))*var(--u) + 8px);max-width:calc(100vw - 2*var(--margin) - 82px - 962*var(--u));text-align:left}
+  .js:not(.large) .entry--left .callout__n::before{right:calc(50% + (var(--x) - 60)*var(--u) + 8px);max-width:66px;text-align:right}
+  .js:not(.large) .entry::before{display:block;position:absolute;z-index:1;top:calc(var(--tt) + var(--y)*var(--u));height:var(--hair);background:currentColor;opacity:.72}
+  .js:not(.large) .entry--right::before{left:calc(var(--tl) + var(--x)*var(--u));width:calc((1022 - var(--x))*var(--u) + 4px)}
+  .js:not(.large) .entry--left::before{left:70px;width:calc((var(--x) - 60)*var(--u) + 4px)}
+}
 @media (min-width:700px){
   .contents__note{font-size:1rem}
   .contents__title{font-size:min(13.9vw,16svh)}
@@ -95,6 +104,9 @@
   html:not(.large) .entry .callout__n{min-width:24px;height:24px}
   .js:not(.large) .plan__entries{padding-top:0}
   .js:not(.large) .entry .callout__name{font-size:1.75rem}
+}
+@media (min-width:700px) and (max-width:899px) and (max-height:500px) and (orientation:landscape){
+  html:not(.large) .contents__title{font-size:min(16svh,calc((100vw - 2*var(--margin) - 980*var(--u) - 64px)/6.35))}
 }
 @media (min-width:1240px) and (orientation:landscape){
   html:not(.large) .issue .page--02{padding:0}

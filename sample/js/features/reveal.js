@@ -38,6 +38,27 @@ export function init(ctx) {
     if (drag) set((e.clientX-drag.x)*100/(drag.width*.68));
   });
   for (const type of ["pointercancel","pointerup","lostpointercapture"]) handle.addEventListener(type,() => { drag=null; });
+  const sheet = page.querySelector(".stack-wrap"), open = () => sheet.toggleAttribute("data-no-swipe", item.hasAttribute("data-active"));
+  open();
+  ctx.bus.on("stack", open);
+  let pull, pulled = false;
+  sheet.addEventListener("pointerdown", e => {
+    pulled = false;
+    pull = !sheet.hasAttribute("data-no-swipe") || !e.isPrimary || e.button || e.target.closest(".reveal__handle") ? null :
+      {id:e.pointerId, x:e.clientX, y:e.clientY, from:value, width:frame.getBoundingClientRect().width*.68};
+  });
+  sheet.addEventListener("pointermove", e => {
+    if (pull?.id !== e.pointerId) return;
+    const dx = e.clientX-pull.x, dy = e.clientY-pull.y;
+    if (pulled) return set(pull.from + dx*100/pull.width);
+    if (Math.hypot(dx,dy) < 8) return;
+    if (Math.abs(dx) < Math.abs(dy)*1.2) { pull = null; return; }
+    pulled = true;
+    pull.x = e.clientX;
+    sheet.setPointerCapture(e.pointerId);
+  });
+  for (const type of ["pointercancel","pointerup"]) sheet.addEventListener(type,() => { pull = null; setTimeout(() => { pulled = false; }); });
+  sheet.addEventListener("click", e => { if (pulled) { e.preventDefault(); e.stopPropagation(); } }, true);
   let played = false;
   const io = new IntersectionObserver(([e]) => {
     if (played || e.intersectionRatio < .6 || !item.hasAttribute("data-active") ||

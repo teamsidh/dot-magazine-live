@@ -7,20 +7,30 @@ export function init(ctx) {
   const reserved = new Set(issue.reserved || ["story", "finish", "share"]);
   let current = null, depth = 0, generation = 0;
   const returns = new Map();
-  let transition, pendingAddress;
+  let transition, pendingAddress, closeSheet = null, leaving = null;
   function writeAddress() {
     const push = pendingAddress;
     pendingAddress = null;
     push?.();
   }
+  const step = () => history.pushState({ dot: depth, sheet: true }, "", location.href);
   const settle = () => { transition?.skipTransition(); transition = null; };
   addEventListener("pointerdown",settle,true);
   addEventListener("keydown",(e) => { if (!["Tab","Shift","Control","Alt","Meta","CapsLock"].includes(e.key)) settle(); },true);
+  async function sharp(img, still) {
+    const ready = img.decode().catch(() => {});
+    if (!img.complete) {
+      img.style.setProperty("--still", still);
+      ready.then(() => img.style.removeProperty("--still"));
+    }
+    await Promise.race([ready, new Promise((r) => setTimeout(r, 120))]);
+  }
   async function change(r, cause, extra = {}) {
     writeAddress();
     const ticket = ++generation;
     settle();
     try { await ctx.prepare(r, cause); } catch (e) { console.error(e); location.assign(address(r)); return; }
+    if (leaving && cause === "go") await new Promise((gone) => { const then = leaving; leaving = () => { then(); gone(); }; });
     if (ticket !== generation) return;
     const { source, replace, link } = extra;
     function commit() {
@@ -32,8 +42,9 @@ export function init(ctx) {
             route: current, place: ctx.overlays.get(current?.kind)?.place?.(link) });
           depth++;
         }
-        const state = {dot:depth};
-        const write = () => history[replace ? "replaceState":"pushState"](state, "", url);
+        const state = {dot:depth}, over = history.state?.sheet;
+        closeSheet = null;
+        const write = () => history[replace || over ? "replaceState":"pushState"](state, "", url);
         if (!ctx.reducedMotion() && extra.via === "tap" && !source && current?.page === "01" && r.page === "02") {
           pendingAddress = write;
           requestAnimationFrame(writeAddress);
@@ -49,16 +60,16 @@ export function init(ctx) {
     if (!source || ctx.reducedMotion() || !document.startViewTransition || navigator.connection?.saveData) return commit();
     const tag = source.matches(".tag");
     const rect = tag && ctx.tags?.crop?.(source);
-    let from = source.querySelector("img, .feature-card__icon");
+    let from = source.querySelector("img");
     if (rect) {
       from = document.createElement("div");
       Object.assign(from.style,{position:"fixed",pointerEvents:"none",zIndex:"59",left:rect.left+"px",top:rect.top+"px",width:rect.width+"px",height:rect.height+"px",
-        background:`var(--paper) url("${ctx.url('assets/pics/'+ctx.product(r.product).studies.opening+'-'+ctx.manifest[ctx.product(r.product).studies.opening].widths[0]+'.webp')}") center/cover`});
+        background:`var(--paper) url("${ctx.pageEl("07").querySelector(`.legend__item[data-product=${r.product}] img`).currentSrc}") center/cover`});
       document.body.append(from);
     }
-    if (!from || !source.matches(".tag,.feature-card,.index__item,.pagemap__item")) return commit();
+    if (!from || !source.matches(".tag,.legend__item,.index__item,.pagemap__item")) return commit();
     let to;
-    const name = tag ? "study" : "hero";
+    const name = tag || source.matches(".legend__item") ? "study" : "hero";
     from.style.viewTransitionName = name;
     const vt = transition = document.startViewTransition(async () => {
       from.style.viewTransitionName = "";
@@ -68,11 +79,12 @@ export function init(ctx) {
       const page = ctx.pageEl(r.page);
       const candidates = r.kind === "product" ? ".study.is-current .pic__img"
         : r.kind === "picture" ? ".loupe__box img" : r.kind === "story" ? ".story img"
-        : r.kind === "finish" ? ".door__art img" : r.hash === "#feature-15" ? ".popup__card canvas" : ".pic__img,.index__item img,.feature-card img";
+        : r.kind === "finish" ? ".door__art img" : r.hash === "#feature-15" ? ".popup__card canvas" : ".pic__img,.index__item img";
       to = [...(r.kind === "page" ? page : document).querySelectorAll(candidates)].find(el => {
         const b=el.getBoundingClientRect();
         return b.width && b.bottom > 0 && b.top < innerHeight && !el.closest("[inert]") && getComputedStyle(el).visibility !== "hidden";
       });
+      if (to && name === "study") await sharp(to, rect ? from.style.backgroundImage : `url("${from.currentSrc}")`);
       if (to && ticket === generation) to.style.viewTransitionName = name;
     });
     vt.ready.catch(()=>{});
@@ -90,7 +102,7 @@ export function init(ctx) {
     return `${known}` && { card: { pic: known.get("card"), shape: known.get("shape") }, search: `?${known}`, hash: "#feature-15" };
   }
   function stepsToAsker() {
-    for (let d = depth, r = current; r?.card;) { r = returns.get(--d)?.route; if (r && (r.page !== "09" || r.kind !== "page")) return depth - d; }
+    for (let d = depth, r = current; r?.card || r?.asked;) { r = returns.get(--d)?.route; if (r && (r.page !== "09" || r.kind !== "page")) return depth - d; }
     return 0;
   }
   function parse(rel) {
@@ -155,8 +167,24 @@ export function init(ctx) {
       current = parse(current.path + current.search.replace(/card=[^&]*/, `card=${pic}`) + current.hash);
       history.replaceState(history.state, "", address(current));
     },
+    openPart(hash) {
+      writeAddress();
+      returns.set(depth, { source: document.activeElement, scrolls: ctx.turn.current.pages.map((id) => [id, ctx.pageEl(id).scrollTop]), route: current });
+      depth++;
+      current = { ...current, hash };
+      history.pushState({ dot: depth }, "", address(current));
+    },
+    closePart() {
+      const below = returns.get(depth - 1)?.route;
+      if (below?.path === current.path && below.hash !== current.hash) history.back(); else api.go({ kind: "page", page: current.page, path: current.path, asked: true }, { replace: true });
+    },
+    entry() {
+      const r = parse(relFromLocation()) || { kind: "page", page: "01", path: "", hash: "" }, shelf = issue.pages.find((p) => p.groups);
+      if (r.kind === "picture" && r.page !== shelf.id && shelf.groups.some((g) => g.pics.includes(r.pic))) r.context = shelf.id;
+      return r;
+    },
     start() {
-      const r = parse(relFromLocation()) || { kind: "page", page: "01", path: "", hash: "" };
+      const r = api.entry();
       history.replaceState({ dot: 0 }, "", address(r));
       emit(r, "start");
     },
@@ -171,6 +199,19 @@ export function init(ctx) {
       change(r, "go", {origin, via, replace, source, link});
       return true;
     },
+    cover(close) {
+      writeAddress();
+      if (closeSheet) return;
+      closeSheet = close;
+      if (!leaving) step();
+    },
+    uncover(then) {
+      if (!closeSheet) return then?.();
+      closeSheet = null;
+      if (leaving) return then?.();
+      leaving = then || (() => {});
+      history.back();
+    },
     back(fallback) {
       if (history.state && history.state.dot > 0) history.back();
       else api.go(fallback || { kind: "page", page: current?.page || "01" }, { replace: true });
@@ -178,7 +219,14 @@ export function init(ctx) {
   };
   addEventListener("popstate", (e) => {
     pendingAddress = null;
-    depth = e.state?.dot ?? 0;
+    if (leaving) { const then = leaving; leaving = null; if (closeSheet) step(); return then(); }
+    const close = closeSheet, at = e.state?.dot ?? 0;
+    if (close) {
+      closeSheet = null; close();
+      if (at === depth) return;
+    }
+    if (e.state?.sheet) { leaving = () => {}; return history.back(); }
+    depth = at;
     const r = parse(relFromLocation()), left = returns.get(depth);
     if (r) change(same(r, left?.route) ? { ...left.route, place: left.place } : r, "pop");
   });

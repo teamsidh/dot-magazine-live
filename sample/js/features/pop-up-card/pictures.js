@@ -5,6 +5,7 @@ const scene = (id, w, h, x, y, r) => [id, { cut: [CUT + id + ".webp", 0, 0, w, h
 const print = (id, x) => [id, { full: PICS + id + "-1600.webp", sky: true, ink: true, focus: { x, y: 0.5 } }];
 const TABLE = Object.fromEntries([
   ["tower", { cut: [CUT + "tower.webp", 40, 66, 849, 1514], full: PICS + "door-1497.webp", focus: { x: 0.52, y: 0.36 },
+    wide: PICS + "tower-1600.webp", wideFocus: { x: 0.36, y: 0.27 },
     lines: [PICS + "tower-1600.webp", 60, 118, 960, 1720], sun: { x: 0.519, y: 0.2773, r: 0.4646 } }],
   ["courtyard", { cut: [CUT + "courtyard.webp", 26, 111, 1323, 794], full: PICS + "courtyard-1376.webp", sky: true }],
   ["room", { cut: [CUT + "room.webp", 18, 106, 1244, 804], full: PICS + "room-1280.webp", sky: true }],
@@ -22,14 +23,20 @@ const TABLE = Object.fromEntries([
   print("floor-place", 0.82),
   print("floor-hand", 0.78),
   print("floor-idea", 0.8),
-  ["seat", { full: PICS + "seat-2400.webp", focus: { x: 0.27, y: 0.5 } }],
+  ["ad-courtyard", { full: PICS + "ad-courtyard-2400.webp", focus: { x: 0.2, y: 0.6 } }],
+  ["ad-lattice", { full: PICS + "ad-lattice-1580.webp", focus: { x: 0.5, y: 0.45 } }],
+  ["ad-room", { full: PICS + "ad-room-phone-1080.webp", focus: { x: 0.5, y: 0.53 } }],
+  ["ad-window", { full: PICS + "ad-window-2600.webp", focus: { x: 0.5, y: 0.5 } }],
+  ["ad-facade", { full: PICS + "ad-facade-phone-1500.webp", focus: { x: 0.5, y: 0.53 } }],
+  ["library-section", { full: PICS + "library-section-3232.webp", ink: true, focus: { x: 0.38, y: 0.5 } }],
+  ["library", { full: PICS + "library-2000.webp", focus: { x: 0.4, y: 0.62 } }],
+  ["seat", { full: PICS + "seat-1019.webp", focus: { x: 0.3, y: 0.62 } }],
 ]);
 export const ALWAYS = ["tower", "courtyard", "room", "facade", "window"];
 let all = {};
 export const know = (pictures) => { all = pictures; };
 const entry = (id) => TABLE[id] || (all[id] && { full: `${PICS}${id}-${Math.max(...all[id].widths)}.webp`, ink: all[id].kind === "lines" });
 export const thumbOf = (id) => at(`${PICS}${id}-t360.webp`);
-export const shownAs = (id, look) => id === "tower" && (look === "full" || look === "print") ? "door" : id;
 const loads = new Map();
 function image(path) {
   if (!loads.has(path)) loads.set(path, new Promise((ok, no) => {
@@ -45,8 +52,13 @@ function onPaper(img, sky = 0) {
 }
 export async function loadArt() {
   const [sun, logo, logoLight] = await Promise.all([image(CUT + "sun.webp"), image("logo/dot-logo.svg"), image("logo/dot-logo-light.svg"),
-    ...['400 80px "Bodoni Moda"', '400 28px "Poppins"', '600 28px "Poppins"'].map((f) => document.fonts.load(f).catch(() => {}))]);
+    ...FONTS.map((f) => document.fonts.load(f).catch(() => {}))]);
   return { sun, logo, logoLight };
+}
+const FONTS = ['400 80px "Bodoni Moda"', '400 28px "Poppins"', '600 28px "Poppins"'];
+export function letters(words) {
+  const more = Object.values(words).join("").replace(/[^\u0100-\u017F]/g, "");
+  return more && Promise.all(FONTS.map((f) => document.fonts.load(f, more).catch(() => {})));
 }
 const jobs = new Map(); let worker, n = 0;
 async function pixels(type, src, w, h) {
@@ -75,7 +87,7 @@ export function picture(id) {
   return ready.get(id);
 }
 export async function withPhoto(pic) {
-  if (!pic.photo) { const p = entry(pic.id), img = await image(p.full); pic.photo = onPaper(img, p.sky ? 0.12 : 0); }
+  if (!pic.photo) { const p = entry(pic.id), img = await image(p.full); pic.photo = onPaper(img, p.sky ? 0.12 : 0); if (p.wide) { pic.wide = onPaper(await image(p.wide)); pic.wideFocus = p.wideFocus; } }
   return pic;
 }
 export function withLines(pic) { return pic.drawn ||= draw(pic).then((lines) => { if (lines) pic.lines = lines; return pic; }); }

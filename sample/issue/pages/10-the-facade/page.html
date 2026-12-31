@@ -1,11 +1,9 @@
-<div class="facade" data-cues="ring+nudge .facade__finish; ring .facade__view">
-  {{pic:facade|class=facade__art pic--quiet;nolink;sizes=(min-width: 1100px) 60vw, 100vw}}
+<div class="facade" data-cues="ring+nudge .facade__finish; ring+nudge .ask-place; ring .ad__write">
+  {{pic:ad-facade|class=facade__art pic--quiet;sizes=(orientation: landscape) min(150svh, 98vw), 128vw}}
   <div class="facade__text">
-    <p class="kicker facade__place">The Façade · outside back cover {{sample}}</p>
-    <h1 class="mega facade__brand"><span class="ph">Your brand</span><span class="stop">.</span></h1>
-    <div class="facade__after">
-      <a class="btn btn--orange facade__finish" href="{{href:finish}}">What Issue 01 will have<span class="facade__arrow" aria-hidden="true" data-cue-arrow></span></a>
-      <p class="facade__links">{{ask:facade}}<a href="{{href:pic:facade}}" class="facade__view">View picture</a>{{card:facade}}</p>
-    </div>
+    <h1 class="ad__label"><b>Sample</b> The Façade, outside back cover</h1>
+    <p class="ad__name"><span class="ad__write" data-brand-name>Your brand</span></p>
+    <p class="ad__act">{{ask:facade|solid}}</p>
+    <p class="facade__more"><a class="facade__finish" href="{{href:finish}}">What Issue 01 will have <span aria-hidden="true" data-cue-arrow>→</span></a>{{card:ad-facade}}</p>
   </div>
 </div>

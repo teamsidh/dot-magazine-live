@@ -81,6 +81,7 @@ uniform vec4 uLife;    /* time, foliage sway, sun rim shimmer, blue shimmer */
 uniform sampler2D uTexA, uTexB;   /* two sharper cuts of parts of the picture (the relay close-ups) */
 uniform vec4 uRectA, uRectB;      /* where each lies in the picture: u0, v0, u1, v1 */
 uniform vec4 uDet;                /* how much of A, of B (0 = not there), their lods */
+uniform sampler2D uTexS; uniform vec4 uRectS; uniform float uStill;   /* the finest cut, for a picture that rests: where it lies, how much of it shows */
 uniform sampler2D uDepth;         /* the picture's depth map in its top half (white = near) */
 uniform vec4 uDp;                 /* how much of the depth map is in play (0 … 1), v scale of the depth half, parallax a, b */
 uniform sampler2D uFigT;          /* the figure that is alive: its matte in the top half, the weight of its moving part in the bottom half */
@@ -142,12 +143,13 @@ void main(){
     float ds = length(sd) / max(uPar.w, 1e-4);
     float ring = smoothstep(.86, .985, ds) * (1. - smoothstep(1.015, 1.1, ds));
     if (ring > 0.) {
-      /* the sun's own orange only: the clay screen is a near colour and must not ripple where the rim passes behind it */
-      float sunny = 1. - smoothstep(.09, .19, distance(w, vec3(.91, .286, .059)));
-      float bare = 1. - smoothstep(.03, .1, distance(w, uPaper));
+      /* the sun's own orange, the paper beside it and every mixture of the two (the edge itself: left out, it stood still while both sides moved, and the
+         rim broke into steps and slits). The clay screen is a near colour and must not ripple where the rim passes behind it. */
+      vec3 toSun = vec3(.91, .286, .059) - uPaper;
+      float rim = 1. - smoothstep(.06, .17, distance(w, uPaper + toSun * clamp(dot(w - uPaper, toSun) / dot(toSun, toSun), 0., 1.)));
       float ang = atan(sd.y, sd.x);
       float wob = .55 * sin(ang * 7. + uLife.x * .8) + .45 * sin(ang * 13. - uLife.x * 1.25);
-      uv += (sd / max(length(sd), 1e-4)) * vec2(1. / ia, 1.) * (wob * uLife.z * ring * max(sunny, bare) * live);
+      uv += (sd / max(length(sd), 1e-4)) * vec2(1. / ia, 1.) * (wob * uLife.z * .2 / max(1., zoom) * ring * rim * live);      /* (less than a point on the screen, near by no more than from afar: it stays a circle) */
     }
     sunB = live * (1. - smoothstep(.9, 1.02, ds));
     blue = live;
@@ -155,6 +157,7 @@ void main(){
   vec3 col = TEXC(uTex, clamp(uv, 0., 1.), uOpt.x).rgb;
   if (uDet.x > 0.) col = detail(uTexA, uRectA, uDet.x, uDet.z, uv, col);
   if (uDet.y > 0.) col = detail(uTexB, uRectB, uDet.y, uDet.w, uv, col);
+  if (uStill > 0.) col = detail(uTexS, uRectS, uStill, 0., uv, col);
   if (blue > 0.) {
     float bl = smoothstep(.1, .26, col.b - max(col.r, col.g));
     col *= 1. + uLife.w * bl * sin(uv.x * 90. - uv.y * 55. + uLife.x * 1.4) * sin(uv.y * 70. + uLife.x * .9);
@@ -678,7 +681,7 @@ export function createStage(canvas, options = {}) {
     const dbg = gl.getExtension('WEBGL_debug_renderer_info');
     info.renderer = String((dbg && gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || '');
     info.software = /swiftshader|llvmpipe|software|basic render/i.test(info.renderer);
-    progCover = program(VS_COVER, FS_COVER, ['uTex', 'uRes', 'uC', 'uM', 'uSun', 'uCam', 'uOpt', 'uPar', 'uPaper', 'uLife', 'uTexA', 'uTexB', 'uRectA', 'uRectB', 'uDet', 'uDepth', 'uDp', 'uFigT', 'uFigBox', 'uFig']);
+    progCover = program(VS_COVER, FS_COVER, ['uTex', 'uRes', 'uC', 'uM', 'uSun', 'uCam', 'uOpt', 'uPar', 'uPaper', 'uLife', 'uTexA', 'uTexB', 'uRectA', 'uRectB', 'uDet', 'uTexS', 'uRectS', 'uStill', 'uDepth', 'uDp', 'uFigT', 'uFigBox', 'uFig']);
     progWorld = program(VS_WORLD, FS_WORLD, ['uTex', 'uRect', 'uTone', 'uInkW', 'uSun', 'uState', 'uGrid', 'uLens', 'uExt', 'uPtr', 'uRot', 'uA', 'uB', 'uC', 'uD', 'uE', 'uF', 'uG', 'uH', 'uLife', 'uVel', 'uFx', 'uFx2', 'uLamp', 'uMis', 'uDepth', 'uDp', 'uEye', 'uFoot', 'uAct', 'uAct2']);
     progDisc = program(VS_WORLD, FS_DISC, ['uRect', 'uCol', 'uPx']);
     if (!progCover || !progWorld || !progDisc) return false;
@@ -741,6 +744,17 @@ export function createStage(canvas, options = {}) {
   }
   const details = [null, null];
   const detail = { mix: 0 };
+  let still = null;
+  const stillMix = { mix: 0 };
+  function setStill(image, rect) {
+    if (lost || dead) return false;
+    if (!image) { if (still) { release(still.t); still = null; dirty = true; } stillMix.mix = 0; return true; }
+    const t = upload(image, false, false);
+    if (!t) return false;
+    if (still) release(still.t);
+    still = { t, rect: rect.slice(0, 4) }; dirty = true;
+    return true;
+  }
   function setDetail(slot, image, rect) {
     if (lost || dead || (slot !== 0 && slot !== 1)) return false;
     const old = details[slot];
@@ -924,6 +938,10 @@ export function createStage(canvas, options = {}) {
     gl.activeTexture(gl.TEXTURE0);
     gl.uniform1i(u.uTexA, ma > 0 ? 1 : 0); gl.uniform1i(u.uTexB, mb > 0 ? 2 : 0);
     gl.uniform4f(u.uDet, ma, mb, la0, lb0);
+    const st = still && stillMix.mix > 0.002;
+    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, st ? still.t.tex : blackTex); gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(u.uTexS, 5); gl.uniform1f(u.uStill, st ? Math.min(1, stillMix.mix) : 0);
+    if (st) gl.uniform4f(u.uRectS, still.rect[0], still.rect[1], still.rect[2], still.rect[3]);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     stats.drawn = 1; stats.culled = 0;
   }
@@ -1055,7 +1073,7 @@ export function createStage(canvas, options = {}) {
       mark(cover.cx); mark(cover.cy); mark(cover.zoom); mark(cover.reveal); mark(coverVersion);
       mark(Math.round(detail.mix * 200) * (details[0] ? 1 : 0)); mark(Math.round(detail.mix * 200) * (details[1] ? 2 : 0));
       if (coverDepth && coverDepth.k < 1) coverDepth.k = Math.min(1, coverDepth.k + dt * 1.6);
-      mark(coverDepth ? coverDepth.k : -1);
+      mark(coverDepth ? coverDepth.k : -1); mark(still ? Math.round(stillMix.mix * 200) : -1);
       mark(figures[figure.i] ? figure.i + 1 : 0); mark(figures[figure.i] ? Math.round((+figure.angle || 0) * 2e4) : 0);
     } else {
       mark(view.x); mark(view.y); mark(view.unit); mark(halftone.cells);
@@ -1089,7 +1107,7 @@ export function createStage(canvas, options = {}) {
   function onLost(e) {
     e.preventDefault();
     lost = true;
-    coverTex = null; coverDepth = null; details[0] = details[1] = null; figures.length = 0;
+    coverTex = null; coverDepth = null; details[0] = details[1] = null; still = null; figures.length = 0;
     for (const s of sprites) { s._t.lo = s._t.hi = s._t.dp = null; s._t.v++; }
     stats.textures = 0; stats.bytes = 0;
     for (const fn of lostFns) fn();
@@ -1109,7 +1127,7 @@ export function createStage(canvas, options = {}) {
     canvas.removeEventListener('webglcontextlost', onLost, false);
     canvas.removeEventListener('webglcontextrestored', onRestored, false);
     if (!lost) {
-      release(coverTex); release(coverDepth); for (const d of details) if (d) release(d.t);
+      release(coverTex); release(coverDepth); for (const d of details) if (d) release(d.t); if (still) { release(still.t); still = null; }
       for (const f of figures) if (f) release(f.t);
       for (const s of sprites) { release(s._t.lo); release(s._t.hi); release(s._t.dp); }
       if (blackTex) gl.deleteTexture(blackTex);
@@ -1129,7 +1147,7 @@ export function createStage(canvas, options = {}) {
     get width() { return width; }, get height() { return height; }, get dpr() { return dpr; },
     get lost() { return lost; },
     get coverAspect() { return coverAspect; }, get coverSun() { return coverSun; }, get coverSunR() { return coverSunR; },
-    setCover, setCoverDepth, setFigure, hasFigure: (i) => !!figures[i], setDetail, detail, addSprite, removeSprite, setTexture, setDepth, hasDepth, dropTexture, hasTexture,
+    setCover, setCoverDepth, setFigure, hasFigure: (i) => !!figures[i], setDetail, detail, setStill, still: stillMix, addSprite, removeSprite, setTexture, setDepth, hasDepth, dropTexture, hasTexture,
     sprite: (id) => byId.get(id) || null,
     resize, setDprCap, render, invalidate() { dirty = true; },
     worldToScreen, screenToWorld, spriteRect, spriteSun, spriteVisible,

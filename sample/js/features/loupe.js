@@ -27,10 +27,11 @@ export function init(ctx) {
   let parent = null, returnTo = null, study = false;
   let el = null, refs = null, route = null, opener = null, isOpen = false;
   let s = 1, tx = 0, ty = 0, box = { x: 0, y: 0, w: 0, h: 0 }, stage = { w: 0, h: 0 }, ar = 1;
-  const picsOf = (pageId) => Object.keys(issue.pictures).filter((k) => issue.pictures[k].home === pageId && !issue.pictures[k].product);
+  const index = issue.pages.find((p) => p.groups).groups.flatMap((g) => g.pics);
+  const picsOf = (id) => index.includes(id) ? index : Object.keys(issue.pictures).filter((k) => issue.pictures[k].home === issue.pictures[id].home && !issue.pictures[k].product && !index.includes(k));
   function build() {
     el = document.createElement("div");
-    el.className = "loupe";
+    el.className = "loupe"; el.tabIndex = -1;
     el.hidden = true;
     el.setAttribute("role", "dialog");
     el.setAttribute("aria-modal", "true");
@@ -43,7 +44,6 @@ export function init(ctx) {
       </div>
       <div class="loupe__stage" data-keys>
         <div class="loupe__box"></div>
-        <p class="loupe__hint" aria-hidden="true"></p>
       </div>
       <div class="loupe__foot">
         <div class="loupe__text">
@@ -51,6 +51,7 @@ export function init(ctx) {
           <p class="loupe__cap"></p>
           <p class="loupe__credit"><span></span>${markup.card("cover")}</p>
         </div>
+        <p class="loupe__hint" aria-hidden="true"></p>
         <div class="loupe__tools">
           <button type="button" data-z="-1" aria-label="Zoom out">${ICON.minus}</button>
           <span class="loupe__zoom" aria-live="polite">100%</span>
@@ -82,20 +83,22 @@ export function init(ctx) {
     el.addEventListener("keydown", onKey);
     new ResizeObserver(() => { if (isOpen && (Math.abs(stage.w - refs.stage.clientWidth) >= 1 || Math.abs(stage.h - refs.stage.clientHeight) >= 1)) layout(true); }).observe(refs.stage);
   }
+  const atEdge = () => issue.pictures[route?.pic]?.runsOff === "right";
+  const rest = (w) => (stage.w - w) / (atEdge() ? 1 : 2);
   function layout(reset) {
     const r = refs.stage.getBoundingClientRect();
     stage = { w: r.width, h: r.height };
-    const pad = ctx.isPhone() ? 0 : 24;
+    const pad = ctx.isPhone() || atEdge() ? 0 : 24;
     const w = Math.max(1,Math.min(stage.w - pad * 2, (stage.h - pad * 2) * ar));
     const h = w / ar;
-    box = { x: (stage.w - w) / 2, y: (stage.h - h) / 2, w, h };
+    box = { x: rest(w), y: (stage.h - h) / 2, w, h };
     Object.assign(refs.box.style, { width: `${w}px`, height: `${h}px`, left: `${box.x}px`, top: `${box.y}px` });
     if (reset) { s = 1; tx = 0; ty = 0; }
     apply(false);
   }
   function clamp() {
     const cw = box.w * s, ch = box.h * s;
-    tx = cw <= stage.w ? (stage.w - cw) / 2 - box.x : Math.min(-box.x, Math.max(stage.w - cw - box.x, tx));
+    tx = cw <= stage.w ? rest(cw) - box.x : Math.min(-box.x, Math.max(stage.w - cw - box.x, tx));
     ty = ch <= stage.h ? (stage.h - ch) / 2 - box.y : Math.min(-box.y, Math.max(stage.h - ch - box.y, ty));
   }
   function apply(ease) {
@@ -106,13 +109,31 @@ export function init(ctx) {
     refs.stage.classList.toggle("is-zoomed", s > 1.01);
     refs.zoom.textContent = `${Math.round(s * 100)}%`;
     refs.zout.disabled = s <= 1.001; refs.zin.disabled = s >= MAX - 0.001;
-    if (s > 1.05) { refs.hint.classList.add("is-gone"); upgrade(); }
+    refs.hint.textContent = s > 1.01 ? "Drag to move. Fit shows the whole." : ctx.canHover() ? "Scroll or double-click to zoom." : "Pinch or double-tap to zoom.";
+    if (s > 1.05) upgrade();
   }
   function zoomBy(f, cx, cy, ease) {
     const s2 = Math.max(1, Math.min(MAX, s * f));
     const ux = (cx - box.x - tx) / s, uy = (cy - box.y - ty) / s;
     tx = cx - box.x - ux * s2; ty = cy - box.y - uy * s2; s = s2;
     apply(ease);
+  }
+  function near(r, { source = r.trigger, origin } = {}) {
+    const img = source?.closest(".page, .story")?.querySelector(`.pic[data-pic="${r.pic}"] .pic__img`), on = img?.getBoundingClientRect(), P = issue.pictures;
+    const [, id, name] = img?.currentSrc.match(/pics\/(.+?)(?:-(phone|page))?-\d+\.webp/) || [];
+    if (!on?.width || !P[id]) return;
+    const whole = [0, 0, 1, 1], cut = (name ? P[id][name] : P[id]).crop || whole, mine = (ctx.isPhone() && P[r.pic].phone || P[r.pic]).crop || whole;
+    const css = getComputedStyle(img), ratio = img.naturalWidth / img.naturalHeight, w = css.objectFit === "cover" ? Math.max(on.width, on.height * ratio) : css.objectFit === "contain" ? Math.min(on.width, on.height * ratio) : on.width;
+    const closer = 1.6 * (w / cut[2]) / (box.w / mine[2]);
+    if (!(closer > 1.15)) return;
+    const size = [w, w / ratio], free = [on.width - size[0], on.height - size[1]];
+    const start = css.objectPosition.split(" ").map((v, i) => [on.left, on.top][i] + (v.endsWith("%") ? free[i] * parseFloat(v) / 100 : parseFloat(v)));
+    const dot = source.querySelector(".callout__n")?.getBoundingClientRect(), at = dot ? [dot.x + dot.width / 2, dot.y + dot.height / 2] : [origin?.x, origin?.y];
+    if (!(at[0] > on.left && at[0] < on.right && at[1] > on.top && at[1] < on.bottom)) { at[0] = (Math.max(on.left, 0) + Math.min(on.right, innerWidth)) / 2; at[1] = (Math.max(on.top, 0) + Math.min(on.bottom, innerHeight)) / 2; }
+    const [u, v] = at.map((a, i) => (cut[i] + (a - start[i]) / size[i] * cut[i + 2] - mine[i]) / mine[i + 2]);
+    s = Math.min(MAX - 1, closer);
+    tx = stage.w / 2 - box.x - u * box.w * s; ty = stage.h / 2 - box.y - v * box.h * s;
+    apply(false);
   }
   let sized = 0;
   function upgrade() {
@@ -152,10 +173,14 @@ export function init(ctx) {
     });
     const up = (e) => {
       if (!pts.has(e.pointerId)) return;
-      const p = pts.get(e.pointerId);
+      const p = pts.get(e.pointerId), from = start;
       pts.delete(e.pointerId);
       start = pts.size ? snapshot() : null;
       st.classList.remove("is-panning");
+      if (s <= 1.01 && from?.n === 1 && !pts.size && e.type === "pointerup" && e.pointerType === "touch") {
+        const dx = p.x - from.x;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > 1.2 * Math.abs(p.y - from.y)) return step(dx < 0 ? 1 : -1);
+      }
       if (!moved && !pts.size && e.type === "pointerup") {
         const t = performance.now();
         if (t - lastTap.t < 320 && Math.hypot(p.x - lastTap.x, p.y - lastTap.y) < 40) {
@@ -164,6 +189,7 @@ export function init(ctx) {
         } else lastTap = { t, x: p.x, y: p.y };
       }
     };
+    st.addEventListener("dragstart", (e) => e.preventDefault());
     st.addEventListener("pointerup", up);
     st.addEventListener("pointercancel", up);
     function snapshot() {
@@ -210,7 +236,7 @@ export function init(ctx) {
   function fill(id) {
     const p = issue.pictures[id], m = ctx.manifest[id];
     const page = ctx.page(p.home);
-    const format = ctx.isPhone() && m.phone ? m.phone : m;
+    const format = (ctx.isPhone() && m.phone) || m;
     ar = format.w / format.h;
     sized = 0;
     refs.box.innerHTML = markup.pic(id, { nolink: true, nocap: true, sizes: `${Math.round(Math.min(innerWidth, innerHeight * ar))}px` });
@@ -230,26 +256,24 @@ export function init(ctx) {
     refs.cap.textContent = p.caption;
     refs.credit.textContent = p.credit || issue.credit;
     markup.pointCard(refs.card, id);
-    const label = study ? "Back to study" : route.backLabel || `Back to page ${page.id}`;
+    const label = study ? "Back to study" : route.backLabel || `Back to page ${route.context || page.id}`;
     refs.backText.textContent = label;
     refs.back.setAttribute("aria-label", label);
-    const list = study || route.backLabel ? [id] : picsOf(p.home), i = list.indexOf(id);
+    const list = study || route.backLabel ? [id] : picsOf(id), i = list.indexOf(id);
     refs.count.textContent = list.length > 1 ? `${String(i + 1).padStart(2, "0")} / ${String(list.length).padStart(2, "0")}` : "";
     refs.prev.disabled = i <= 0; refs.next.disabled = i < 0 || i >= list.length - 1;
     refs.prev.hidden = refs.next.hidden = list.length < 2;
     el.querySelector(".loupe__sep").hidden = list.length < 2;
-    refs.hint.textContent = ctx.canHover() ? "Scroll or double-click to zoom" : "Pinch or double-tap to zoom";
-    refs.hint.classList.remove("is-gone");
-    clearTimeout(fill.t); fill.t = setTimeout(() => refs.hint.classList.add("is-gone"), 2600);
     layout(true);
     fitSource();
   }
   function step(d) {
     if (!route || study || route.backLabel) return;
-    const list = picsOf(ctx.picture(route.pic).home), i = list.indexOf(route.pic) + d;
+    const list = picsOf(route.pic), i = list.indexOf(route.pic) + d;
     if (i < 0 || i >= list.length) return;
     const id = list[i];
-    ctx.router.go({ kind: "picture", page: issue.pictures[id].home, pic: id }, { replace: true });
+    const home = issue.pictures[id].home, behind = ctx.turn.current.pages[0];
+    ctx.router.go({ kind: "picture", page: home, pic: id, ...(behind === "09" && home !== "09" && { context: "09" }) }, { replace: true });
   }
   function share() {
     if (!route) return;
@@ -257,11 +281,11 @@ export function init(ctx) {
     if (ctx.share?.open) return ctx.share.open({ kind: "picture", id: route.pic });
     const url = ctx.url(markup.path.pic(route.pic)), p = issue.pictures[route.pic];
     if (navigator.share) navigator.share({ title: `${p.label} · DOT. Magazine`, url }).catch(() => {});
-    else navigator.clipboard?.writeText(url).then(() => { refs.hint.textContent = "Link copied"; refs.hint.classList.remove("is-gone"); }).catch(() => {});
+    else navigator.clipboard?.writeText(url).then(() => { refs.hint.textContent = "Link copied."; }).catch(() => {});
   }
-  function leave() { if (study) return api.close(); if (route) ctx.router.back({ kind: "page", page: route.page }); }
+  function leave() { if (study) return api.close(); if (route) ctx.router.back({ kind: "page", page: route.context || route.page }); }
   const api = {
-    open(r) {
+    open(r, press) {
       if (!el) build();
       const was = isOpen;
       route = r;
@@ -282,9 +306,8 @@ export function init(ctx) {
       if (r.place) {
         ({ s, tx, ty } = r.place); apply(false);
         el.scrollTop = r.place.scroll;
-        refs.hint.classList.add("is-gone");
         if (r.place.card) refs.card.focus({ preventScroll: true });
-      }
+      } else if (!was && !study) near(r, press);
     },
     place: (link) => ({ s, tx, ty, scroll: el.scrollTop, card: link === refs.card }),
     close() {

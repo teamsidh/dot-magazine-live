@@ -26,18 +26,19 @@ export function createMarkup(issue, manifest, root = "") {
   function pointCard(link, id) {
     link.href = cardHref(id); link.dataset.card = id; link.lastElementChild.textContent = cardName(id);
   }
-  const ask = (place) => `<a class="ask-place" href="${href("ask", place)}">Ask for ${esc(issue.places[place])}</a>`;
-  const src = (id, w, phone) => `${root}assets/pics/${id}${phone ? "-phone" : ""}-${w}.webp`;
-  const srcset = (id, widths, phone) => widths.map((w) => `${src(id, w, phone)} ${w}w`).join(", ");
+  const ask = (place, solid) => `<a class="ask-place${solid ? " ask-place--solid" : ""}" href="${href("ask", place)}">Ask for ${esc(issue.places[place])}${solid ? ' <span aria-hidden="true" data-cue-arrow>→</span>' : ""}</a>`;
+  const src = (id, w, kind) => `${root}assets/pics/${id}${kind ? "-" + kind : ""}-${w}.webp`;
+  const srcset = (id, widths, kind) => widths.map((w) => `${src(id, w, kind)} ${w}w`).join(", ");
   const parseOpts = (s = "") => Object.fromEntries(s.split(";").filter(Boolean).map((kv) => { const i = kv.indexOf("="); return i < 0 ? [kv.trim(), true] : [kv.slice(0, i).trim(), kv.slice(i + 1).trim()]; }));
   function img(id, o = {}) {
-    const m = manifest[id], p = P[id];
+    const p = P[id], m = manifest[id];
     if (!m || !p) throw new Error(`picture ${id} is not derived; run node tools/derive.mjs`);
     const sizes = o.sizes || "100vw";
     const load = o.eager ? 'fetchpriority="high"' : 'loading="lazy"';
     const tag = `<img class="pic__img${o.cls ? " " + esc(o.cls) : ""}" src="${src(id, m.widths[0])}" srcset="${srcset(id, m.widths)}" sizes="${esc(sizes)}" width="${m.w}" height="${m.h}" alt="${esc(o.alt ?? p.alt)}" ${load} decoding="async">`;
-    if (!m.phone) return tag;
-    return `<picture><source media="(max-width: 699px)" srcset="${srcset(id, m.phone.widths, true)}" sizes="${esc(sizes)}" width="${m.phone.w}" height="${m.phone.h}">${tag}</picture>`;
+    const cut = (media, of, c, name, s = sizes) => c ? `<source media="${esc(media)}" srcset="${srcset(of, c.widths, name)}" sizes="${esc(s)}" width="${c.w}" height="${c.h}">` : "";
+    const cuts = cut("(max-width: 699px)", id, m.phone, "phone") + (o.page ? cut("(min-width: 700px)", id, m.page, "page", o.page) : "") + (o.wide ? cut(issue.spreadQuery, o.wide, manifest[o.wide]) : "");
+    return cuts ? `<picture>${cuts}${tag}</picture>` : tag;
   }
   function tagsFor(id) {
     const tags = P[id].tags || [];
@@ -63,22 +64,32 @@ export function createMarkup(issue, manifest, root = "") {
     return `<figure ${attrs.join(" ")}><div class="pic__frame">${inner}${tagsFor(id)}</div>${cap}${o.card === true ? card(id) : ""}</figure>`;
   }
   const thumb = (id, o = {}) => {
-    if (id === "seat") return `<img class="thumb" src="${root}assets/pics/seat-phone-640.webp" alt="${esc(o.alt ?? "")}" width="640" height="480" loading="lazy" decoding="async">`;
-    const s = Number(o.size || 360);
+    const s = Number(o.size || 360), cut = manifest[id].page;
+    if (o.page) return `<img class="thumb" src="${src(id, cut.widths[0], "page")}" srcset="${srcset(id, cut.widths, "page")}" sizes="${esc(o.sizes)}" width="${cut.w}" height="${cut.h}" alt="${esc(o.alt ?? "")}" loading="lazy" decoding="async">`;
     return `<img class="thumb" src="${root}assets/pics/${id}-t${s}.webp" srcset="${root}assets/pics/${id}-t360.webp 360w, ${root}assets/pics/${id}-t720.webp 720w" sizes="${esc(o.sizes || s / 2 + "px")}" width="${s}" height="${s}" alt="${esc(o.alt ?? "")}" loading="lazy" decoding="async">`;
   };
   function featureLine(n) {
     const f = features.get(n); if (!f) throw new Error(`unknown feature ${n}`);
     return `<p class="feature-line" data-feature="${n}"><span class="feature-line__n">Feature ${n} · ${esc(f.name)}</span> <span class="feature-line__t">${esc(f.line)}</span></p>`;
   }
+  const featureHref = (n) => n === "05" ? href("story", "03") : n === "16" ? href("finish") : `${href("page", features.get(n).page)}#feature-${n}`;
   function featuresList() {
-    return `<ol class="features" data-ui="features">` + issue.features.map((f) => {
-      const art = f.thumb ? thumb(f.thumb, { sizes: "(min-width: 1100px) 160px, 96px" }) : `<span class="feature-card__icon" data-icon="${f.icon}" aria-hidden="true"></span>`;
-      const dest = f.n === "05" ? href("story","03") : f.n === "16" ? href("finish") : href("page",f.page)+"#feature-"+f.n;
-      return `<li><a id="tile-${f.n}" class="feature-card" href="${dest}" data-feature="${f.n}" data-page="${f.page}">${art}` +
-        `<span class="feature-card__n">${f.n}</span> <span class="feature-card__name">${esc(f.name)}</span>` +
-        ` <span class="feature-card__page">Page ${f.page}</span><span class="vh seen-label"></span></a></li>`;
-    }).join("") + `</ol>`;
+    const words = ["", "one", "two", "three", "four"], order = (e, f) => (e.show ? e.show.indexOf(f.n) : 0);
+    const entries = issue.plan.map((e, i) => {
+      const at = i < 3 ? "left" : "right", mine = issue.features.filter((f) => e.pages.includes(f.page)).sort((a, b) => order(e, a) - order(e, b));
+      const style = `--x:${e.at[0]};--y:${e.at[1]}`;
+      const head = `<span class="callout__n">${e.pages.join("–")}</span> <span class="callout__name">${esc(e.name)}</span>`;
+      const n = `class="entry__page" data-n="${e.pages.join("–")}"`;
+      const page = e.pages.includes("02") ? `<div ${n} aria-current="page">${head}</div>` : `<a ${n} href="${href("page", e.pages[0])}">${head}</a>`;
+      return `<li class="entry entry--${at} callout" style="${style}" data-window="${e.window.join(" ")}">${page}<ul>` + mine.map((f) =>
+        `<li><a class="callout__line" id="tile-${f.n}" href="${featureHref(f.n)}" data-feature="${f.n}"><span><b>${esc(f.name)}:</b> ${esc(f.short)}</span><span class="vh seen-label"></span></a></li>`).join("") + `</ul>${mine[1] ? `<span class="entry__more" aria-hidden="true">and ${words[mine.length - 1]} more</span>` : ""}</li>`;
+    });
+    const rest = issue.plan.find((e) => e.pages.includes("03")).window;
+    return `<div class="plan" data-ui="features"><div class="plan__tower" role="img" aria-label="The tower as a line drawing: a face in a bowler hat and round glasses, arches, stairs and a clay lattice wall." style="--cx:${rest[0]};--cy:${rest[1]};--r:${rest[2]}">` +
+      `<img class="plan__lines" src="${root}assets/pics/tower-drawing.svg" width="1600" height="2001" alt="">` +
+      `<img class="plan__paint" src="${src("tower", 1080)}" srcset="${srcset("tower", manifest.tower.widths)}" sizes="(min-width: 1240px) 92svh, 480px" width="1600" height="2001" alt="" decoding="async">` +
+      `<img class="plan__paint plan__paint--reader" src="${root}assets/pics/library-reader-t360.webp" srcset="${root}assets/pics/library-reader-t360.webp 360w, ${root}assets/pics/library-reader-t720.webp 720w" sizes="(min-width: 1240px) 21svh, 108px" width="360" height="360" alt="" decoding="async" style="--px:${rest[0] - rest[2]};--py:${rest[1] - rest[2]};--pw:${2 * rest[2]}"></div>` +
+      `<ol class="plan__entries">${entries.join("")}</ol></div>`;
   }
   function wrapPage(page, inner) {
     const i = issue.pages.indexOf(page), prev = issue.pages[i - 1], next = issue.pages[i + 1];
@@ -98,13 +109,13 @@ export function createMarkup(issue, manifest, root = "") {
       case "page":
         if (r.page === "01" && !r.path) return meta({ ...r, kind: "root" });
         return { title: `${page.title} · ${site}, ${issue.issueLine}`, description: page.description, heading: page.title };
-      case "picture": { const p = P[r.pic]; return { title: `${p.label} · ${page.title} · ${site}`, description: `${p.caption} ${p.credit || issue.credit}`, heading: p.label }; }
+      case "picture": { const p = P[r.pic]; return { title: `${p.label}${p.label === page.title ? ", the picture" : ` · ${page.title}`} · ${site}`, description: `${p.caption} ${p.credit || issue.credit}`, heading: p.label }; }
       case "product": {
         const pr = products.get(r.product);
         if (r.study) { const p = P[pr.studies[r.study]]; return { title: `${pr.name}, ${studyName(r.study).toLowerCase()} · ${pr.brand} · ${site}`, description: `${p.caption} Sample product study.`, heading: `${pr.name}: ${studyName(r.study)}` }; }
         return { title: `${pr.name} · ${pr.brand} · ${site}`, description: `${pr.line} Sample product page.`, heading: pr.name };
       }
-      case "story": return { title: `Read as Story · ${page.title} · ${site}`, description: "The architect's feature as a full-screen, tap-through story.", heading: `Read as Story: ${page.title}` };
+      case "story": return page.ask ? { title: `${page.ask} · ${site}`, description: `A story of the magazine: ${page.story.split("\n")[0]} Sample text.`, heading: page.ask } : { title: `Read as Story · ${page.title} · ${site}`, description: `The architect’s feature “${page.title}” as a full-screen, tap-through story.`, heading: `Read as Story: ${page.title}` };
       case "finish": return { title: `${issue.finish.title} · ${site}`, description: issue.finish.offers.join(" "), heading: issue.finish.title };
     }
     return { title: site, description: issue.description, heading: site };
@@ -118,14 +129,15 @@ export function createMarkup(issue, manifest, root = "") {
         case "img": return img(arg.trim(), o);
         case "thumb": return thumb(arg.trim(), o);
         case "card": return card(arg.trim());
-        case "ask": return ask(arg.trim());
+        case "ask": return ask(arg.trim(), o.solid);
         case "feature": return featureLine(arg.trim());
         case "features": return featuresList();
+        case "story": return pages.get(arg.trim()).story.split("\n").map((t) => `<p>${esc(t)}</p>`).join("");
         case "sample": return `<span class="chip chip--sample">Sample</span>`;
         case "href": { const [kind, a, b] = arg.split(":"); return kind === "link" ? root + path.link(a) : href(kind, a, b); }
         default: if (name in strings) return esc(strings[name]); throw new Error(`unknown token ${all}`);
       }
     });
   }
-  return { path, href, src, img, pic, card, pointCard, ask, thumb, featureLine, featuresList, wrapPage, expand, esc, meta };
+  return { path, href, src, img, pic, card, pointCard, ask, thumb, featureHref, featureLine, featuresList, wrapPage, expand, esc, meta };
 }

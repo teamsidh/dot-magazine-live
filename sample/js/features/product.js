@@ -2,8 +2,11 @@
 import { bracket, cropArea } from "./moodboard.js";
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const ORDER = ["opening", "detail", "texture", "loop"];
+const WIDE = "(max-width: 699px) 100vw, max(100vw, 200svh)", BESIDE = "(max-width: 699px) 100vw, 66vw";
+const SIZES = { opening:WIDE, detail:WIDE, texture:BESIDE, loop:BESIDE };
 export function seenIn(issue, productId) {
-  return Object.entries(issue.pictures).filter(([, p]) => (p.tags || []).some((t) => t.product === productId)).map(([id]) => id);
+  const doors = issue.finish.actions.map((a) => a.pic);
+  return Object.entries(issue.pictures).filter(([id, p]) => !doors.includes(id) && (p.tags || []).some((t) => t.product === productId && t.listed !== false)).map(([id]) => id);
 }
 export function productHTML(markup, issue, productId, study, interactive = false) {
   const products = issue.products, i = products.findIndex((p) => p.id === productId);
@@ -15,7 +18,7 @@ export function productHTML(markup, issue, productId, study, interactive = false
   const studies = (interactive ? ORDER : [cur]).map(s => {
     const id = pr.studies[s];
     const k = ORDER.indexOf(s);
-    const art = markup.pic(id, { nolink:true, class:"study__pic", sizes:"(max-width: 699px) 100vw, 540px", eager:s === cur });
+    const art = markup.pic(id, { nolink:true, class:"study__pic", sizes:SIZES[s], eager:s === cur });
     return `<li class="study${s === cur ? " is-current" : ""}" id="study-${s}" data-study="${s}" data-pic-id="${id}" aria-label="Study ${k+1} of 4, ${esc(names[s])}"${s === cur ? "" : " hidden"}>` + art + "</li>";
   }).join("");
   const tabs = ORDER.map((s,k) =>
@@ -23,14 +26,15 @@ export function productHTML(markup, issue, productId, study, interactive = false
     markup.thumb(pr.studies[s],{sizes:"64px"}) +
     `<span class="study-tab__n">${k+1}</span><span class="study-tab__name">${short[s]}</span></a></li>`
   ).join("");
-  const seen = seenIn(issue, pr.id).map((id) => {
+  const place = (id) => issue.pictures[id].group ? "09" : issue.pictures[id].home;
+  const seen = seenIn(issue, pr.id).sort((a, b) => place(a) - place(b)).map((id) => {
     const p = issue.pictures[id];
-    return `<li><a class="seen__item" href="${markup.href("pic", id)}" data-pic="${id}">${markup.thumb(id, { sizes: "88px" })}<span class="seen__label">${esc(p.label)}</span><span class="seen__page">Page ${p.home}</span></a></li>`;
+    return `<li><a class="seen__item" href="${markup.href("pic", id)}" data-pic="${id}">${markup.thumb(id, { sizes: "88px" })}<span class="seen__label">${esc(p.label)}</span><span class="seen__page">Page ${place(id)}</span></a></li>`;
   }).join("");
   return `<article class="product" data-product="${pr.id}" data-study="${cur}" aria-labelledby="product-title-${pr.id}">
   <header class="product__head">
     ${interactive ? "" : `<a class="static-view__back" href="${markup.href("page","07")}">Back to The Dot</a>`}
-    <p class="product__kicker kicker"><span class="product__n" aria-hidden="true">${pr.n}</span> The Dot · Product ${pr.n} of ${products.length} <span class="chip chip--sample">Sample</span></p>
+    <p class="product__kicker kicker"><span class="product__n" aria-hidden="true">${pr.n}</span> The Dot · Product ${pr.n} of ${products.length}${interactive ? "" : ' <span class="chip chip--sample">Sample</span>'}</p>
     <h2 class="product__name display" id="product-title-${pr.id}">${esc(pr.name)}<span class="stop">.</span></h2>
     <p class="product__brand"><span class="ph">${esc(pr.brand)}</span></p>
   </header>
@@ -41,18 +45,14 @@ export function productHTML(markup, issue, productId, study, interactive = false
       <button type="button" data-turn="-1" aria-label="Previous study">←</button>
       <p class="product__counter" aria-live="polite"></p>
       <button type="button" data-turn="1" aria-label="Next study">→</button>
-    </div>${interactive ? markup.card(pr.studies[cur]) : ""}
+    </div>
   </section>
   <nav class="product__tabs" aria-label="Studies"><ol>${tabs}</ol></nav>
   <div class="product__study-bar">
     <p class="product__study-caption"></p>
-    ${interactive ? `<button type="button" class="palette-toggle btn" aria-pressed="false">Show on palette</button>
-    <button class="product__share btn" type="button" data-share-study>Share this study</button>` : ""}
+    ${interactive ? `<button type="button" class="palette-toggle btn" aria-pressed="false">Show on moodboard</button>${markup.card(pr.studies[cur])}` : ""}
   </div>
-  <div class="product__visit">
-    <p class="product__line lede">${esc(pr.line)}</p>
-    <p class="product__visit-line"><span class="product__visit-sample">Visit brand · Sample</span>${markup.ask("dot")}</p>
-  </div>
+  <div class="product__visit">${markup.ask("dot", true)}</div>
   <section class="product__seen seen" aria-labelledby="seen-${pr.id}">
     <h3 class="label" id="seen-${pr.id}">Sample placement</h3>
     <ul class="seen__list">${seen}</ul>
@@ -73,11 +73,12 @@ export function init(ctx) {
   sheet.innerHTML = `<div class="product-sheet__bar">
     <button class="product-sheet__close" type="button" data-close><span class="product-sheet__close-ring" aria-hidden="true"></span><span>Back</span></button>
     <a href="${markup.href("page","01")}" class="product-sheet__where" aria-label="Start from the cover of the DOT. sample">DOT.<span> Sample</span></a>
-    <button class="product-share" type="button">Share product</button>
+    <button class="product-share" type="button" data-share-study>Share<span class="vh"> this study</span></button>
   </div><div class="product-sheet__body"></div>`;
   const find = selector => sheet.querySelector(selector);
   const body = find(".product-sheet__body");
   document.getElementById("overlays").append(sheet);
+  body.addEventListener("scroll", () => sheet.classList.toggle("is-scrolled", body.scrollTop > 4), { passive:true });
   let state, opener, drag, zoomReady = false, ignoreClick = false;
   const row = () => find(".product__studies");
   const move = step => {
@@ -93,11 +94,12 @@ export function init(ctx) {
     if (show) ctx.media.pauseAll(row());
     row().hidden = show;
     source.hidden = !show;
+    find(".product").toggleAttribute("data-origin",show);
     if (show) bracket(source, cropArea(ctx.picture("palette"),picture));
     toggle.setAttribute("aria-pressed",String(show));
-    toggle.textContent = show ? "Return to "+state.study : "Show on palette";
+    toggle.textContent = show ? "Return to "+state.study : "Show on moodboard";
     const index = ORDER.indexOf(state.study);
-    find(".product__counter").textContent = (index+1)+" / 4 · "+ (show ? "On the palette" : issue.studyNames[state.study]);
+    find(".product__counter").textContent = (index+1)+" / 4 · "+ (show ? "On the moodboard" : issue.studyNames[state.study]);
     markup.pointCard(find(".make-card"), current.dataset.picId);
     find(".product__study-caption").innerHTML =
       '<span class="product__study-text">' + esc(picture.caption) + '</span> <span class="product__study-credit">' +
@@ -123,6 +125,7 @@ export function init(ctx) {
   function render(route) {
     ctx.media.pauseAll(body);
     body.innerHTML = productHTML(markup,issue,route.product,route.study,true);
+    ctx.nameBrand?.(body);
     state = {product:route.product, study:route.study || "opening"};
     sheet.setAttribute("aria-labelledby","product-title-"+route.product);
     find(".product__name").tabIndex = -1;
@@ -177,7 +180,6 @@ export function init(ctx) {
     bus.emit("overlay",{kind:"product",open:false});
     if (opener?.isConnected && !opener.closest("[inert]")) opener.focus({preventScroll:true});
     opener = state = drag = null;
-    ctx.chrome?.wake?.();
   }
   const back = () => ctx.router.back({kind:"page",page:"07"});
   const turn = delta => move((ORDER.indexOf(state.study)+delta+4)%4);
@@ -186,7 +188,11 @@ export function init(ctx) {
     const target = e.target;
     if (target.closest("[data-close]")) return back();
     if (target.closest("[data-share-study]")) return ctx.share.open({kind:"product",...state});
-    if (target.closest(".product-share")) return ctx.share.open({kind:"product",product:state.product});
+    const seen = target.closest(".seen__item"), home = seen && ctx.picture(seen.dataset.pic).home;
+    if (home && home !== "09" && ctx.picture(seen.dataset.pic).group) {
+      e.preventDefault();
+      return ctx.router.go({kind:"picture",pic:seen.dataset.pic,page:home,trigger:seen,context:"09"});
+    }
     const link = target.closest(".study-tab, .product__step");
     if (link) {
       e.preventDefault();

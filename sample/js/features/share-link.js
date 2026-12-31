@@ -4,7 +4,7 @@ export function init(ctx) {
   const { issue } = ctx, path = ctx.markup.path;
   const host = document.getElementById("overlays") || document.body;
   function describe(s) {
-    if (s.kind === "issue") return { kind: "issue", title: issue.title, where: "The issue", path: "", pic: "cover" };
+    if (s.kind === "issue") return { kind: "sample", title: issue.title, where: "The sample", path: "", pic: "cover" };
     if (s.kind === "page") {
       const p = ctx.page(s.page);
       return { kind: "page", title: p.title, where: `Page ${p.id}`, path: path.page(p.id), pic: p.hero || null };
@@ -48,10 +48,12 @@ export function init(ctx) {
       el.showModal();
       body.scrollTop = 0;
       el.querySelector("h2").focus({ preventScroll: true });
+      ctx.router.cover(hide);
       ctx.bus.emit("overlay", { kind: "link", open: true });
     }
-    function hide() {
+    function hide(keep) {
       if (!el.open) return;
+      if (keep !== true) ctx.router.uncover();
       if (!ctx.reducedMotion()) {
         clearTimeout(closing);
         document.querySelector(".share-sheet-ghost")?.remove();
@@ -67,7 +69,6 @@ export function init(ctx) {
       }
       el.close();
       ctx.bus.emit("overlay", { kind: "link", open: false });
-      ctx.chrome?.wake?.();
     }
     el.addEventListener("click", (e) => {
       if (e.target === el || e.target.closest("[data-dismiss]")) hide();
@@ -89,6 +90,7 @@ export function init(ctx) {
   }
   function makeCard({ pic }) {
     if (ctx.router.go(`${path.page("09")}${pic ? `?card=${pic}` : ""}#feature-15`, { via: "tap" })) return;
+    ctx.router.uncover();
     ctx.prepare({ page: "09" }).then(() => pic ? ctx.cardStudio.picture(pic) : ctx.cardStudio.focus());
   }
   let sheet;
@@ -102,7 +104,7 @@ export function init(ctx) {
     body.innerHTML = `
       <img class="share-sheet__thumb" width="1200" height="630" src="${esc(ctx.url("assets/cards/" + preview + ".jpg"))}" alt="">
       <p class="share-sheet__where">Opens <strong>${esc(`${d.title} · ${d.where}`)}</strong></p>
-      <p class="share-sheet__url">${esc(url)}</p>
+      <p class="share-sheet__url">${esc(url).replace(/[^:/]\//g, (end) => end + "<wbr>")}</p>
       <div class="share-sheet__actions">
         <button class="btn btn--solid" type="button" data-copy>Copy ${d.kind} link</button>
         ${navigator.share ? '<button class="btn" type="button" data-native>Share link</button>' : ""}
@@ -119,7 +121,7 @@ export function init(ctx) {
       try { await navigator.share({ title: d.title + " · " + issue.title, url }); }
       catch (err) { if (err.name !== "AbortError") status.textContent = "Sharing did not open. Try copying the link."; }
     };
-    body.querySelector("[data-card]").onclick = () => { sheet.hide(); makeCard(d); };
+    body.querySelector("[data-card]").onclick = () => { sheet.hide(true); makeCard(d); };
     sheet.show();
   }
   ctx.bus.on("route", () => sheet?.hide());

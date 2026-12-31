@@ -43,7 +43,7 @@ export function layout(vw, vh, manifest, shrink = null) {
   const variant = (n) => (phone ? "A" : "ABC"[(n - 1) % 3]);
   const variantDx = (n) => (variant(n) === "B" ? 0.12 : variant(n) === "C" ? -0.12 : 0);
   const caps = cells.map((c) => (variant(c.n) === "B"
-    ? { x: c.cx - 0.22, y: floorY(c.floor), w: 0.74, h: CAP }
+    ? { x: c.cx - 0.22, y: floorY(c.floor), w: Math.max(0.74, Math.min(1, 450 / U)), h: CAP }
     : { x: c.cx - capW / 2, y: floorY(c.floor), w: capW, h: CAP }));
   const bubbles = caps.map((k, i) => ({ x: k.x + bubbleR, y: floorY(cells[i].floor), r: bubbleR }));
   const screenCx = rail + availW / 2;

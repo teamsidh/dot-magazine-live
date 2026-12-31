@@ -8,7 +8,7 @@ export function init(ctx) {
   const names = { "blue-squares": "tl", "open-lattice": "bl", "pale-veins": "tr", "dark-grain": "br" };
   function prepare(fig) {
     const group = layer(fig);
-    if (!group || fig.dataset.tagsReady) return;
+    if (!group || fig.dataset.tagsReady || fig.matches(".ad__art")) return;
     fig.dataset.tagsReady = "1";
     fig.classList.add("pic--tagged");
     group.hidden = true;
@@ -22,13 +22,13 @@ export function init(ctx) {
       t.append(pill);
       t.setAttribute("aria-label", ctx.product(t.dataset.product).name + ", Your brand. Open product");
       t.tabIndex = -1;
-      t.dataset.corner = tags.length === 1 ? (fig.dataset.pic === "courtyard" ? "tr" : "tl") : fig.dataset.pic === "room" ?
-        ({ "open-lattice": "tl", "dark-grain": "bl", "blue-squares": "tr" })[t.dataset.product] : names[t.dataset.product];
+      t.dataset.corner = tags.length === 1 ? (fig.dataset.pic === "courtyard" ? "tr" : "tl") : names[t.dataset.product];
       const line = document.createElement("span");
       line.className = "tag__leader";
       line.setAttribute("aria-hidden", "true");
       t.prepend(line);
     }
+    ctx.nameBrand?.(fig);
     const badge = document.createElement("span");
     badge.className = "tags-badge";
     badge.setAttribute("aria-hidden", "true");
@@ -50,8 +50,9 @@ export function init(ctx) {
     const frame = fig.querySelector(".pic__frame"), r = frame.getBoundingClientRect();
     if (!r.width || !r.height) return;
     const art = imageBox(fig), box = fig.closest(".loupe__stage")?.getBoundingClientRect();
-    const l = Math.max(art.left, r.left, box?.left ?? 0), t = Math.max(art.top, r.top, box?.top ?? -Infinity);
-    const w = Math.min(art.right, r.right, box?.right ?? innerWidth) - l;
+    const room = box ?? fig.closest("[data-ui=moodboard]")?.getBoundingClientRect();
+    const l = Math.max(art.left, r.left, room?.left ?? 0), t = Math.max(art.top, r.top, room?.top ?? -Infinity);
+    const w = Math.min(art.right, r.right, room?.right ?? innerWidth) - l;
     const h = Math.min(art.bottom, r.bottom, box?.bottom ?? Infinity) - t;
     const zoom = r.width/frame.clientWidth;
     const group = layer(fig);
@@ -60,13 +61,16 @@ export function init(ctx) {
     const tags = [...group.querySelectorAll(".tag")];
     const gap = Math.max(4, Math.min(18, w * .023));
     group.style.setProperty("--inset", gap+"px");
-    group.classList.remove("is-list", "is-compact");
-    const rects = [], dots = [], holes = [];
+    group.classList.remove("is-list", "is-compact", "is-bare");
+    const rects = [], dots = [], near = !!box && zoom > 1.01;
     for (const tag of tags) {
       const adj = fig.dataset.pic === "palette" ? Math.max(0,46 - .13*art.width)/2 : 0;
       const shift = tag.dataset.product === "pale-veins" ? -adj : tag.dataset.product === "dark-grain" ? adj : 0;
       const x = art.left + art.width * Number(tag.style.getPropertyValue("--x")) - l + shift;
       const y = art.top + art.height * Number(tag.style.getPropertyValue("--y")) - t;
+      const away = near && (x < 22 || y < 22 || x > w-22 || y > h-22);
+      tag.style.display = away ? "none" : "";
+      if (away) continue;
       tag.style.left = x+"px";
       tag.style.top = y+"px";
       dots.push({x:x-22,y:y-22,w:44,h:44});
@@ -81,15 +85,14 @@ export function init(ctx) {
       const line = tag.querySelector(".tag__leader");
       line.style.width = Math.hypot(dx,dy)+"px";
       line.style.rotate = Math.atan2(dy,dx)+"rad";
-      holes.push("radial-gradient(circle at " + x + "px " + y + "px, transparent 22px, black 72px)");
     }
     const boxes = [...rects, ...dots];
     const collision = boxes.some((a, i) => a.x < 0 || a.y < 0 || a.x + a.w > w || a.y + a.h > h ||
       boxes.slice(i+1).some(b => a.x < b.x+b.w && b.x < a.x+a.w && a.y < b.y+b.h && b.y < a.y+a.h));
+    if (near) return dots.length ? group.classList.toggle("is-bare", collision) : clear();
     group.classList.toggle("is-list", collision);
     if (collision && tags.length > 1 && group.scrollHeight > group.clientHeight)
       group.classList.add("is-compact");
-    group.style.setProperty("--spotlights", holes.join(","));
   }
   function clear() {
     if (!active) return;
@@ -103,12 +106,11 @@ export function init(ctx) {
     if (!on() || !fig || active === fig) return;
     clear();
     active = fig;
-    if (fig.dataset.pic === "room") ctx.places?.stopFilm();
-    if (fig.dataset.pic === "courtyard") ctx.places?.clear();
     layer(fig).hidden = false;
     fig.classList.add("is-tagging");
     for (const t of fig.querySelectorAll(".tag")) t.tabIndex = 0;
     layout(fig);
+    if (!active) return;
     observer.observe(fig.querySelector(".pic__frame"));
     observer.observe(fig.querySelector(".tag__pill"));
     if (fig.closest(".loupe")) {
@@ -116,7 +118,6 @@ export function init(ctx) {
       const reset = new MutationObserver(() => { if (active === fig) clear(); reset.disconnect(); });
       reset.observe(box,{attributes:true,attributeFilter:["style"]});
     }
-    fig.closest(".loupe")?.querySelector(".loupe__hint")?.classList.add("is-gone");
   }
   document.addEventListener("pointerdown", e => {
     fromTouch = e.pointerType === "touch";
@@ -158,14 +159,7 @@ export function init(ctx) {
     if (active.contains(document.activeElement)) active.querySelector(".pic__open")?.focus({ preventScroll:true });
     clear();
   });
-  function sync() {
-    clear();
-    const button = ctx.pageEl("05")?.querySelector(".courtyard__switch");
-    if (!button) return;
-    button.setAttribute("aria-pressed", String(on()));
-    button.querySelector(".btn__label").textContent = on() ? "Turn off Brands" : "Turn on Brands";
-  }
-  ctx.bus.on("brands", sync);
+  ctx.bus.on("brands", clear);
   ctx.bus.on("route", ({route, prev}) => {
     clear();
     if (prev?.kind !== "product" || route.kind === "product" || !origin) return;
@@ -183,7 +177,6 @@ export function init(ctx) {
   });
   ctx.bus.on("view", clear);
   document.querySelectorAll("figure.pic").forEach(prepare);
-  sync();
   new MutationObserver(list => {
     for (const item of list) for (const n of item.addedNodes) {
       if (n.nodeType !== 1) continue;
@@ -197,7 +190,7 @@ export function init(ctx) {
       const fig = tagged(tag);
       if (!fig || fig.dataset.pic !== "palette") return null;
       const r = imageBox(fig);
-      const [x,y,w,h] = ctx.picture(ctx.product(tag.dataset.product).studies.opening).crop;
+      const [x,y,w,h] = ctx.picture(ctx.product(tag.dataset.product).studies.opening).onPalette;
       return new DOMRect(r.left+x*r.width, r.top+y*r.height, w*r.width, h*r.height);
     }
   };

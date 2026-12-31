@@ -1,21 +1,8 @@
-<div class="courtyard courtyard--left" data-cues="chip .tags-badge; ring .courtyard__switch; sweep .locator__choices button; zoom .courtyard__art">
-  {{pic:courtyard|class=courtyard__art pic--quiet;card;sizes=(min-width: 1200px) 56vw, (min-width: 700px) 92vw, 100vw}}
-  <header class="courtyard__head">
-    <p class="kicker courtyard__kicker">Double page {{sample}}</p>
-    <h1 class="mega courtyard__title">The Courtyard<span class="stop">.</span></h1>
-    <p class="courtyard__brand"><span class="ph">Your brand</span>{{ask:courtyard}}</p>
-  </header>
-  <div class="courtyard__act">
-    <div class="locator" role="group" aria-label="Where is it?">
-      <p class="label">Where is it?</p>
-      <div class="locator__choices">
-        <button type="button" aria-pressed="false" data-find="kite">Kite</button>
-        <button type="button" aria-pressed="false" data-find="steps">Steps</button>
-        <button type="button" aria-pressed="false" data-find="screen">Screen</button>
-      </div>
-      <span class="vh" role="status"></span>
-    </div>
-    <button class="btn courtyard__switch" type="button" data-action="brands" aria-pressed="false"><span class="courtyard__switch-dot" aria-hidden="true"></span><span class="btn__label">Turn on Brands</span></button>
-    {{feature:11}}
-  </div>
+<div class="ad ad--courtyard" data-bar="dark" data-foot="rust" data-cues="ring ^#bar .brands; ring+nudge .ask-place; ring .ad__write">
+  {{pic:ad-courtyard|class=ad__art;quiet;sizes=(min-width: 1200px) and (orientation: landscape) 104vw, (min-width: 700px) 112vw, 100vw}}
+  <h1 class="ad__label"><b>Sample</b> The Courtyard, double page</h1>
+  <p class="ad__name"><span class="ad__write" data-brand-name="first">Your brand</span></p>
+  <p class="ad__line"><span>Your product,</span> <span>in one line.</span></p>
+  <p class="ad__act">{{ask:courtyard|solid}}{{card:ad-courtyard}}</p>
+  {{feature:11}}
 </div>

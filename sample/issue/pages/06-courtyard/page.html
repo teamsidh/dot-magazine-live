@@ -1,16 +1,8 @@
-<div class="courtyard courtyard--right" data-cues="ring .pic__loop; chip .tags-badge; zoom .courtyard__steps">
-  <header class="courtyard__head courtyard__head--right">
-    <p class="kicker">The Courtyard · facing page</p>
-    <h1 class="display courtyard__closer">Closer<span class="stop">.</span></h1>
-    {{ask:courtyard}}
-  </header>
-  <div class="courtyard__views">
-    {{pic:courtyard-loop|class=courtyard__loop;card;sizes=(min-width: 1200px) 14vw, (min-width: 700px) 50vw, 100vw}}
-    {{pic:courtyard-steps|class=courtyard__steps pic--fill;card;sizes=(min-width: 1200px) 14vw, (min-width: 700px) 36vw, 50vw}}
-    {{pic:courtyard-screen|class=courtyard__screen pic--fill;card;sizes=(min-width: 1200px) 14vw, (min-width: 700px) 20vw, 50vw}}
-  </div>
-  <div class="courtyard__end">
-    {{feature:10}}
-    <p class="courtyard__signoff"><span class="ph">Your brand</span></p>
-  </div>
+<div class="ad ad--lattice" data-bar="dark" data-foot="rust" data-cues="ring ^#bar .brands; chip .tag__pill; ring+nudge .ask-place; ring .ad__write">
+  {{pic:ad-lattice|class=ad__art;quiet;wide=ad-courtyard;sizes=(min-width: 1200px) and (orientation: landscape) 104vw, 100vw}}
+  <h1 class="ad__label"><b>Sample</b> The Courtyard, facing page</h1>
+  <p class="ad__name"><span class="ad__write" data-brand-name="second"><span class="ad__other">Your </span>brand</span></p>
+  <p class="ad__line ad__line--spread"><span>Your product,</span> <span>in one line.</span></p>
+  <p class="ad__line ad__line--alone">Both pages are yours.</p>
+  <p class="ad__act">{{ask:courtyard|solid}}{{card:ad-lattice}}</p>
 </div>

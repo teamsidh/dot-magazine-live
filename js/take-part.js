@@ -13,7 +13,7 @@ const KINDS = [
 ];
 const PLACES = new Map([
   ["courtyard", { name: "The Courtyard", format: "double-page spread", line: "Both facing pages are yours: your product at scale and the space it transforms.", media: "Print and digital", sample: "p/05-courtyard/" }],
-  ["room", { name: "The Room", format: "single page", line: "One product: its form, its finish and where to use it.", media: "Print and digital", sample: "p/08-the-room/" }],
+  ["room", { name: "The Room", format: "full page", line: "One product: its form, its finish and where to use it.", media: "Print and digital", sample: "p/08-the-room/" }],
   ["window", { name: "The Window", format: "half page", line: "One colour or texture, with a close-up and a caption.", media: "Print and digital", sample: "p/08-the-room/#window-title" }],
   ["dot", { name: "The Dot", format: "tag in a moodboard", line: "An architect selects your product. A reader taps the dot, and it opens your product’s page.", media: "Digital only", sample: "p/07-the-dot/" }],
   ["facade", { name: "The Façade", format: "outside back cover", line: "The magazine closes. Your brand stays in view.", media: "Print and digital", sample: "p/10-the-facade/" }],
@@ -51,26 +51,43 @@ export function initTakePart({ bus = null, push = () => {}, quiet = (el) => el &
   const paper = { shL: $(".tp-sh-l"), shR: $(".tp-sh-r"), edL: $(".tp-edge-l"), edR: $(".tp-edge-r") };
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const narrow = matchMedia("(max-width: 639px), (max-width: 699px) and (min-height: 521px)");
+  const beside = matchMedia("(min-width: 640px) and (max-width: 1079px) and (max-height: 520px)");
+  const low = matchMedia("(min-width: 1080px) and (max-height: 780px)");
   const state = { side: root.dataset.door === "brands" ? "brands" : "featured", kind: "", kindBy: "", place: "courtyard", name: "", city: "", about: "", brand: "", rooms: { featured: 0, brands: 0 }, held: false };
   const fields = $$("input[data-key]"), clean = (v) => v.replace(/\s+/g, " ").trim();
   const remember = () => {
-    const o = { kind: state.kind, kindBy: state.kindBy, place: state.place, roomA: state.rooms.featured, roomB: state.rooms.brands, open: opened, "tp-kind": 1, "tp-place": 1 };
+    const o = { kind: state.kind, kindBy: state.kindBy, place: state.place, roomA: state.rooms.featured, roomB: state.rooms.brands, open: opened, askA: drafted.featured, askB: drafted.brands, "tp-kind": 1, "tp-place": 1 };
     fields.forEach((el) => { o[el.dataset.key] = el.value; });
     try { sessionStorage.setItem(STORE_FORM, JSON.stringify(o)); } catch (e) {   }
   };
+  const LENT = [["brand", "dot-brand", "#tpMaker"], ["name", "dot-studio", "#tpName"]];
+  const lend = (only) => LENT.forEach(([k, key]) => { if (only && k !== only) return; try { if (state[k]) sessionStorage.setItem(key, state[k]); else sessionStorage.removeItem(key); } catch (e) {   } });
   const recall = () => {
     let o = {}, fresh = true;
     try { o = JSON.parse(sessionStorage.getItem(STORE_FORM) || "{}") || {}; } catch (e) { o = {}; }
     try { fresh = performance.getEntriesByType("navigation")[0].type === "navigate"; } catch (e) {   }
-    fields.forEach((el) => { const v = o[el.dataset.key]; if (typeof v === "string" && v && !el.value) el.value = v; state[el.dataset.key] = clean(el.value); });
+    const lent = {}; LENT.forEach(([k, key, id]) => { try { o[k] = sessionStorage.getItem(key) || ""; if (o[k]) $(id).value = ""; } catch (e) {   } });
+    let card = null; try { const note = sessionStorage.getItem("dot-card-words"); sessionStorage.removeItem("dot-card-words"); card = JSON.parse(note); } catch (e) {   }
+    if (card) [["name", card.studio], ["about", card.project]].forEach(([k, v]) => { if (typeof v === "string") lent[k] = clean(v); });
+    fields.forEach((el) => { const k = el.dataset.key, v = o[k] || (lent[k] || "").slice(0, el.maxLength > 0 ? el.maxLength : undefined); if (typeof v === "string" && v && !el.value) el.value = v; state[k] = clean(el.value); });
+    lend();
     if (o.kindBy && KINDS.some((k) => k.id === o.kind)) { state.kind = o.kind; state.kindBy = o.kindBy; }
     if (PLACES.has(o.place)) state.place = o.place;
     const asked = new URLSearchParams(location.search).get("place");
     if (PLACES.has(asked) && (fresh || !o.place)) state.place = asked;
     if (!(fresh && /^#(join|featured|brands)$/.test(location.hash))) SIDES.forEach((s, i) => { const n = +o[i ? "roomB" : "roomA"]; if (n >= 1 && n <= 15) state.rooms[s] = n; });
+    if (!fresh) [["featured", o.askA, state.name], ["brands", o.askB, state.brand]].forEach(([s, by, name]) => { if (/^(wa|mail)$/.test(by) && name) drafted[s] = by; });
+    if (card) remember();
     return !fresh && !!o.open;
   };
-  const page = (side) => index.get(side === "brands" ? state.place : state.kind || (state.rooms.featured === 12 ? "student" : "house")), want = () => page(state.side);
+  const page = (side) => index.get(side === "brands" ? state.place : state.kind || "house"), want = () => page(state.side);
+  let dressed = 1;
+  function dress() {
+    const n = state.kind === "house" ? 1 : state.rooms.featured || 1, pic = document.querySelector("#room-" + String(n).padStart(2, "0") + " .room-fig img"); if (n === dressed || !pic) return;
+    const s = spreads[index.get("house")], im = $(".tp-cut", s.el), no = $(".tp-rn", s.el); dressed = n;
+    no.textContent = roomNo(n) + " · "; $(".tp-run-room", s.el).replaceChildren(no, roomName(n));
+    im.removeAttribute("src"); im.dataset.src = pic.getAttribute("src"); s.here = null; s.ok = false;
+  }
   function load(i, now = true) {
     const s = spreads[i]; if (!s) return;
     s.el.classList.add("is-near");
@@ -80,6 +97,20 @@ export function initTakePart({ bus = null, push = () => {}, quiet = (el) => el &
     const s = spreads[i];
     return s.here || (s.here = Promise.all($$("img", s.el).map((im) => (im.decode ? im.decode().then(() => true, () => false) : true))).then((all) => { s.ok = all.every(Boolean); }));
   }
+  const drafted = { featured: "", brands: "" }, tell = {}, cover = $(".tp-pg-cover");
+  let mine = false;
+  const aim = () => (opened && !(drafted[state.side] && !state.held) ? want() : 0);
+  const claim = (is) => { mine = is; cover.classList.toggle("is-mine", is); if (!is) book.classList.remove("is-inked"); };
+  const ink = () => { if (mine && !raf && goal === 0 && document.visibilityState !== "hidden") book.classList.add("is-inked"); };
+  listen(document, "visibilitychange", () => { if (document.visibilityState !== "hidden") setTimeout(ink, 420); else if (mine && raf && goal === 0) rest(); });
+  function close(side, by) {
+    drafted[side] = by; remember(); if (side !== state.side) return;
+    const el = document.activeElement; if (fields.includes(el)) el.blur();
+    release();
+    if (!opened) open(true); else turn();
+  }
+  function reopen(side) { if (!drafted[side]) return; drafted[side] = ""; remember(); if (side === state.side) turn(state.held); }
+  listen(cover, "click", () => { if (mine) reopen(state.side); });
   let base = 0, zoom = 1, stageH = 0, stageW = 0, stageX = 0, stageY = 0, laid = 0;
   const six = (n) => Math.round(n / 6) * 6;
   function measure() {
@@ -92,15 +123,16 @@ export function initTakePart({ bus = null, push = () => {}, quiet = (el) => el &
     const s = spreads[i], side = s.closed === "back" ? 0.25 : -0.25;
     if (state.held) { const w = heldW(); return { w, x: s.closed ? side * w : 0, y: (stageH - w / 1.5) / 2, rot: 0 }; }
     let z = 1, x = 0, rot = 0;
-    if (s.closed) { z = zoom; x = side; if (s.closed === "back") { rot = narrow.matches ? -3 : -4; z *= narrow.matches ? 0.91 : 0.96; } }
+    if (mine && s.closed === "front") { const w = six(base * zoom * (narrow.matches ? 0.9 : 0.925)); return { w, x: 0, y: 0, rot: 1.6 }; }
+    if (s.closed) { z = zoom; x = side; if (s.closed === "back") { rot = narrow.matches ? -3 : -4; z *= narrow.matches || low.matches ? 0.885 : 0.925; } }
     const w = six(base * z);
     return { w, x: x * w, y: 0, rot };
   }
-  function fit(nm, free = 1e4) {
+  function fit(nm, free = 1e4, least = 10, unbroken = 0) {
     const box = nm.parentNode, w = box.clientWidth, h = box.clientHeight; if (!w || !h) return;
     const low = nm.dataset.low ? +nm.dataset.low : 1;
     const largest = (hi) => {
-      let lo = 10; nm.classList.remove("two");
+      let lo = Math.min(10, least); nm.classList.remove("two");
       for (let k = 0; k < 9; k++) {
         const s = (lo + hi) / 2; nm.style.fontSize = s + "px";
         const tall = nm.offsetHeight, room = tall > s * 1.5 ? h * low : h;
@@ -109,12 +141,12 @@ export function initTakePart({ bus = null, push = () => {}, quiet = (el) => el &
       return lo;
     };
     nm.classList.remove("tiny"); nm.style.width = ""; let s = largest(h * 1.12);
-    if (s < Math.max(13, w * 0.09)) {
+    if (s < (unbroken || Math.max(13, w * 0.09))) {
       nm.style.fontSize = s + "px"; const whole = nm.scrollWidth <= w + 1 ? s : 0;
       nm.classList.add("tiny"); s = largest(Math.max(13, w * 0.12));
       if (s < whole * 1.15) { nm.classList.remove("tiny"); s = whole; }
     }
-    nm.style.width = ""; nm.style.fontSize = Math.floor(Math.max(10, s * 0.985) * 4) / 4 + "px";
+    nm.style.width = ""; nm.style.fontSize = Math.floor(Math.max(least, s * 0.985) * 4) / 4 + "px";
     nm.classList.toggle("two", nm.offsetHeight > s * 1.5);
     if (nm.classList.contains("tiny")) {
       const tall = nm.offsetHeight; let a = w * 0.5, b = w;
@@ -126,13 +158,13 @@ export function initTakePart({ bus = null, push = () => {}, quiet = (el) => el &
   let printed = {};
   function print(i) {
     const s = spreads[i]; if (!s || !laid) return;
-    const key = [laid, state.name, state.city, state.about, state.brand, state.kind].join("|"); if (printed[i] === key) return; printed[i] = key;
+    const key = [laid, state.side, state.name, state.city, state.about, state.brand, state.kind].join("|"); if (printed[i] === key) return; printed[i] = key;
     load(i, false);
     [s.l, s.r].forEach((pg) => {
       if (!pg) return;
-      if (pg.classList.contains("tp-pg-back")) pg.style.setProperty("--s", pg.clientWidth / 600);
       const nm = $(".tp-nm", pg); if (!nm) return;
-      nm.textContent = nm.dataset.who === "brand" ? state.brand || "Your brand" : state.name || "Your name";
+      if (nm.dataset.who === "cover") { nm.textContent = state.side === "brands" ? state.brand : state.name; nm.classList.toggle("ends", /[.!?।]$/.test(nm.textContent)); }
+      else nm.textContent = nm.dataset.who === "brand" ? state.brand || "Your brand" : state.name || "Your name";
       nm.classList.toggle("indic", /[\u0900-\u0DFF]/.test(nm.textContent));
       const work = $(".tp-work", pg), city = $("[data-city]", pg);
       if (work) {
@@ -140,10 +172,10 @@ export function initTakePart({ bus = null, push = () => {}, quiet = (el) => el &
         $("[data-by]", pg).textContent = state.name || "Your name"; city.textContent = state.city || "Your city"; $("[data-work]", pg).textContent = state.about || "Your work, in one line.";
         whole(work); whole(city, city.parentNode);
       }
-      fit(nm, work ? work.offsetTop - nm.parentNode.offsetTop - 5 : undefined);
+      if (nm.dataset.who === "cover") fit(nm, nm.parentNode.clientHeight, 8, 8); else fit(nm, work ? work.offsetTop - nm.parentNode.offsetTop - 5 : undefined);
     });
   }
-  let p = 0, v = 0, goal = 0, way = [0], raf = 0, last = 0, on = [], turns = 0;
+  let p = 0, v = 0, goal = 0, way = [0], raf = 0, last = 0, on = [], turns = 0, by = false;
   const lerp = (a, b, f) => a + (b - a) * f;
   const put = (el, z, t, shade) => { el.classList.add("on"); el.style.zIndex = z; el.style.transform = t || "none"; el.style.setProperty("--sh", shade || 0); on.push(el); };
   function draw() {
@@ -163,36 +195,37 @@ export function initTakePart({ bus = null, push = () => {}, quiet = (el) => el &
     if (!f && !r) { x = Math.round(x + ox) - ox; y = Math.round(y + oy) - oy; }
     book.style.transform = "translate(" + (x + left).toFixed(3) + "px," + (y + top).toFixed(3) + "px)" + (r ? " rotate(" + r.toFixed(2) + "deg)" : "") + (Math.abs(w / laid - 1) > 1e-4 ? " scale(" + (w / laid).toFixed(4) + ")" : "");
     const L = lerp(a.closed === "front" ? 0 : 1, b.closed === "front" ? 0 : 1, f), R = lerp(a.closed === "back" ? 0 : 1, b.closed === "back" ? 0 : 1, f), at = lerp(A, B, f) / N;
-    paper.shL.style.opacity = L; paper.shR.style.opacity = R;
+    paper.shL.style.opacity = mine && L < 1 ? L ** 4 : L; paper.shR.style.opacity = R;
     paper.edL.style.transform = "scaleX(" + (0.35 + 0.65 * at) * L + ")"; paper.edR.style.transform = "scaleX(" + (1 - 0.65 * at) * R + ")";
   }
   const lay = () => { const w = cam(goal).w; if (w > 0 && Math.abs(w - laid) > 0.2) { laid = w; book.style.width = w + "px"; } };
   function tick(t) {
-    const h = Math.min(0.034, (t - last) / 1000 || 0.016) / 4, W = 13, end = way.indexOf(goal); last = t;
+    const h = Math.min(0.034, (t - last) / 1000 || 0.016) / 4, W = goal === 0 ? 7.2 : 13, end = way.indexOf(goal); last = t;
     for (let k = 0; k < 4; k++) { v += (W * W * (end - p) - 2 * W * v) * h; p += v * h; }
     p = Math.max(0, Math.min(way.length - 1, p));
     if (Math.abs(end - p) < 0.004 && Math.abs(v) < 0.06) { rest(); return; }
     draw(); raf = requestAnimationFrame(tick);
   }
-  function rest() { cancelAnimationFrame(raf); raf = 0; way = [goal]; p = 0; v = 0; book.classList.remove("moving"); draw(); if (opened) near(); }
-  const near = () => { load(goal - 1); load(goal + 1); load(page(state.side === "brands" ? "featured" : "brands")); (window.requestIdleCallback || setTimeout)(() => { print(goal - 1); print(goal + 1); }); };
+  function rest() { cancelAnimationFrame(raf); raf = 0; way = [goal]; p = 0; v = 0; book.classList.remove("moving"); if (mine && goal !== 0) { claim(false); lay(); print(goal); } draw(); if (opened) near(); if (mine) setTimeout(ink, still.matches ? 0 : 160); }
+  const near = () => { if (!by) return; load(goal - 1); load(goal + 1); load(page(state.side === "brands" ? "featured" : "brands")); (window.requestIdleCallback || setTimeout)(() => { print(goal - 1); print(goal + 1); }); };
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
   function turn(at) {
-    const n = ++turns, to = opened ? want() : 0; load(to); load(want()); say();
+    dress(); const n = ++turns, to = aim(); if (!at) by = true; if (by) { load(to); load(want()); } say();
     if (at || !opened || spreads[to].ok) { lift(at); return; }
     Promise.race([ready(to), wait(6000)]).then(() => { if (n === turns) lift(); });
   }
   function lift(at) {
     measure();
-    const to = opened ? want() : 0, i = Math.floor(p + 1e-6), f = p - i > 1e-4 ? p - i : 0, A = way[i], B = f ? way[i + 1] : A, inside = to > A && to < B;
-    way = spreads.map((s, j) => j).filter((j) => j === to || j === A && !(inside && f >= 0.5) || j === B && !(inside && f < 0.5) || (j > Math.min(A, to) && j < Math.max(B, to) && !(j > A && j < B) && spreads[j].ok));
+    const to = aim(), i = Math.floor(p + 1e-6), f = p - i > 1e-4 ? p - i : 0, A = way[i], B = f ? way[i + 1] : A, inside = to > A && to < B;
+    if (opened && to === 0 && !mine) claim(true); stage.classList.toggle("is-done", opened && to === 0);
+    way = spreads.map((s, j) => j).filter((j) => j === to || j === A && !(inside && f >= 0.5) || j === B && !(inside && f < 0.5) || (j > Math.min(A, to) && j < Math.max(B, to) && !mine && !(j > A && j < B) && spreads[j].ok));
     p = way.indexOf(inside && f >= 0.5 ? to : A) + f; goal = to; lay();
     way.forEach(print); print(want());
     if (at || still.matches || !opened) { rest(); return; }
     if (!raf) { book.classList.add("moving"); last = performance.now(); raf = requestAnimationFrame(tick); }
   }
-  const say = () => book.setAttribute("aria-label", "Sample: the magazine open at " + (state.side === "brands" ? PLACES.get(state.place).name + ", with the name " + (state.brand || "Your brand") : "an opening page, with the name " + (state.name || "Your name")));
-  function again() { measure(); laid = 0; printed = {}; lay(); [goal, goal - 1, goal + 1, want()].forEach(print); draw(); }
+  const say = () => book.setAttribute("aria-label", opened && aim() === 0 ? "Sample: the magazine closed, Issue 01, with the name " + (state.side === "brands" ? state.brand : state.name) + " on its cover" : "Sample: the magazine open at " + (state.side === "brands" ? PLACES.get(state.place).name + ", with the name " + (state.brand || "Your brand") : "an opening page, with the name " + (state.name || "Your name")));
+  function again() { measure(); laid = 0; printed = {}; lay(); [goal, goal - 1, goal + 1, want()].forEach(print); draw(); hang(); }
   let opened = still.matches, seen = false, asked = false, watch = null;
   function open(at) { if (opened) return; opened = true; if (watch) watch.disconnect(); remember(); turn(at); }
   function arrive() {
@@ -202,10 +235,10 @@ export function initTakePart({ bus = null, push = () => {}, quiet = (el) => el &
   }
   if (typeof IntersectionObserver === "function") {
     watch = new IntersectionObserver((es) => { const e = es[es.length - 1]; seen = e.isIntersecting && (e.intersectionRatio >= 0.55 || e.intersectionRect.height > window.innerHeight * 0.5); arrive(); }, { threshold: [0, 0.3, 0.55, 0.8] });
-    const ahead = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { ahead.disconnect(); load(0); load(want()); } }, { rootMargin: "160% 0px" });
+    const ahead = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { ahead.disconnect(); by = true; load(0); load(want()); if (opened && !raf) near(); } }, { rootMargin: "200% 0px" });
     if (!opened) watch.observe(stage);
     ahead.observe(stage); off.push(() => { watch.disconnect(); ahead.disconnect(); });
-  } else opened = true;
+  } else opened = by = true;
   if (bus) { const landed = (d) => { if (!d || !d.on) requestAnimationFrame(arrive); }; bus.on("jump", landed); off.push(() => bus.off("jump", landed)); }
   const tabs = $$("#tpTabs a"), list = $("#tpTabs"), panels = $$(".tp-panel");
   list.setAttribute("role", "tablist");
@@ -216,9 +249,9 @@ export function initTakePart({ bus = null, push = () => {}, quiet = (el) => el &
     if (state.side !== side) release();
     state.side = root.dataset.door = side;
     try { sessionStorage.setItem(STORE_SIDE, side); } catch (e) {   }
-    fields.forEach(small); slide();
+    fields.forEach(small);
     tabs.forEach((t) => { const is = t.dataset.side === side; t.setAttribute("aria-selected", String(is)); t.tabIndex = is ? 0 : -1; });
-    turn(at);
+    turn(at); hang();
   }
   function pick(side) {
     if (side === state.side) return;
@@ -231,13 +264,7 @@ export function initTakePart({ bus = null, push = () => {}, quiet = (el) => el &
     const to = { ArrowLeft: 1 - SIDES.indexOf(state.side), ArrowRight: 1 - SIDES.indexOf(state.side), Home: 0, End: 1 }[e.key]; if (to === undefined) return;
     e.preventDefault(); pick(SIDES[to]); quiet(tabs[to]);
   });
-  const kinds = $("#tpKinds"), onward = $(".tp-kinds-on"), twice = $("#tpTwice");
-  const goesOn = () => { onward.hidden = !(kinds.scrollWidth > kinds.clientWidth + 8 && kinds.scrollLeft < kinds.scrollWidth - kinds.clientWidth - 8); kinds.classList.toggle("goes-on", !onward.hidden); };
-  function slide(soft) {
-    const r = $("input:checked", kinds), l = r && r.parentNode;
-    if (l && kinds.scrollWidth > kinds.clientWidth + 8) kinds.scrollTo({ left: l.offsetLeft - (kinds.clientWidth - l.offsetWidth) / 2, behavior: soft && !still.matches ? "smooth" : "auto" });
-    goesOn();
-  }
+  const kinds = $("#tpKinds"), twice = $("#tpTwice"), twiceWork = $("#tpTwiceWork");
   const see = $("#tpSee"), sample = see.getAttribute("href").slice(0, -see.dataset.to.length);
   function chosen() {
     const q = PLACES.get(state.place);
@@ -248,15 +275,13 @@ export function initTakePart({ bus = null, push = () => {}, quiet = (el) => el &
     see.href = sample + q.sample; see.dataset.to = q.sample; $("span", see).textContent = q.name;
     drafts();
   }
-  const kind = (id) => { state.kind = id; state.kindBy = id ? "me" : ""; chosen(); slide(true); remember(); open(); turn(); };
+  const kind = (id) => { drafted.featured = ""; state.kind = id; state.kindBy = id ? "me" : ""; chosen(); remember(); open(); turn(); };
   listen(kinds, "change", (e) => { if (e.target.checked) kind(e.target.value); });
   listen(kinds, "click", (e) => { if (e.target.value && e.target.value === state.kind) { e.target.checked = false; kind(""); } });
   let spent = false;
   listen(kinds, "keydown", (e) => { if (e.key !== " " || !e.target.value) return; if (spent) e.preventDefault(); else if (e.target.value === state.kind) { e.preventDefault(); spent = true; kind(""); } });
   listen(kinds, "keyup", (e) => { if (e.key === " " && spent) { e.preventDefault(); spent = false; } });
-  listen(kinds, "scroll", goesOn, { passive: true });
-  listen(onward, "click", () => kinds.scrollBy({ left: kinds.clientWidth * 0.7, behavior: still.matches ? "auto" : "smooth" }));
-  listen($(".tp-places"), "change", (e) => { state.place = e.target.value; chosen(); remember(); open(); turn(); });
+  listen($(".tp-places"), "change", (e) => { state.place = e.target.value; chosen(); remember(); open(); turn(); setTimeout(shown, 120); });
   const roomNo = (n) => "Room " + String(n).padStart(2, "0"), roomText = (n) => roomNo(n) + " · " + roomName(n);
   const labels = { featured: ["#tpFromWork", "For "], brands: ["#tpFromBrand", "Seen in "] };
   function rooms() {
@@ -272,13 +297,14 @@ export function initTakePart({ bus = null, push = () => {}, quiet = (el) => el &
     if (state.kindBy === "room") state.kind = state.kindBy = "";
     if (n && SIDES.includes(side)) {
       state.rooms[side] = n;
-      const k = KINDS.find((x) => x.room === n && !/^(house|student)$/.test(x.id));
+      const k = KINDS.find((x) => x.room === n && x.id !== "house");
       if (k && side === "featured") { state.kind = k.id; state.kindBy = "room"; }
       if (side === "brands" && PLACES.has(place)) state.place = place;
     }
     chosen(); rooms();
   }
   SIDES.forEach((s) => listen($("button", $(labels[s][0])), "click", () => { state.rooms[s] = 0; rooms(); turn(); quiet($(".tp-h", panels[SIDES.indexOf(s)])); }));
+  const yours = $("#tpYours"), sign = () => { yours.textContent = state.name; yours.hidden = !state.name; yours.classList.toggle("long", state.name.length > 36); yours.classList.toggle("word", /\S{14}/.test(state.name)); $("#tpYoursEnd").textContent = state.name ? ":" : "."; };
   function small(el) {
     if (!el.closest(".tp-field-name") || !el.clientWidth) return;
     el.style.fontSize = ""; let s = parseFloat(getComputedStyle(el).fontSize);
@@ -286,42 +312,74 @@ export function initTakePart({ bus = null, push = () => {}, quiet = (el) => el &
     if (el.style.fontSize) el.style.fontSize = s - 0.5 + "px";
   }
   fields.forEach((el) => {
-    listen(el, "input", () => { small(el); state[el.dataset.key] = clean(el.value); if (state[el.dataset.key]) fault(el, false); open(state.held); print(goal); say(); drafts(); remember(); });
-    listen(el, "focus", () => { if (/^(name|brand)$/.test(el.dataset.key)) book.classList.add("is-typing"); hold(); });
+    listen(el, "input", () => { moved = false; small(el); state[el.dataset.key] = clean(el.value); if (state[el.dataset.key]) fault(el, false); open(state.held); print(goal); if (el.dataset.key === "brand") hang(); if (/^(name|brand)$/.test(el.dataset.key)) lend(el.dataset.key); say(); sign(); drafts(); remember(); });
+    listen(el, "focus", () => { moved = false; if (/^(name|brand)$/.test(el.dataset.key)) book.classList.add("is-typing"); hold(); });
     listen(el, "blur", () => { book.classList.remove("is-typing"); setTimeout(() => { if (!fields.includes(document.activeElement)) release(); }, 60); });
   });
-  $$(".tp-nmbox").forEach((b) => listen(b, "click", () => { $(state.side === "brands" ? "#tpMaker" : "#tpName").focus({ preventScroll: !narrow.matches }); }));
+  $$(".tp-nmbox", book).forEach((b) => listen(b, "click", () => { $(state.side === "brands" ? "#tpMaker" : "#tpName").focus({ preventScroll: !narrow.matches }); }));
+  function cut(nm) {
+    const h = nm.parentNode.clientHeight; if (nm.scrollWidth > nm.clientWidth + 1) nm.classList.add("tiny");
+    if (nm.offsetHeight <= h + 1) return;
+    nm.style.setProperty("--lines", Math.max(1, Math.floor((h + 1) / parseFloat(getComputedStyle(nm).lineHeight)))); nm.classList.add("cut");
+  }
+  const wall = $("#tpWall"), wallName = $("#tpWallName"), wallField = wallName.parentNode, wallIn = wallField.parentNode;
+  function hang() {
+    if (document.activeElement !== wallName) wallName.value = state.brand;
+    if (!wall.clientWidth) return;
+    wallField.dataset.v = wallName.value || wallName.placeholder; wallIn.style.fontSize = wallIn.style.maxWidth = "";
+    const head = parseFloat(getComputedStyle(wallIn).fontSize), wide = wallIn.getBoundingClientRect(), room = $(".tp-wall-row").getBoundingClientRect().right - wide.left;
+    if (wide.width > room) wallIn.style.fontSize = Math.max(17, Math.floor(head * room / wide.width * 0.99)) + "px";
+    wallIn.style.maxWidth = room + "px";
+    $$(".tp-nm", wall).forEach((nm) => { nm.textContent = state.brand || "Your brand"; nm.classList.toggle("indic", /[\u0900-\u0DFF]/.test(nm.textContent)); nm.classList.remove("cut"); const mini = nm.closest(".tp-pg").clientWidth < 130; fit(nm, undefined, mini ? 7 : 12, mini ? 7 : 0); cut(nm); });
+  }
+  listen(wallName, "input", () => { const m = $("#tpMaker"); m.value = wallName.value; m.dispatchEvent(new Event("input", { bubbles: true })); });
+  listen(wallName, "keydown", (e) => { if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); if (!e.repeat) $(".tp-wall-row a").focus(); } });
+  listen(wallName, "blur", hang);
+  listen($(".tp-wall-row"), "click", (e) => { const a = e.target.closest("a"); if (a && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) state.place = a.dataset.place; });
   const vv = window.visualViewport, free = () => (vv ? vv.height : window.innerHeight), vTop = () => (vv ? vv.offsetTop : 0);
   function heldW() { return six(Math.max(180, Math.min(base, (free() - 118) * 1.5))); }
   const holdTop = () => stage.style.setProperty("--hold", vTop() - (stageH - heldW() / 1.5) + "px");
-  const behind = [$(".tp-reach"), $("#tpWork .tp-vow")];
-  const covered = () => { const low = state.held ? stage.getBoundingClientRect().bottom + 13 : -1e4; behind.forEach((el) => { const r = el.getBoundingClientRect(); el.classList.toggle("tp-away", state.held && r.height > 0 && r.top < low); }); };
-  function keep() {
+  const rows = [formWork, formBrand].flatMap((f) => $$(".tp-field,legend,.tp-kind-row label,.tp-place,.tp-say", f)), behind = [$(".tp-reach"), $("#tpWork .tp-vow"), ...rows];
+  const covered = () => { const keyed = state.held && free() < window.innerHeight - 120, low = state.held ? stage.getBoundingClientRect().bottom + (keyed ? 13 : -4) : -1e4; stage.classList.toggle("is-keyed", keyed); behind.forEach((el) => { const r = el.getBoundingClientRect(); el.classList.toggle("tp-away", state.held && r.height > 0 && r.top < low && !el.contains(document.activeElement)); }); };
+  function keep(part = 1) {
     if (!state.held) return; holdTop(); covered();
     const el = document.activeElement; if (!fields.includes(el)) return;
-    const r = el.getBoundingClientRect(), under = vTop() + heldW() / 1.5 + 34, low = vTop() + free() - 14;
+    const r = el.getBoundingClientRect(), under = vTop() + heldW() / 1.5 + 34, low = vTop() + free() * part - 14;
     if (r.top < under || r.bottom > low) window.scrollBy(0, r.top - under);
+    const foot = stage.getBoundingClientRect().bottom + (free() < window.innerHeight - 120 ? 13 : 0);
+    const lines = rows.map((e) => e.getBoundingClientRect()).filter((q) => q.height > 0 && q.bottom > foot + 4), first = Math.min(...lines.map((q) => q.top));
+    if (first < foot + 6 && stage.getBoundingClientRect().top < vTop() + 1) window.scrollBy(0, foot + 10 - first < 20 ? first - foot - 10 : Math.min(...lines.map((q) => q.top).filter((t) => t >= foot + 6)) - foot - 10);
     covered();
+  }
+  function bare() {
+    const el = document.activeElement, foot = stage.getBoundingClientRect().bottom; if (!state.held || moved || !fields.includes(el) || free() < window.innerHeight - 120) return;
+    const half = behind.slice(0, 2).map((e) => e.getBoundingClientRect()).find((r) => r.height > 0 && r.top < foot - 4 && r.bottom > foot); if (!half) return;
+    const r = el.getBoundingClientRect(), out = foot - half.top, on = r.top - foot - 34;
+    window.scrollBy({ top: out <= on && r.bottom + out < window.innerHeight - 14 ? -out : Math.max(0, on), behavior: still.matches ? "auto" : "smooth" });
   }
   function hold() {
     if (!narrow.matches) return;
     if (!opened) open(true); else if (raf) rest();
-    measure(); state.held = true; stage.classList.add("is-held"); root.classList.add("tp-typing"); holdTop(); lay(); print(goal); draw();
-    setTimeout(keep, 40); setTimeout(keep, 380);
+    measure(); state.held = true; stage.classList.add("is-held"); root.classList.add("tp-typing"); holdTop(); if (goal !== aim()) turn(true); lay(); print(goal); draw();
+    setTimeout(keep, 40, 1); setTimeout(keep, 380, 1); setTimeout(bare, 700);
   }
-  function release() { if (!state.held) return; state.held = false; size = ""; stage.classList.remove("is-held"); if (!document.activeElement.closest("#cpPrint")) root.classList.remove("tp-typing"); covered(); measure(); lay(); print(goal); draw(); }
+  function release() { if (!state.held) return; state.held = false; size = ""; stage.classList.remove("is-held"); if (!document.activeElement.closest("#cpPrint")) root.classList.remove("tp-typing"); covered(); measure(); lay(); print(goal); draw(); if (goal !== aim()) turn(); }
   let size = "";
-  const refit = () => { if (!state.held) { if (fields.includes(document.activeElement)) hold(); return; } if (!narrow.matches) { release(); return; } measure(); lay(); print(goal); draw(); keep(); };
+  const refit = () => { if (!state.held) { if (fields.includes(document.activeElement)) { hold(); setTimeout(() => keep(0.5), 420); } return; }
+    if (!narrow.matches) { release(); return; } measure(); lay(); print(goal); draw(); keep(); };
   if (vv) { listen(vv, "resize", refit); listen(vv, "scroll", () => { if (state.held) holdTop(); }); }
-  listen(window, "scroll", () => { if (state.held) covered(); }, { passive: true });
-  listen(window, "resize", () => { refit(); fields.forEach(small); goesOn(); });
+  let moved = false;
+  ["wheel", "touchmove"].forEach((t) => listen(window, t, () => { moved = true; }, { passive: true }));
+  const readsOn = () => { const el = document.activeElement; if (!moved || !fields.includes(el)) return; const r = el.getBoundingClientRect(); if (r.top + r.height / 2 < stage.getBoundingClientRect().bottom) el.blur(); };
+  listen(window, "scroll", () => { if (state.held) { covered(); readsOn(); } }, { passive: true });
+  listen(window, "resize", () => { refit(); fields.forEach(small); });
   function message(side) {
     const n = state.rooms[side], room = n ? "Room " + String(n).padStart(2, "0") + " " + roomName(n) : "";
     if (side === "brands") {
       const q = PLACES.get(state.place);
       return [CONTACT.drafts.join, "Brand: " + state.brand, "Place we ask about: " + q.name + " (" + q.format + ")", room && "Seen in: " + room, "Product photo or link: "].filter(Boolean).join("\n");
     }
-    return [CONTACT.drafts.featured, "Name: " + state.name, state.city && "City: " + state.city, state.kind && "Kind of work: " + KINDS.find((k) => k.id === state.kind).name, state.about && "About the work: " + state.about, room && room.replace("Room", "Room:")].filter(Boolean).join("\n");
+    return [CONTACT.drafts.featured, "Name: " + state.name, state.city && "City: " + state.city, state.kind && "Kind of work: " + KINDS.find((k) => k.id === state.kind).name, state.about && "About the work: " + state.about, room && room.replace("Room", "Room:"), "Photographs or a link: "].filter(Boolean).join("\n");
   }
   const parts = [[formWork, "featured", "A project for DOT. Magazine, Issue 01"], [formBrand, "brands", "Request to join DOT. Magazine, Issue 01"]];
   function drafts() {
@@ -331,7 +389,7 @@ export function initTakePart({ bus = null, push = () => {}, quiet = (el) => el &
       $('[data-send="mail"]', form).href = "mailto:" + CONTACT.email + "?subject=" + encodeURIComponent(subject) + "&body=" + m;
       const r = $(".tp-again", form); r.href = $('[data-send="' + (r.target ? "wa" : "mail") + '"]', form).href;
     });
-    twice.href = $('[data-send="wa"]', formBrand).href;
+    twice.href = $('[data-send="wa"]', formBrand).href; twiceWork.href = $('[data-send="wa"]', formWork).href;
   }
   function fault(el, is) {
     const err = el.getAttribute("aria-describedby"); if (!err) return;
@@ -340,23 +398,32 @@ export function initTakePart({ bus = null, push = () => {}, quiet = (el) => el &
   }
   const given = (name) => { if (clean(name.value)) return true; fault(name, true); name.focus(); return false; };
   let up = null, upT = 0;
-  const rise = () => { const h = window.innerHeight, by = Math.min(Math.max(0, up.el.getBoundingClientRect().bottom + 16 - h), up.head.getBoundingClientRect().top - 72); if (Math.abs(by) > 1) window.scrollBy({ top: by, behavior: still.matches ? "auto" : "smooth" }); };
+  const edged = (need, top) => {
+    if (top < 24) return top < 0 || !document.getElementById("bar").classList.contains("is-hidden") ? top - 60 : 0;
+    const by = Math.min(need, top - 2); return top - by < 72 ? top - 2 : by;
+  };
+  const rise = () => { const need = Math.max(0, up.el.getBoundingClientRect().bottom + 16 - window.innerHeight), top = up.head.getBoundingClientRect().top, by = up.head === stage && narrow.matches && drafted[state.side] ? edged(need, top) : Math.min(need, top - 72);
+    if (Math.abs(by) > 1) window.scrollBy({ top: by, behavior: still.matches ? "auto" : "smooth" }); };
   const raise = (el, head = el) => { up = { el, head, at: performance.now() }; rise(); };
   listen(window, "resize", () => { if (!up || performance.now() - up.at > 1500) return; clearTimeout(upT); upT = setTimeout(() => { if (up && !state.held) rise(); up = null; }, 1000); });
   ["wheel", "touchmove"].forEach((t) => listen(window, t, () => { up = null; }, { passive: true }));
+  const shown = () => { const r = stage.getBoundingClientRect(); if (narrow.matches && !state.held && Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 72) < r.height / 2) raise($(".tp-places"), stage); };
   parts.forEach(([form, side]) => {
-    const own = $$("input[data-key]", form), name = own[0], note = $(".tp-note", form), idle = note.textContent, out = $(".tp-out", form), reopen = $(".tp-again", out), copy = $(".tp-copy", out);
+    const own = $$("input[data-key]", form), name = own[0], note = $(".tp-note", form), idle = note.textContent, out = $(".tp-out", form), reopenDraft = $(".tp-again", out), copy = $(".tp-copy", out);
     const ok = () => given(name);
     const send = () => { if (ok()) $('[data-send="wa"]', form).click(); };
     listen(form, "click", (e) => {
       const a = e.target.closest("[data-send]"); if (!a) return;
       if (!ok()) { e.preventDefault(); return; }
-      drafts(); note.textContent = note.dataset[a.dataset.send]; note.classList.add("said");
-      reopen.href = a.href; if (a.dataset.send === "mail") reopen.removeAttribute("target"); else reopen.target = "_blank";
-      out.hidden = false; raise(out);
+      drafts(); tell[side](a.dataset.send); close(side, a.dataset.send); raise(window.innerWidth >= 1080 && stage.getBoundingClientRect().bottom > out.getBoundingClientRect().bottom ? stage : out, beside.matches ? out : stage);
     });
+    tell[side] = (by) => {
+      note.textContent = note.dataset[by]; note.classList.add("said");
+      reopenDraft.href = $('[data-send="' + by + '"]', form).href; if (by === "mail") reopenDraft.removeAttribute("target"); else reopenDraft.target = "_blank";
+      out.hidden = false;
+    };
     listen(form, "submit", (e) => { e.preventDefault(); send(); });
-    listen(form, "input", () => { if (out.hidden) return; note.textContent = idle; note.classList.remove("said"); out.hidden = true; });
+    listen(form, "input", () => { reopen(side); if (out.hidden) return; note.textContent = idle; note.classList.remove("said"); out.hidden = true; });
     listen(form, "keydown", (e) => {
       if (e.key === "Enter" && e.target.name === "tp-place") { e.preventDefault(); if (!e.repeat) send(); return; }
       const i = own.indexOf(e.target); if (e.key !== "Enter" || i < 0) return;
@@ -370,17 +437,21 @@ export function initTakePart({ bus = null, push = () => {}, quiet = (el) => el &
       copyMessage(copy, message(side), quiet);
     });
   });
-  const heard = $("#tpTwiceNote");
-  listen(twice, "click", (e) => { if (!given($("#tpMaker"))) { e.preventDefault(); return; } drafts(); heard.textContent = $(".tp-note", formBrand).dataset.wa; heard.classList.add("said"); raise(heard); });
-  listen(formBrand, "input", () => { heard.textContent = ""; });
-  listen($(".tp-more"), "click", (e) => { e.preventDefault(); const to = $("#tpSteps"); quiet(to); to.closest(".tp-next").scrollIntoView({ behavior: still.matches ? "auto" : "smooth", block: "start" }); });
+  [[twiceWork, formWork, "#tpName"], [twice, formBrand, "#tpMaker"]].forEach(([button, form, name]) => {
+    const heard = $(".tp-note", button.parentNode);
+    listen(button, "click", (e) => { if (!given($(name))) { e.preventDefault(); return; } drafts(); heard.textContent = $(".tp-note", form).dataset.wa; heard.classList.add("said"); raise(heard); close(form === formBrand ? "brands" : "featured", "wa"); });
+    listen(form, "input", () => { heard.textContent = ""; });
+  });
+  listen($(".tp-more"), "click", (e) => { e.preventDefault(); const to = $("#tpSteps"); push("#tpSteps"); quiet(to); (narrow.matches ? to : to.closest(".tp-next")).scrollIntoView({ behavior: still.matches ? "auto" : "smooth", block: "start" }); });
   if (typeof IntersectionObserver === "function") {
     const eye = new IntersectionObserver((es) => root.classList.toggle("tp-titles", es[es.length - 1].isIntersecting), { rootMargin: "-64px 0px -45%", threshold: 0.6 });
     eye.observe(list); off.push(() => { eye.disconnect(); root.classList.remove("tp-titles"); });
   }
+  if (document.fonts && document.fonts.addEventListener) listen(document.fonts, "loadingdone", () => { printed = {}; if (laid) print(goal); hang(); });
   const type = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('500 60px "Bodoni Moda"'), document.fonts.load('400 14px "Poppins"')]).catch(() => {}) : Promise.resolve();
+  listen(window, "pageshow", (e) => { if (e.persisted) LENT.forEach(([k, key, id]) => { let is = ""; try { is = clean(sessionStorage.getItem(key) || ""); } catch (err) { return; } const m = $(id); if (is !== state[k]) { m.value = is; m.dispatchEvent(new Event("input", { bubbles: true })); } }); });
   if (recall()) { opened = true; if (watch) watch.disconnect(); }
-  chosen(); rooms();
+  chosen(); rooms(); sign(); SIDES.forEach((s) => { if (drafted[s]) tell[s](drafted[s]); });
   book.classList.add("is-live"); show(state.side, true);
   type.then(again);
   let late = 0; const settle = () => { const was = base; if (state.held) return; measure(); if (base !== was) again(); };
@@ -393,11 +464,11 @@ export function initTakePart({ bus = null, push = () => {}, quiet = (el) => el &
     };
     ["pointerover", "touchstart", "focusin"].forEach((t) => listen($(s), t, get, { passive: true, once: true }));
   });
-  type.then(() => { fields.forEach(small); slide(); });
+  type.then(() => fields.forEach(small));
   return {
     show, from,
-    back() { const m = /^#(featured|brands)$/.exec(location.hash), s = (history.state || {}).dotSide; show(m ? m[1] : s || state.side); },
-    ahead(side) { load(0); load(page(side || state.side)); },
+    back() { const m = /^#(featured|brands)$/.exec(location.hash), s = (history.state || {}).dotSide; show(m ? m[1] : s || (location.hash === "#tpSteps" ? "featured" : state.side)); },
+    ahead(side) { by = true; load(0); load(page(side || state.side)); },
     entry(side) {
       const i = Math.max(0, SIDES.indexOf(side)), field = $("input[data-key]", panels[i]);
       const desktop = matchMedia("(hover: hover) and (pointer: fine) and (min-width: 700px)").matches && field.getBoundingClientRect().bottom - join.getBoundingClientRect().top < window.innerHeight - 8;

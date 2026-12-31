@@ -64,6 +64,7 @@ async function boot() {
     canHover: () => mq("(hover: hover) and (pointer: fine)").matches,
     isSpread: () => mq(issue.spreadQuery).matches,
     overlays: new Map(),
+    brand: store.brandName(),
     share: null,
     cardStudio: null,
   };
@@ -99,20 +100,37 @@ async function boot() {
     await share();
     if (source === ctx.router.current) ctx.share.open(subject);
   } };
-  ctx.prepare = async ({page,kind,card}, cause) => {
-    const tasks = [];
+  ctx.prepare = async ({page,kind,card,hash,context}, cause) => {
+    const tasks = context && context !== page ? [ctx.prepare({page:context})] : [];
     if (page <= "02") tasks.push(style("opening"));
-    if (["03","04"].includes(page)) tasks.push(style("feature"));
-    if (page === "03") tasks.push(feature("facts"));
+    if (page === "02") tasks.push(style("callout").then(() => style("contents")).then(() => feature("contents")));
+    if (page === "03") tasks.push(style("callout").then(() => style("article")));
+    if (["03","04"].includes(page) || kind === "story") tasks.push(style("feature"));
     if (page === "04") tasks.push(feature("stack").then(() => Promise.all([feature("hotspots"),feature("reveal")])));
     if (page >= "05") tasks.push(style("commerce"));
     if (page >= "05" && page <= "08") tasks.push(style("places"),feature("tags").then(() => feature("moodboard")));
-    if (page === "09") tasks.push(share(), feature("pictures"), style("pop-up-card").then(() => feature("pop-up-card/studio")).then(() => card && ctx.cardStudio?.open(card,cause)));
+    if (["05","06","08","10"].includes(page) || page === "07" && ctx.brand) tasks.push(feature("brand-name"));
+    if (page === "10") tasks.push(feature("glaze"));
+    if (page === "09") tasks.push(share(), feature("pictures").then(() => hash === "#feature-14" && ctx.showIndex?.()), style("pop-up-card").then(() => feature("pop-up-card/studio")).then(() => (card || hash === "#feature-15") && ctx.cardStudio?.open(card || {},cause)));
     if (kind === "story") tasks.push(feature("story"));
     if (kind === "product") tasks.push(feature("product"));
-    if (kind === "picture" || kind === "product" || ["03","04"].includes(page)) tasks.push(style("loupe"),feature("loupe"));
+    if (kind === "picture" || kind === "product" || kind === "story" || ["03","04"].includes(page)) tasks.push(style("loupe"),feature("loupe"));
     await Promise.all(tasks);
   };
+  ctx.sign = (name) => {
+    if (name !== undefined) {
+      try { if (name) sessionStorage.setItem("dot-studio", name); else sessionStorage.removeItem("dot-studio"); } catch {   }
+    }
+    ctx.studio = store.studioName();
+    for (const el of document.querySelectorAll(".article__by .ph")) el.textContent = ctx.studio || "Your studio";
+  };
+  ctx.sell = (name) => {
+    try { if (name) sessionStorage.setItem("dot-brand", name); else sessionStorage.removeItem("dot-brand"); } catch {   }
+    ctx.brand = store.brandName();
+    ctx.bus.emit("brand");
+  };
+  ctx.sign();
+  addEventListener("pageshow", (e) => { if (e.persisted) ctx.sign(); });
   ctx.router = router.init(ctx);
   ctx.turn = turn.init(ctx);
   ctx.chrome = chrome.init(ctx);
@@ -120,8 +138,7 @@ async function boot() {
   ctx.guide = guide.init(ctx);
   ctx.fullscreen = fullscreen.init(ctx);
   ctx.cues = cues.init(ctx);
-  const entry = ctx.router.parse(ctx.router.relOf(location.href));
-  await ctx.prepare(entry || {page:"01"}, "start");
+  await ctx.prepare(ctx.router.entry(), "start");
   ctx.router.start();
   doc.classList.add("is-ready");
 }

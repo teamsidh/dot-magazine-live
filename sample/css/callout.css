@@ -1,0 +1,8 @@
+
+.callout::before{content:"";background:currentColor;height:var(--hair,1.5px)}
+.callout__n{display:grid;place-items:center;flex:none;min-width:36px;height:36px;padding:0 7px;border-radius:18px;white-space:nowrap;background:var(--paper);color:var(--ink);
+  font:600 .9375rem/1 var(--text);letter-spacing:-.01em;font-variant-numeric:tabular-nums;box-shadow:0 0 0 4px var(--bg)}
+.callout__n:empty{min-width:14px;height:14px;padding:0;background:var(--orange);box-shadow:0 0 0 3px var(--paper)}
+.callout__name{font:560 1.5rem/1.12 var(--display);font-variation-settings:"opsz" 18;letter-spacing:-.005em}
+.callout__line{font:400 .9375rem/1.4 var(--text);text-wrap:pretty}
+.callout__line b{font-weight:600}

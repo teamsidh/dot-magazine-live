@@ -38,7 +38,7 @@ const HIGH = { 2: 64, 4: 66, 6: 56, 7: 60, 8: 64 }; VIEW.high = VIEW.one.map((c,
 const STOP = [0, 1, 1, 2, 2, 3, 3, 4, 4];
 const HUSH = { 0: [.1, .36, .64, .9], 2: [.2, .5, .76, .98], 4: [.2, .5, .76, .98], 6: [.1, .28, .64, .92], cut: [.04, .3, .72, 1] };
 const HOME = [0, 2, 4, 6, 8], LAST = 8, SHARE = 5;
-const STEPS = [60, 150, 40, 160, 580, 150, 40, 160, 580, 150, 200, 190, 420, 230, 30, 230, 480];
+const STEPS = [60, 150, 40, 160, 200, 150, 40, 160, 200, 150, 200, 190, 200, 230, 30, 230, 200];
 const MOVE = [.42, .46, .4, .46, .4, 1.9, 1, 1], STAY = { 1: 180, 2: 420, 3: 180, 4: 420, 5: 700, 6: 1000, 7: 120 }, READ = { 1: 800, 3: 650, 5: 800, 7: 300 };
 const SEEN = 320, UNFOLD = .55, FAREWELL = 1, HURRY = 3.4, LEAF = .6, CUT = .6, PAGED = 1800;
 const sum = STEPS.reduce((a, b) => a + b), edge = STEPS.reduce((a, s) => (a.push(a[a.length - 1] + s / sum), a), [0]);
@@ -84,7 +84,7 @@ export function pace(S, y, len, dt) {
   S.shown = far - go < .002 ? goal : S.shown + way * go; S.stood = S.shown === was ? S.stood + dt : 0; S.goal = goal; S.rests = still && S.shown === want; S.hurry = hurry;
   return S;
 }
-const TOWER = { tex: 'tower', w: 920, h: 1644, base: 1584, print: [378, 326, 502 / 920], s: .62, x: 426, y: page(1212), sun: { x: 471, y: 432, r: 398, at: 1400 }, layers: [
+const TOWER = { tex: 'tower', w: 920, h: 1644, base: 1584, print: [378, 326, 502 / 920], s: .62, x: 439, y: page(1212), sun: { x: 471, y: 432, r: 398, at: 1400 }, layers: [
   { at: 1424, poly: [[0,0],[920,0],[920,1644],[0,1644]] },
   { at: 1476, poly: [[105,600],[118,520],[172,476],[262,478],[330,540],[346,600],[330,650],[330,948],[296,968],[214,1000],[214,1128],[100,1122],[100,1048],[58,1018],[38,960],[42,945],[105,935]] },
   { at: 1500, poly: [[88,338],[182,292],[182,128],[366,128],[366,300],[492,402],[492,438],[340,477],[88,370]] },
@@ -92,14 +92,19 @@ const TOWER = { tex: 'tower', w: 920, h: 1644, base: 1584, print: [378, 326, 502
   { at: 1524, poly: [[461,812],[506,790],[506,588],[570,574],[719,634],[719,1040],[510,1006],[510,838],[461,822]] },
   { at: 1540, poly: [[68,1584],[68,1536],[108,1504],[112,1420],[114,1290],[104,1262],[104,1234],[118,1230],[118,1110],[160,1112],[214,1142],[302,1206],[382,1254],[456,1306],[547,1350],[547,1392],[518,1420],[456,1452],[456,1548],[388,1552],[352,1584]] }
 ] };
-const COURT = { tex: 'court', w: 1376, h: 936, base: 905, print: [-538, 252, 1], s: 1.04, x: -432, y: page(1168), sun: { x: 475, y: 116, r: 86, at: 690 }, layers: [
-  { at: 0, behind: 1, poly: [[20,700],[1352,700],[1352,936],[20,936]] },
-  { at: 724, behind: 1, poly: [[236,185],[285,188],[400,262],[590,262],[590,225],[685,225],[685,168],[858,168],[886,104],[1024,104],[1024,160],[1055,133],[1170,133],[1184,180],[1184,474],[1066,474],[1066,724],[372,724],[372,500],[236,500]] },
-  { at: 792, tree: 1, poly: [[655,375],[995,375],[995,800],[655,800]] },
-  { at: 830, poly: [[672,741],[677,747],[663,767],[656,776],[656,790],[658,802],[656,812],[663,822],[669,826],[665,832],[652,830],[650,815],[640,806],[632,813],[624,816],[622,828],[615,827],[615,811],[629,805],[636,797],[633,787],[627,786],[624,780],[635,767],[639,761],[639,747],[645,741],[655,741],[660,750],[657,758],[667,749]] },
-  { at: 857, behind: 1, poly: [[893,801],[937,773],[972,759],[922,724],[922,700],[944,690],[944,482],[1010,482],[1058,468],[1052,360],[1100,360],[1100,440],[1138,440],[1138,390],[1160,325],[1200,325],[1206,430],[1262,425],[1300,480],[1300,857],[1180,857],[1180,872],[1042,872],[1036,857],[915,857]] },
-  { at: 857, poly: [[96,857],[96,521],[128,521],[128,433],[163,433],[163,370],[246,370],[246,433],[376,433],[376,489],[438,489],[458,489],[458,560],[498,600],[498,617],[513,617],[513,628],[528,628],[528,638],[542,638],[542,649],[557,649],[557,660],[572,660],[572,671],[588,671],[588,681],[604,681],[604,691],[620,691],[620,701],[621,737],[573,738],[518,857]] }
+const COURT = { tex: 'court', w: 1800, h: 1273, base: 1262, print: [-900, 0, 1], s: .98, x: -882, y: page(1222), layers: [
+  { at: 0, behind: 1, poly: [[0,1000],[1800,1000],[1800,1273],[0,1273]] },
+  { at: 830, behind: 1, poly: [[284,180],[800,180],[800,1022],[284,1022]] },
+  { at: 1018, poly: [[278,73],[1362,73],[1362,195],[1706,195],[1706,653],[775,653],[775,215],[310,215],[278,195]] },
+  { at: 1018, poly: [[775,650],[1138,650],[1138,770],[775,770]] },
+  { at: 1018, poly: [[1250,650],[1706,650],[1706,770],[1250,770]] },
+  { at: 1018, poly: [[775,768],[1706,768],[1706,888],[1800,888],[1800,1030],[820,1021],[820,1015],[775,1015]] },
+  { at: 1034, behind: 1, poly: [[0,0],[30,0],[140,73],[278,73],[278,195],[310,215],[310,1002],[0,1087]] },
+  { at: 1060, tex: 'words', poly: [[60,216],[720,216],[720,486],[60,486]] },
+  { at: 1060, tex: 'words', poly: [[930,216],[1740,216],[1740,486],[930,486]] },
+  { at: 1130, tree: 1, steps: 1, poly: [[0,740],[520,740],[520,1168],[0,1168]] }
 ] };
+const BLOCK = { tex: 'block', w: 800, h: 790, base: 778, on: [1486, 1216], high: 452, tag: [430, 44], cell: [1138, 653, 112], layers: [{ at: 772, steps: 1, poly: [[0,0],[800,0],[800,790],[0,790]] }] };
 const GATE = { tex: 'gate', ink: 'gateInk', w: 1280, h: 770, base: 760, print: [-595, 143, .93], s: 1.36, x: -870.4, y: page(850), dot: { x: 640, y: 481, r: 158, low: 712, at: 704 }, layers: [
   { at: 698, poly: [[0,0],[1280,0],[1280,770],[0,770]] },
   { at: 716, poly: [[142,33],[305,33],[341,123],[339,175],[308,175],[308,390],[145,390],[145,333],[115,333],[115,281],[145,281]] },
@@ -129,7 +134,6 @@ export const DEAL = {
   tall: { shape: 1.12, lean: 28, a: [-5, 5, [-6, 8]], tip: 34, deep: 1.1 }
 };
 const PEEK = [-874, 100, .49];
-const TAG = [1210, 640];
 const box = (a, b, c, d) => [[a, b], [a, d], [c, d], [c, b]];
 const HEAD = '#version 300 es\nprecision highp float;\n';
 const SHEET = `uniform vec2 LF,RF;vec3 sheet(float x,float y,float l,out vec3 n){vec2 f=x<0.?LF:RF;float s=abs(x)/${PW}.,h=f.x+f.y*s,m=x<0.?-1.:1.;
@@ -148,12 +152,12 @@ void main(){float a=0.;for(int i=0;i<16;i++){float r=sqrt((float(i)+.5)/16.),t=f
 const FGROUND = HEAD + `in vec2 vq;uniform sampler2D X;uniform vec2 px;uniform float soft;out vec4 o;
 void main(){float a=0.,b=0.;for(int i=0;i<12;i++){float r=sqrt((float(i)+.5)/12.),t=float(i)*2.39996;vec2 d=vec2(cos(t),sin(t))*r;a+=textureLod(X,vq+d*px*14.,2.4).r;b+=textureLod(X,vq+d*px*44.,4.6).g;}
 float s=(1.-(1.-a/12.*.24)*(1.-b/12.*.30))*smoothstep(0.,soft,gl_FragCoord.y);o=vec4(vec3(.23,.15,.09)*s,s);}`;
-const VL = HEAD + PLACE + 'in vec3 a,b,t;uniform mat4 M;out vec2 uv;out float hv,hgt;void main(){vec3 P=place(a,b);uv=t.xy;hv=t.z;hgt=P.z-'+Z+'.;gl_Position=M*vec4(P,1.);}';
+const VL = HEAD + PLACE + 'in vec3 a,b,t;uniform mat4 M;out vec2 uv;out float hv,hgt,fx;void main(){vec3 P=place(a,b);fx=abs(P.x)/'+PW+'.;uv=t.xy;hv=t.z;hgt=P.z-'+Z+'.;gl_Position=M*vec4(P,1.);}';
 const PIC = `uniform sampler2D X,K,N;uniform vec4 crop;uniform int kind;
 vec4 pic(vec2 u,float l){vec4 c=textureLod(X,u,l);if(kind>0){vec2 k=(u-crop.xy)/crop.zw;bool in1=all(greaterThan(k,vec2(0.)))&&all(lessThan(k,vec2(1.)));
 if(kind==1){if(in1){vec4 n=textureLod(N,k,l);c=vec4(mix(c.rgb,n.rgb/max(n.a,.004)*c.a,n.a),c.a);}}else{float m=in1?textureLod(K,k,l).r:0.;c*=m;}}return c;}`;
-const FLAYER = HEAD + PIC + `in vec2 uv;in float hv,hgt;uniform sampler2D I;uniform float dev,shade,foot,ink;uniform vec2 px;out vec4 o;
-void main(){float lod=max(0.,log2(max(length(dFdx(uv)/px),length(dFdy(uv)/px))));vec4 c=pic(uv,lod-.4);c.rgb*=shade*mix(foot,1.,smoothstep(0.,80.,hgt));
+const FLAYER = HEAD + PIC + `in vec2 uv;in float hv,hgt,fx;uniform sampler2D I;uniform float dev,shade,foot,ink,crease;uniform vec2 px;out vec4 o;
+void main(){float lod=max(0.,log2(max(length(dFdx(uv)/px),length(dFdy(uv)/px))));vec4 c=pic(uv,lod-.4);c.rgb*=shade*mix(foot,1.,smoothstep(0.,80.,hgt))*(1.-crease*(.20*exp(-fx*30.)+.07*exp(-fx*7.)));
 if(dev<1.){float d=smoothstep(0.,.035,dev*1.04-hv),k=ink>.5?clamp(textureLod(I,uv,max(0.,lod-1.1)).r*1.15,0.,1.):0.;vec4 w=ink>.5?mix(vec4(.9647,.9451,.9059,1.)*c.a,vec4(.08,.075,.07,1.),k):vec4(0.);c=mix(w,c,d);}
 if(c.a<.004)discard;o=c;}`;
 const THROW = `uniform vec3 Fo,e1,e2,n,L;uniform vec4 fit;out float far;vec4 thrown(vec3 P){float t=max(0.,dot(P-Fo,n)/dot(L,n));vec3 Q=P-L*t-Fo;far=t;return vec4((vec2(dot(Q,e1),dot(Q,e2))-fit.xy)*fit.zw-1.,0.,1.);}`;
@@ -242,11 +246,12 @@ export function init(root, opt = {}) {
   const link = acts.querySelector('.sp-link'), plainWay = ['#join', 'Go to Take part '], WAY = { 1: ['#featured', 'Get featured '], 2: ['#brands', 'Request to join '] };
   const lead = n => { const [to, say] = WAY[n] || plainWay; link.setAttribute('href', to); link.firstChild.data = say; };
   off.push(() => { lead(0); link.style.opacity = ''; });
+  const row = n => n === STOP[LAST] ? 2 : W < 900 && (n === 1 || n === 2) ? 1 : 0;
   function speak(dt) {
-    const v = voice(), end = S.cut ? (S.cut.to === LAST) !== (S.cut.from === LAST) : S.shown > 6 && S.shown < LAST; said = Math.min(v, said + dt / 240); if (end) handing = true; else if (said === 1) handing = false;
+    const v = voice(), i = Math.floor(S.shown), [from, to] = S.cut ? [Math.round(S.cut.from), S.cut.to] : [i, Math.min(LAST, S.shown > i ? i + 1 : i)], end = row(STOP[from]) !== row(STOP[to]); said = Math.min(v, said + dt / 240); if (end) handing = true; else if (said === 1) handing = false;
     copies.forEach((c, i) => { c.style.opacity = ready && i === stop ? said.toFixed(3) : ''; }); link.style.opacity = said.toFixed(3); acts.style.opacity = !ready ? '' : stop === STOP[LAST] ? 0 : handing ? said.toFixed(3) : 1; return said === v;
   }
-  function mark(n) { if (n === stop) return; if (n === STOP[LAST] || stop === STOP[LAST]) handing = true; said = stop < 0 && stops[n].classList.contains('is-on') ? 1 : 0; link.style.opacity = said.toFixed(3); stop = n; stops.forEach((s, i) => s.classList.toggle('is-on', i === n)); root.dataset.stop = n; lead(n); }
+  function mark(n) { if (n === stop) return; if (row(n) !== row(stop)) handing = true; said = stop < 0 && stops[n].classList.contains('is-on') ? 1 : 0; link.style.opacity = said.toFixed(3); stop = n; stops.forEach((s, i) => s.classList.toggle('is-on', i === n)); root.dataset.stop = n; lead(n); }
   function wake() { if (!raf && !dead) { last = 0; raf = requestAnimationFrame(frame); } }
   function onScroll() { read(); aim.at = null; if (!ready) { if (S.way < 0 && y - S.turn > 40) S.way = 1; mark(STOP[resting()]); } if (near) wake(); }
   function frame(now) {
@@ -345,7 +350,7 @@ export function init(root, opt = {}) {
     const bind = (i, t) => { G.activeTexture(G.TEXTURE0 + i); G.bindTexture(G.TEXTURE_2D, t); };
     const target = (w, h) => { const t = G.createTexture(), f = G.createFramebuffer(); bind(0, t); G.texImage2D(G.TEXTURE_2D, 0, G.RGBA8, w, h, 0, G.RGBA, G.UNSIGNED_BYTE, null); for (const [k, v] of [[G.TEXTURE_MIN_FILTER, G.LINEAR], [G.TEXTURE_MAG_FILTER, G.LINEAR], [G.TEXTURE_WRAP_S, G.CLAMP_TO_EDGE], [G.TEXTURE_WRAP_T, G.CLAMP_TO_EDGE]]) G.texParameteri(G.TEXTURE_2D, k, v); G.bindFramebuffer(G.FRAMEBUFFER, f); G.framebufferTexture2D(G.FRAMEBUFFER, G.COLOR_ATTACHMENT0, G.TEXTURE_2D, t, 0); G.bindFramebuffer(G.FRAMEBUFFER, null); return { t, f, w, h }; };
     async function load(stale) {
-      const list = { cover: base + 'face-01.webp', p03: art + 'p03.webp', p04: base + 'plates/plate-04.webp', ink: art + 'tower-ink.webp', tower: art + 'tower.webp', sun: base + 'layers/sun.webp', p56: base + 'plates/plate-05-06.webp', court: art + 'courtyard.webp', mask: art + 'tree-mask.webp', behind: art + 'tree-behind.webp', p09: art + 'p09.webp', cardStory: art + 'card-story.webp', room: art + 'school.webp', cardPost: art + 'card-post.webp', cardLand: art + 'card-land.webp', yours: art + 'yours.webp', blank: art + 'yours-blank.webp', gate: art + 'gate.webp', gateInk: art + 'gate-ink.webp', hand: base + 'layers/figure-curator.webp' };
+      const list = { cover: base + 'face-01.webp', p03: art + 'p03.webp', p04: base + 'plates/plate-04.webp', ink: art + 'tower-ink.webp', tower: art + 'tower.webp', sun: base + 'layers/sun.webp', court: art + 'court-photo.webp', words: art + 'court-words.webp', block: art + 'clay-block.webp', mask: art + 'chair-mask.webp', behind: art + 'chair-behind.webp', p09: art + 'p09.webp', cardStory: art + 'card-story.webp', room: art + 'school.webp', cardPost: art + 'card-post.webp', cardLand: art + 'card-land.webp', yours: art + 'yours.webp', blank: art + 'yours-blank.webp', gate: art + 'gate.webp', gateInk: art + 'gate-ink.webp', hand: base + 'layers/figure-curator.webp' };
       const got = Object.entries(list).map(async ([k, url]) => { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); return [k, await createImageBitmap(await r.blob(), { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' })]; });
       for (const p of got) p.catch(() => {});
       for (const p of got) {
@@ -355,7 +360,7 @@ export function init(root, opt = {}) {
         tex[k] = { t, w: bmp.width, h: bmp.height }; bmp.close();
       }
       if (!fboG) { fboG = target(1024, 760); bind(0, fboG.t); G.texParameteri(G.TEXTURE_2D, G.TEXTURE_MIN_FILTER, G.LINEAR_MIPMAP_LINEAR); G.generateMipmap(G.TEXTURE_2D); for (let i = 0; i < 2; i++) pageFbo.push(target(420, 594)); }
-      print09();
+      print09(); print56();
     }
     const A4 = ROOM.parts.flatMap(p => p.from), B4 = ROOM.parts.flatMap(p => [p.on[0] / ROOM.sheet[0], p.on[1] / ROOM.sheet[1], (p.on[0] + p.on[2]) / ROOM.sheet[0], (p.on[1] + p.on[3]) / ROOM.sheet[1]]);
     const facet = p => p.lies === undefined ? .962 + .075 * p.n[0] : mix(.92 + .075 * p.n[0], 1, p.lies);
@@ -372,6 +377,13 @@ export function init(root, opt = {}) {
       });
     }
     const bed = (p, M, amt) => { const W = p.w + 200, H2 = p.h + 200; use('soft', { M, O: [p.O[0] - 100, p.O[1] - 130, p.O[2] - .4], A: [W, 0, 0], B: [0, H2, 0], size: [W, H2], half_: [p.w / 2 - 10, p.h / 2 - 10], sig: 34, amt }); quad(); };
+    function print56() {
+      const w = 1800, h = PH, F = target(w, h), M = new Float32Array([1 / PW, 0, 0, 0, 0, -2 / PH, 0, 0, 0, 0, -.001, 0, 0, 0, 0, 1]);
+      G.bindFramebuffer(G.FRAMEBUFFER, F.f); G.viewport(0, 0, w, h); G.disable(G.DEPTH_TEST); G.enable(G.BLEND); G.blendEquation(G.FUNC_ADD); G.blendFunc(G.ONE, G.ONE_MINUS_SRC_ALPHA); G.clearColor(1, 1, 1, 1); G.clear(G.COLOR_BUFFER_BIT);
+      for (const k of ['court', 'words']) { bind(0, tex[k].t); use('disc', { M, X: 0, O: [-PW, -HH, 0], A: [2 * PW, 0, 0], B: [0, PH, 0] }); quad(); } G.bindFramebuffer(G.FRAMEBUFFER, null);
+      bind(0, F.t); G.generateMipmap(G.TEXTURE_2D); G.texParameteri(G.TEXTURE_2D, G.TEXTURE_MIN_FILTER, G.LINEAR_MIPMAP_LINEAR); if (aniso) G.texParameterf(G.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+      if (tex.p56) G.deleteTexture(tex.p56.t); G.deleteFramebuffer(F.f); tex.p56 = { t: F.t, w, h };
+    }
     function print09() {
       const w = 1200, h = Math.round(w * PH / PW), F = target(w, h), M = new Float32Array([2 / PW, 0, 0, 0, 0, -2 / PH, 0, 0, 0, 0, -.001, 0, 1, 0, 0, 1]), p = deal(0)[0];
       G.bindFramebuffer(G.FRAMEBUFFER, F.f); G.viewport(0, 0, w, h); G.disable(G.DEPTH_TEST); G.enable(G.BLEND); G.blendEquation(G.FUNC_ADD); G.blendFunc(G.ONE, G.ONE_MINUS_SRC_ALPHA); G.clearColor(1, 1, 1, 1); G.clear(G.COLOR_BUFFER_BIT);
@@ -404,7 +416,7 @@ export function init(root, opt = {}) {
         for (const t of triangulate(poly)) for (const wall of at ? [1, 0] : [0]) { const h = at ? clip(t, p => wall ? at - p[1] : p[1] - at) : t; if (h.length < 3) continue; for (const a of slabs(h, 0, xs)) for (const b of slabs(a, 1, ys)) { const side = flat(b.reduce((n, p) => n + p[0], 0) / b.length, 0)[0] < 0 ? -1e-3 : 1e-3; for (const v of fan(b)) vert(v[0], v[1], wall, side); } }
         return { mesh: vao(out, [3, 3, 3]), hb: [page(py + at * ps), Ys], Ys, top, ...extra };
       };
-      const list = P.layers.map((l, i) => make(l.poly, l.at, { kind: l.tree ? 2 : l.behind ? 1 : 0, at: l.at, tex: P.tex, pen: P.ink || 'ink', i })); list.hit = hit; if (!P.sun) return list;
+      const list = P.layers.map((l, i) => make(l.poly, l.at, { kind: l.tree ? 2 : l.behind ? 1 : 0, at: l.at, tex: l.tex || P.tex, pen: P.ink || 'ink', steps: l.steps, i })); list.hit = hit; if (!P.sun) return list;
       const s = P.sun, disc = make(box(s.x - s.r, s.y - s.r, s.x + s.r, s.y + s.r), s.at, { kind: 0, at: s.at, tex: 'sun', sun: 1 }, s.x, (x, y) => [(x - s.x + s.r) / s.r / 2, (y - s.y + s.r) / s.r / 2]);
       const out = s.front ? [...list, disc] : [disc, ...list]; out.hit = hit;
       return out;
@@ -425,19 +437,24 @@ export function init(root, opt = {}) {
       const solo = Math.min(h - low[0] - 6, tall * 1.1, w * 1.1), alone = Math.max(solo, c.cards === 'tall' ? Math.min(h - low[0] - 6, w * 1.12) : 0);
       return { how: c.cards, places: [fit(0, left, foot, tall), fit(1, col + (room - pw) * .5, foot - lh - gap - low[1], ph), fit(2, col + (room - lh / .525) * .4, foot, lh), fit(0, X + w * .5 - alone * .28, foot + (alone - tall) * .4, alone)] };
     }
+    function courtyard(B) {
+      const list = cut(COURT, B), [x, y] = BLOCK.on, foot = list.hit(x, y, 2, Z), k = BLOCK.high / 764 * COURT.s, [cx, cy, cw] = BLOCK.cell, q = cw / 723;
+      const block = cut({ ...BLOCK, s: k, x: foot[0] - BLOCK.w / 2 * k, y: foot[1], print: [cx - PW - 62 * q, cy - 14 * q, q] }, B);
+      return Object.assign([...list, ...block], { hit: list.hit, tag: block.hit(...BLOCK.tag, 1, block[0].Ys) });
+    }
     function size() {
       slip = names.map(e => [e.offsetWidth, e.offsetHeight]);
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(HT * dpr);
       narrow = W < 600 && HT > W; set = !narrow ? VIEW.spread : HT >= W * 2 ? VIEW.high : VIEW.one;
       if (!cuts.has(set)) {
         const B = basis(set[LAST]), gate = cut(GATE, B), at = [640, 740], [px, py, ps] = GATE.print, k = ps / GATE.s * HAND.s, hand = cut({ ...HAND, x: -196 * HAND.s, y: gate.hit(...at, 2, Z)[1], print: [px + at[0] * ps - 196 * k, py + at[1] * ps - HAND.base * k, k] }, B);
-        hand.forEach(l => { l.hand = true; }); cuts.set(set, { 1: cut(narrow ? NEAR : TOWER, basis(set[2])), 2: cut(COURT, basis(set[4])), 4: Object.assign([...gate, ...hand], { hit: gate.hit }) });
+        hand.forEach(l => { l.hand = true; }); cuts.set(set, { 1: cut(narrow ? NEAR : TOWER, basis(set[2])), 2: courtyard(basis(set[4])), 4: Object.assign([...gate, ...hand], { hit: gate.hit }) });
       }
       spreads = cuts.get(set);
       cams = set.map((c, i) => {
         const e = boxes[STOP[i]], B = basis(c); let pts = c.see.map(B.flat);
         if (c.see === LEFT) { const all = SPREAD.map(B.flat), size = P => Math.min(e.offsetWidth / (Math.max(...P.map(p => p[0])) - Math.min(...P.map(p => p[0]))), e.offsetHeight / (Math.max(...P.map(p => p[1])) - Math.min(...P.map(p => p[1])))); if (size(pts) < 1.5 * size(all)) { pts = all; c = { ...c, at: [.5, .5] }; } }
-        if (c.pop) { const P = narrow && i === 2 ? NEAR : PRINTS[STOP[i]], S = P.sun, r = (x, y) => B.flat(add([P.x + x * P.s, P.y, Z], B.u, (P.base - y) * P.s)); for (const [x, y] of i === 2 ? [[88, 300], [740, 60], [850, 900]] : i === 4 ? [[96, 370], [1024, 104], [1352, 870]] : [[30, 750], [145, 33], [1160, 33], [1255, 750]]) pts.push(r(x, y)); if (S) pts.push(r(S.x, S.y - S.r)); }
+        if (c.pop) { const P = narrow && i === 2 ? NEAR : PRINTS[STOP[i]], S = P.sun, r = (x, y) => B.flat(add([P.x + x * P.s, P.y, Z], B.u, (P.base - y) * P.s)); for (const [x, y] of i === 2 ? [[88, 300], [740, 60], [850, 900]] : i === 4 ? [[0, 0], [0, 1262], [1800, 73], [1800, 1262]] : [[30, 750], [145, 33], [1160, 33], [1255, 750]]) pts.push(r(x, y)); if (S) pts.push(r(S.x, S.y - S.r)); }
         const [ax, ay] = c.at || [.5, .5], x0 = Math.min(...pts.map(p => p[0])), x1 = Math.max(...pts.map(p => p[0])), y0 = Math.min(...pts.map(p => p[1])), y1 = Math.max(...pts.map(p => p[1]));
         let L = c.full ? 5 : e.offsetLeft, top = e.offsetTop, w = c.full ? W - 10 : e.offsetWidth, tall = e.offsetHeight;
         if (c.cards) { const f = DEAL[c.cards].shape, fw = Math.min(w, tall * f); L += (w - fw) * ax; top += (tall - fw / f) * ay; w = fw; tall = fw / f; }
@@ -449,7 +466,7 @@ export function init(root, opt = {}) {
         }
         return cam;
       });
-      const l = spreads[2].filter(l => l.kind === 1 && l.at === 857)[0]; tagAt = spreads[2].hit(TAG[0], TAG[1], 1, l.Ys);
+      tagAt = spreads[2].tag;
     }
     const between = (a, b, t, lift, back) => { const m = 4 * t * (1 - t), l = k => mix(a[k], b[k], t); return { t: [mix(a.t[0], b.t[0], t), mix(a.t[1], b.t[1], t)], p: l('p') + lift * m, b: l('b'), k: l('k') * (1 - back * m), sx: l('sx'), sy: l('sy') }; };
     function at(s) { const i = Math.min(LAST - 1, Math.floor(s)), u = s - i, turns = !(i & 1); return between(cams[i], cams[i + 1], ease(i === 5 ? Math.min(1, u * 2.4) : u), turns ? 4 : 0, turns ? .05 : 0); }
@@ -474,16 +491,16 @@ export function init(root, opt = {}) {
       const a = Math.PI * t, bend = .5 * Math.sin(a), LEAF = [a - .7 * bend, 2 * bend], FLAT = [0, 0], OVER = [Math.PI, 0], frame = k => ({ LF: turning && k === hi ? LEAF : OVER, RF: turning && k === lo ? LEAF : FLAT, low: turning ? (k === lo ? [give[0], 0] : [0, give[1]]) : [0, 0] });
       const left = lo > 0 ? 1 : hi > 0 ? ease(span(t, .8, .99)) : 0, zl = Z * left;
       const open = [...new Set([lo, hi])].filter(k => k > 0);
-      const pose = (k, l) => { const b = ease(span(rise[k], 0, .8)), r = l.sun ? ease(span(rise[k], .32, 1)) : b; return { hb: l.hb, r: Math.max(r, b > 0 ? 2e-4 : 0), rx: b * (2 - b), lift: 1.4 + (l.hand ? 1.6 : 0) + (l.i || 0) * .12, kind: l.kind, crop: [610 / COURT.w, 370 / COURT.h, 400 / COURT.w, 470 / COURT.h] }; };
+      const pose = (k, l) => { const b = ease(span(rise[k], 0, .8)), r = l.sun ? ease(span(rise[k], .32, 1)) : b; return { hb: l.hb, r: Math.max(r, b > 0 ? 2e-4 : 0), rx: b * (2 - b), lift: 1.4 + (l.hand ? 1.6 : 0) + (l.i || 0) * .12, kind: l.kind, crop: [0, 740 / COURT.h, 520 / COURT.w, 430 / COURT.h] }; };
       const paint = l => { const t = tex[l.tex]; bind(0, t.t); if (l.kind) { bind(1, tex.mask.t); bind(2, tex.behind.t); } return t; };
       const lifted = ease(span(dot, 0, .44)), wave = dot >= 1 ? 1 : 1 - Math.pow(1 - span(dot, .42, 1), 1.5);
       G.disable(G.DEPTH_TEST); G.enable(G.BLEND); G.blendFunc(G.ONE, G.ONE); G.blendEquation(G.MAX);
-      const pics = (to, amt, low = 0, near = 0) => { for (const k of open) if (k === 3) { if (strip9) for (const p of strip9) if (p.lies !== 1) { use('ccast', to, { O: p.O, A3: mul(p.R, p.w), B3: mul(p.V, p.h), amt }); quad(); } } else for (const l of spreads[k]) { if (l.sun || !l.at) continue; const u = pose(k, l); if ((turning || k === 4) && u.r < 1e-4) continue; paint(l); use('lcast', to, frame(k), u, { lift: u.lift + low * (1 - u.r), amt, near: near * u.r, X: 0, K: 1, N: 2 }); tris(l.mesh); } };
+      const pics = (to, amt, low = 0, near = 0, only) => { for (const k of open) if (k === 3) { if (strip9) for (const p of strip9) if (p.lies !== 1) { use('ccast', to, { O: p.O, A3: mul(p.R, p.w), B3: mul(p.V, p.h), amt }); quad(); } } else for (const l of spreads[k]) { if (l.sun || !l.at || (only && !l[only])) continue; const u = pose(k, l); if ((turning || k === 4 || k === 2) && u.r < 1e-4) continue; paint(l); use('lcast', to, frame(k), u, { lift: u.lift + low * (1 - u.r), amt, near: near * u.r, X: 0, K: 1, N: 2 }); tris(l.mesh); } };
       const sheet = (to, amt) => { use('pcast', to, { RF: LEAF, LF: LEAF, side: 1, lift: 0, amt }); strip(); };
       for (const side of [0, 1]) {
         const F = pageFbo[side], to = { Fo: [0, 0, Z], e1: [side ? 1 : -1, 0, 0], e2: [0, 1, 0], n: [0, 0, 1], L, fit: [0, -HH, 2 / PW, 2 / PH] };
         G.bindFramebuffer(G.FRAMEBUFFER, F.f); G.viewport(0, 0, F.w, F.h); G.clearColor(0, 0, 0, 0); G.clear(G.COLOR_BUFFER_BIT);
-        if (turning) { G.colorMask(true, false, false, false); sheet(to, 1); }
+        if (turning) { G.colorMask(true, false, false, false); sheet(to, 1); } else if (hi === 2) { G.colorMask(true, false, false, false); pics(to, 1, 0, .4, 'steps'); }
         G.colorMask(false, true, false, false); pics(to, 1, hi === 2 ? 22 : 0, 1); if (!turning && hi !== 3) { G.colorMask(false, false, true, false); pics({ ...to, L: [0, 0, 1] }, 1); } G.colorMask(true, true, true, true);
       }
       const GX = [-2100, -1900, 4200, 3300], gu = { Fo: [0, 0, 0], e1: [1, 0, 0], e2: [0, 1, 0], n: [0, 0, 1], L, fit: [GX[0], GX[1], 2 / GX[2], 2 / GX[3]] };
@@ -498,8 +515,8 @@ export function init(root, opt = {}) {
       G.enable(G.DEPTH_TEST); G.depthFunc(G.LEQUAL); G.depthMask(false);
       use('ground', { M, O: [GX[0], GX[1], 0], A: [GX[2], 0, 0], B: [0, GX[3], 0], X: 0, px: [1 / fboG.w, 1 / fboG.h], soft: 64 * dpr }); quad();
       G.depthMask(true); G.disable(G.BLEND);
-      const PLAIN = [.9647, .9451, .9059], NONE = [0, 0, 0, 0], low1 = narrow ? ease(span(rise[1], .1, .6)) : 0, low2 = narrow ? ease(span(rise[2], .1, .6)) : 0;
-      const FACE = [['cover', 0, 1], ['p04', 0, 1, [...PLAIN, low1], 0, [0, .28, 1, 1]], ['p56', .5, 1], ['p09', 0, 1, [...PLAIN, 1]], ['yours', .5, 1]], BACK = [['p03', 1, 0], ['p56', .5, 0, [.5608, .2039, .0941, low2]], [strip9 ? 'p09' : 'p09full', 1, 0, [...PLAIN, quiet]], ['yours', .5, 0]], bias = -.6;
+      const PLAIN = [.9647, .9451, .9059], NONE = [0, 0, 0, 0], low1 = narrow ? ease(span(rise[1], .1, .6)) : 0, TERRA = [.5608, .2039, .0941], low2 = ease(span(rise[2], .04, .5));
+      const FACE = [['cover', 0, 1], ['p04', 0, 1, [...PLAIN, low1], 0, [0, .28, 1, 1]], ['p56', .5, 1, [...TERRA, low2]], ['p09', 0, 1, [...PLAIN, 1]], ['yours', .5, 1]], BACK = [['p03', 1, 0], ['p56', .5, 0, [...TERRA, low2]], [strip9 ? 'p09' : 'p09full', 1, 0, [...PLAIN, quiet]], ['yours', .5, 0]], bias = -.6;
       const block = (x, z) => { for (const [O, A, sh] of [[[Math.min(0, x), -HH, 0], [PW, 0, 0], .97], [[x, -HH, 0], [0, PH, 0], .88], [[Math.min(0, x), HH, 0], [PW, 0, 0], .8]]) { use('edge', { M, O, A, B: [0, 0, z - 3.6], shade: sh }); quad(); } use('edge', { M, O: [x, -HH, z - 3.6], A: [0, PH, 0], B: [-x, 0, 0], shade: .97 }); quad(); };
       block(PW, Z); if (zl > .5) block(-PW, zl);
       const dotAt = spreads[4].hit(GATE.dot.x, GATE.dot.at, 2, Z), side = (of, i, f, side, lift) => { const [k, a, b, tone, band, keep] = of[i]; bind(0, tex[k].t); bind(1, tex.blank.t); use('page', { M, L, X: 0, B: 1, bias, tone: tone || NONE, band: band || -1, keep: keep || NONE, wave: k === 'yours' ? wave : 1, rim: lit(of === FACE ? i + ' R' : i + 1 + ' L'), away: tone && tone[0] === PLAIN[0] ? 1500 : 0, from: k === 'yours' ? [0, dotAt[1]] : [-266, page(790)], LF: f, RF: f, side, lift, R: [a, 1, b, 0] }); strip(); };
@@ -508,12 +525,12 @@ export function init(root, opt = {}) {
       if (turning) { front(lo, LEAF); back(hi, LEAF); }
       G.enable(G.BLEND); G.depthMask(false);
       const fall = (pick, amt, blur, z) => { for (const side of [0, 1]) { if (!side && !lo) continue; const F = pageFbo[side]; bind(0, F.t); use('shade', { M, O: [0, -HH, Z + z], A: [side ? PW : -PW, 0, 0], B: [0, PH, 0], X: 0, tone: [.13, .06, .04], pick, amt, px: [blur / F.w, blur / F.h] }); quad(); } };
-      const layer = (k, l) => { const t = paint(l), u = pose(k, l), dev = k === 1 ? drawn : k === 4 && !l.hand ? wave : 1; bind(3, tex[l.pen || 'ink'].t); use('layer', { M, ...u, X: 0, K: 1, N: 2, I: 3, px: [1 / t.w, 1 / t.h], ink: l.sun ? 0 : 1, dev, foot: l.at && !l.sun ? .88 : 1, shade: 1 }, frame(k)); tris(l.mesh); };
+      const layer = (k, l) => { const t = paint(l), u = pose(k, l), dev = k === 1 ? drawn : k === 4 && !l.hand ? wave : 1; bind(3, tex[l.pen || 'ink'].t); use('layer', { M, ...u, X: 0, K: 1, N: 2, I: 3, px: [1 / t.w, 1 / t.h], ink: l.sun ? 0 : 1, dev, foot: l.at && !l.sun ? k === 2 ? 1 - .12 * u.r : .88 : 1, crease: k === 2 ? l.at ? 1 - u.r : 1 : 0, shade: 1 }, frame(k)); tris(l.mesh); };
       if (!turning && hi && hi !== 3) fall([0, 0, 1], .42 * rise[hi], 9, .8);
       if (!turning) fall([0, 1, 0], hi === 3 ? .4 : mix(.34, hi === 4 ? .4 : .46, rise[hi] || 0), hi === 3 ? 8 : mix(9, 3, rise[hi] || 0), .9);
       for (const k of open) {
         if (k === 3) { if (strip9) cards(strip9, M, eye, c); continue; }
-        for (const l of spreads[k]) { if (l.hand && rise[4] > 0) disc(M, lifted, dot, rise[4]); layer(k, l); }
+        for (const l of spreads[k]) { if (k === 2 && !rise[2]) break; if (k === 2 && !l.at) { layer(k, l); if (!turning) fall([1, 0, 0], .5 * rise[2], 4, .9); continue; } if (l.hand && rise[4] > 0) disc(M, lifted, dot, rise[4]); layer(k, l); }
       }
       if (turning) fall([1, 0, 0], .40 * span(t, 0, .1) * (1 - span(t, .9, 1)), 8, 3.4);
       G.depthMask(true);

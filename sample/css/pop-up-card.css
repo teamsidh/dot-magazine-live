@@ -31,9 +31,10 @@
 .popup__status.is-long span { display:inline-block; padding:6px 10px; background:var(--paper-2); border-radius:3px; pointer-events:auto }
 @keyframes popup-drop { from { opacity:0; transform:translateY(-4px) } }
 .is-saying .popup__hint { opacity:0 }
-.popup__back { position:absolute; top:4px; right:6px; display:flex; transition:opacity var(--t-ui) }
-.popup__all { position:absolute; top:4px; left:calc(var(--margin) - 10px); display:none }
-.is-filming :is(.popup__back,.popup__all) { opacity:0; pointer-events:none }
+.popup__back { position:absolute; z-index:1; top:4px; right:6px; display:flex; transition:opacity var(--t-ui) }
+.popup__all { position:absolute; z-index:1; top:4px; left:4px }
+.is-filming .popup__back,.is-filming > .popup__all { opacity:0; pointer-events:none }
+.js .pictures:not(.is-tools) > .studio :is(.studio__head,.popup__desk,.popup__all,.popup__back) { display:none }
 .popup__quiet { min-height:var(--tap); min-width:var(--tap); white-space:nowrap; padding:0 10px; font:600 1rem/1.2 var(--text); display:inline-flex; align-items:center; justify-content:center; gap:6px; border-radius:999px; transition:background var(--t-fast),opacity var(--t-ui) }
 .popup__quiet svg { width:20px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round }
 .popup__quiet:hover { background:rgba(20,19,18,.07) }
@@ -52,6 +53,7 @@
 .popup__note { color:var(--ink-2); font-size:1rem; line-height:1.35 }
 .popup__note a { font-weight:600; color:var(--ink); white-space:nowrap; text-underline-offset:.25em; padding-top:14px }
 .popup__panel--words { gap:var(--s4) }
+.popup__form { display:contents }
 .popup__field { position:relative; display:grid; border-bottom:1px solid rgba(20,19,18,.45); transition:border-color var(--t-fast) }
 .popup__field:focus-within { border-color:var(--ink); box-shadow:0 1px 0 var(--ink) }
 .popup__label { display:flex; flex-wrap:wrap; justify-content:space-between; column-gap:var(--s2); font-size:.9375rem; line-height:1.35; color:var(--ink-2) }
@@ -123,46 +125,66 @@
 @media (max-width:1699px) { .popup__film-name small span { display:none } }
 .popup__link { justify-self:start; margin-top:calc(var(--s3)*-1); min-height:var(--tap); font:600 1rem/1.35 var(--text); text-decoration:underline; text-decoration-color:color-mix(in srgb,currentColor 40%,transparent); text-decoration-thickness:1px; text-underline-offset:.25em }
 .popup__link:hover { text-decoration-color:var(--orange) }
-@media (min-width:700px),(min-width:560px) and (max-height:500px) {
-  .js .pictures > .studio {
+.popup__foot { display:flex; align-items:center; justify-content:space-between; gap:0 var(--s4) }
+.popup__link:disabled { visibility:hidden }
+@media (min-width:700px) and (max-width:1099px),(min-width:560px) and (max-width:1099px) and (max-height:500px) {
+  .js .pictures.is-tools > .studio {
     display:grid; grid-template-columns:minmax(0,1fr) 18rem; grid-template-rows:auto minmax(0,1fr); grid-template-areas:"table title" "table desk"; column-gap:clamp(24px,2.4vw,44px);
     height:min(calc(100svh - var(--bar) - var(--reach) - env(safe-area-inset-bottom)),1100px); min-height:570px
   }
-  .popup { display:contents }
-  .popup__table { grid-area:table }
-  .popup__desk { grid-area:desk }
+  .is-tools .popup { display:contents }
+  .is-tools .popup__table { grid-area:table }
+  .is-tools .popup__all { grid-area:table; position:relative; align-self:start; justify-self:start }
+  .is-tools .popup__back { grid-area:table; position:relative; align-self:start; justify-self:end }
+  .is-tools .popup__desk { grid-area:desk }
   .js .pictures .studio__head { grid-area:title; padding:clamp(14px,3.4vh,40px) 0 clamp(8px,2vh,22px) }
   .js .pictures .studio__head h2 { font-size:3rem; line-height:1.02; letter-spacing:-.031em; white-space:nowrap }
 }
 @media (min-width:700px) and (max-width:1099px),(max-width:699px) and (min-width:560px) and (max-height:500px) {
-  .js .pictures > .studio { margin-inline:calc(var(--margin)*-1) 0; border-top:0; padding-top:0; scroll-margin-top:-12px }
+  .js .pictures.is-tools > .studio { margin-inline:calc(var(--margin)*-1) 0; scroll-margin-top:-12px }
   .popup__card[data-shape=landscape] { --px:12px }
 }
-@media (min-width:1100px) {
-  .js .pictures { grid-template-columns:minmax(0,1fr) minmax(0,1.6fr); grid-template-rows:auto auto auto minmax(0,1fr) }
-  .js .pictures > .studio { grid-column:2; grid-row:1 / span 5; border:0; padding:0; margin:calc(var(--s5)*-1) 0; align-self:start; max-height:none }
-  .js .pictures__head .display { font-size:clamp(2.1rem,3.05vw,4.4rem) }
+@media (max-width:1099px) {
+  .js .pictures:not(.is-tools) > .studio,.js .pictures:not(.is-tools) .popup { display:grid; grid-template:minmax(0,1fr) / minmax(0,1fr); align-content:stretch; margin:0; min-height:0 }
+  .js .pictures:not(.is-tools) > .studio { margin-left:calc(var(--margin)*-1) }
+  .js .pictures:not(.is-tools) .popup__table { height:auto; min-height:0 }
+  .js .pictures:not(.is-tools) .popup__card[data-shape] { --px:14px; --py:14px; --top:0px; --foot:18px }
+  .js .pictures:not(.is-tools) .popup__card[data-shape] ~ :is(.popup__hint,.popup__status) { inset:auto 4px 6px; width:auto; height:auto; min-height:0; display:block; font-size:.875rem }
+}
+@media (max-width:339px) {
+  .js .pictures:not(.is-tools) .popup__card[data-shape] { --foot:0px }
+  .js .pictures:not(.is-tools) .popup__card[data-shape] ~ .popup__hint { display:none }
 }
 @media (min-width:1100px) {
-  .is-wide .popup__table { z-index:1; margin-left:calc(-1*var(--out)); box-shadow:0 0 0 1px rgba(20,19,18,.06) }
-  .is-wide .popup__all { display:inline-flex }
-  .is-wide:not(.is-going) .popup__card { --px:64px }
+  .js .pictures { --bar-on:page / light; --foot-on:page / light; --still:on; --table:calc(-1*(var(--bar) + var(--s5))) calc(-1*var(--margin)) calc(-1*(var(--foot) + var(--s5))) 0 }
+  .js .pictures > .studio,.js .pictures .popup { display:contents }
+  .js .pictures .popup__table { grid-area:1 / 2 / span 5 / 3; align-self:start; position:sticky; top:calc(-1*(var(--bar) + var(--s5))); height:100svh; min-height:0; margin:var(--table) }
+  .popup__card { --py:14px; --foot:28px; inset:var(--bar) 0 calc(var(--reach) - 4px) }
+  .popup__hint,.popup__status { bottom:calc(var(--reach) - 2px) }
+  .js .pictures.is-tools { grid-template-rows:repeat(2,auto) minmax(0,1fr); row-gap:0 }
+  .js .pictures :is(.popup__all,.popup__back) { grid-area:1 / 1; order:-1; position:relative; inset:auto; justify-self:start; margin-left:-10px }
+  .js .pictures .popup__back { width:calc(min(100%,30rem) + 20px); justify-content:flex-end; pointer-events:none }
+  .js .pictures .popup__back button:not(:disabled) { pointer-events:auto }
+  .js .pictures .studio__head { padding:clamp(4px,1.4svh,16px) 0 clamp(6px,1.8svh,20px) }
+  .js .pictures .studio__head h2 { font-size:min(4.45vw,9svh); line-height:1.02; letter-spacing:-.031em; white-space:nowrap }
+  .popup__desk { grid-area:auto / 1; width:min(100%,30rem) }
+  .js .pictures .popup__acts { grid-template-columns:minmax(0,1fr) auto auto }
+  .js .pictures .popup__btn--solid { grid-column:auto }
+  .js .pictures .popup__btn[data-share][hidden] + .popup__btn--film,.js .pictures .popup__btn[data-share]:has(+ .popup__btn--film[hidden]) { grid-column:auto }
+  .js .pictures > .is-wide .popup__table { z-index:1; margin-left:calc(-1*var(--out)) }
   .is-going .popup__card { --left:var(--out) }
+  .popup__card[data-shape=landscape] { --px:20px }
 }
-@media (min-width:1700px) { .is-wide:not(.is-going) .popup__card { --px:130px } }
-@media (min-width:1100px) and (max-width:1279px) { .popup__status { font-size:.875rem } }
-@media (min-width:1280px) { .js .pictures { grid-template-columns:minmax(0,1fr) minmax(0,1.44fr) } }
-@media (min-width:1400px) { .js .pictures { grid-template-columns:minmax(0,1fr) minmax(0,1.56fr) } .js .pictures > .studio { grid-template-columns:minmax(0,1fr) 19.5rem } }
-@media (min-width:1100px) and (max-width:1339px) {
-  .js .pictures .index__grid li { --square:min(35cqw,10svh); --gap:12px; padding-left:calc(var(--square) + var(--gap)) }
-  .js .pictures .index__item { display:flex }
-  .js .pictures .index__item .thumb { position:absolute; width:var(--square); height:var(--square); margin:0 }
+@media (min-width:1100px) and (max-height:860px) { .js .pictures .studio__head h2 { font-size:3rem } .popup__panels { min-height:220px } .popup__panel--words { gap:var(--s3) } .popup__tiles { grid-template-columns:repeat(7,minmax(0,1fr)) } .popup__tile--own { font-size:.9375rem } }
+@media (min-width:1100px) and (prefers-reduced-motion:no-preference) {
+  .page--09[data-state="current"] .is-tools :is(.popup__all,.popup__back,.studio__head,.popup__desk) { animation:pictures-in 320ms var(--ease-out) }
 }
-@media (min-width:1100px) and (min-height:640px) { .js .pictures > .studio { position:sticky; top:calc(var(--s5)*-1); height:calc(100svh - var(--bar) - var(--reach) - env(safe-area-inset-bottom)) } }
-@media (min-width:1700px) { .js .pictures > .studio { grid-template-columns:minmax(0,1fr) 22rem } .popup__looks { --mini:150px } .popup__slip { height:88px } }
+@media (min-width:1700px) { .popup__looks { --mini:150px } .popup__slip { height:88px } }
 @media (min-width:700px) and (max-height:860px),(min-width:560px) and (max-height:500px) {
   .popup__desk { gap:var(--s4) }
   .popup__slip { height:70px }
+}
+@media (min-width:700px) and (max-width:1099px) and (max-height:860px),(min-width:560px) and (max-width:1099px) and (max-height:500px) {
   .popup__card { --py:36px }
   .popup__hint,.popup__status { bottom:5px }
 }
@@ -181,7 +203,7 @@
 }
 @media (min-width:1700px) and (min-height:941px) { .popup__panels { min-height:376px } .popup__looks { --mini:146px } .popup__looks[data-shape=landscape] { --mini:94px } .popup__looks[data-shape=story] { --mini:178px } .popup__slip { height:112px } .popup__shape { min-height:90px } }
 @media (min-width:700px) and (max-height:719px),(min-width:560px) and (max-height:500px) {
-  .js .pictures > .studio { min-height:500px }
+  .js .pictures.is-tools > .studio { min-height:500px }
   .js .pictures .studio__head { padding:10px 0 2px }
   .js .pictures .studio__head h2 { font-size:2.5rem }
   .popup__desk { gap:var(--s3) }
@@ -195,19 +217,20 @@
   .popup__acts { gap:var(--s2) }
   .popup__btn { min-height:46px }
   .popup__link { margin-top:calc(var(--s2)*-1) }
+}
+@media (min-width:700px) and (max-width:1099px) and (max-height:719px),(min-width:560px) and (max-width:1099px) and (max-height:500px) {
   .popup__card { --py:28px; --top:10px }
   .popup__hint,.popup__status { bottom:3px }
 }
-@media (min-width:700px) and (max-height:639px),(min-width:560px) and (max-height:500px) {
-  .js .pictures > .studio { height:auto; max-height:none; min-height:0 }
-  .js:not(.large) .popup__table { position:sticky; top:calc(var(--s5)*-1); align-self:start; height:calc(100svh - var(--bar) - var(--reach) - env(safe-area-inset-bottom)) }
+@media (min-width:700px) and (max-width:1099px) and (max-height:639px),(min-width:560px) and (max-width:1099px) and (max-height:500px) {
+  .js .pictures.is-tools > .studio { height:auto; max-height:none; min-height:0 }
+  .js:not(.large) .is-tools .popup__table { position:sticky; top:calc(var(--s5)*-1); align-self:start; height:calc(100svh - var(--bar) - var(--reach) - env(safe-area-inset-bottom)) }
 }
-@media (min-width:700px) and (max-height:500px),(min-width:560px) and (max-height:500px) { .popup__card { --py:8px; --top:0px } .popup__card:not([data-shape=story]) { --top:36px } .popup__hint { display:none }
+@media (min-width:560px) and (max-width:1099px) and (max-height:500px) { .popup__card { --py:8px; --top:0px } .popup__card:not([data-shape=story]) { --top:36px } .popup__hint { display:none }
   .popup__status { inset:4px 180px auto 8px } .popup__card[data-shape=story] ~ .popup__status { inset:44px auto auto 8px; width:calc((100% - 62svh*.5625)/2 - 20px) } }
 @media (max-width:559px),(max-width:699px) and (min-height:501px) {
-  .js .pictures > .studio { border-top:0; padding-top:0 }
   .js .pictures .studio__head { padding:var(--s2) 0 var(--s3) }
-  .popup { --desk:228px; --more:0px; --tall:max(var(--least,212px),calc(100svh - var(--bar) - var(--reach) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--desk) - var(--more))); position:relative; margin-inline:calc(var(--margin)*-1); overflow-x:clip; scroll-margin-top:-12px }
+  .popup { --desk:242px; --more:25px; --tall:max(var(--least,212px),calc(100svh - var(--bar) - var(--reach) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--desk) - var(--more))); position:relative; margin-inline:calc(var(--margin)*-1); overflow-x:clip; scroll-margin-top:-12px }
   .is-immersive .popup { --more:124px; padding-bottom:64px }
   .popup__table { height:var(--tall) }
   .popup__card { --px:12px; --py:5px; --top:44px }
@@ -216,6 +239,8 @@
   .popup__panels { min-height:112px }
   .popup__panel { gap:2px }
   .popup__back { left:4px; right:4px; top:0; flex-direction:row-reverse; justify-content:space-between; pointer-events:none }
+  .popup__all { top:0; padding:0 6px; font-size:.875rem; letter-spacing:-.01em; gap:4px }
+  .popup__all svg { width:17px }
   .popup__back button { font-size:.875rem; letter-spacing:-.01em; padding:0 8px; gap:4px; pointer-events:auto }
   .popup__back button:disabled { pointer-events:none }
   .popup__back svg { width:17px }
@@ -254,26 +279,27 @@
   .popup__btn--film svg { display:none }
   .popup__film-name { text-align:center }
   .popup__btn[data-share] { flex:none }
-  .popup__link { justify-self:center; margin:0 }
+  .popup__link { margin:0 }
+  .popup__foot { margin-top:calc(var(--s2)*-1) }
 }
 @media (max-width:559px) and (max-height:720px),(max-width:699px) and (min-height:501px) and (max-height:720px),(min-width:385px) and (max-width:699px) and (max-height:770px),(min-width:410px) and (max-width:699px) and (max-height:810px) {
   .popup__card[data-shape=story] { --top:0px; --px:88px }
   .popup__card[data-shape=story] ~ .popup__hint,.popup__card[data-shape=story] ~ .popup__status { left:8px; right:auto; top:44px; width:min(110px,calc((100% - (var(--tall) - 10px)*.5625)/2 - 14px)); height:calc(var(--tall) - 88px) }
 }
 @media (max-width:559px) and (max-height:760px),(max-width:699px) and (min-height:501px) and (max-height:760px) {
-  .popup { --desk:214px; --least:196px }
+  .popup { --desk:226px; --least:196px; --more:28px }
   .popup__desk { gap:var(--s1) }
+  .popup__foot { margin-top:calc(var(--s1)*-1) }
   .popup__btn { min-height:var(--tap) }
 }
 @media (min-width:316px) and (max-width:699px) and (min-height:501px) {
-  .is-making:not(.large) .reach { min-height:0; grid-template-columns:repeat(5,auto); animation:popup-rail 260ms var(--ease-out) }
-  .is-making:not(.large) .reach__line,.is-making:not(.large) .reach .reach__full::before { display:none }
-  .is-making:not(.large) .reach .reach__full { position:static; padding-top:0 }
+  .is-making:not(.large) .reach { min-height:0; padding-block:4px env(safe-area-inset-bottom); animation:popup-rail 260ms var(--ease-out) }
+  .is-making:not(.large) .reach .reach__line { display:none }
 }
 @keyframes popup-rail { from { box-shadow:0 -52px 0 var(--bg) } }
 @media (max-width:429px) { .popup__film-name b { display:none } }
 @media (max-width:379px) { .popup__desk { padding-inline:12px } .popup__tabs button { letter-spacing:-.03em } .popup__tiles { --edge:12px; padding-right:4px } .popup__tile { flex-basis:44px; height:44px } .popup__tile--own { flex-basis:98px; letter-spacing:-.02em } }
-@media (max-width:349px) { .popup { --desk:242px } .popup__acts { gap:5px } .popup__btn { padding-inline:7px; letter-spacing:-.02em } .popup__slip { padding-left:8px; letter-spacing:-.02em } }
+@media (max-width:349px) { .popup { --desk:254px; --more:18px } .popup__acts { gap:5px } .popup__btn { padding-inline:7px; letter-spacing:-.02em } .popup__slip { padding-left:8px; letter-spacing:-.02em } }
 .is-writing :is(.bar,.reach) { visibility:hidden }
 .is-writing .pictures > .studio { display:block; position:fixed; inset:var(--vv-top,0) 0 auto; height:var(--vv-h,100dvh); margin:0; z-index:var(--z-chrome); background:var(--paper) }
 .is-writing .pictures .studio__head,.is-writing :is(.popup__tabs,.popup__acts,.popup__link,.popup__back,.popup__hint,.popup__status) { display:none }
@@ -292,11 +318,12 @@
 .large .popup__looks,.large .popup__papers,.large .popup__looks[data-shape=landscape] { grid-template-columns:repeat(2,minmax(0,1fr)) }
 @media (max-width:699px) { .large .popup__hint { display:none } }
 .large .popup__slip { height:auto; min-height:74px }
+.large .popup__foot { margin-top:0 }
 .large .popup__acts { display:grid; grid-template-columns:minmax(0,1fr) }
 .large .popup__btn { padding:8px 14px }
 .large .popup__film-name { white-space:normal }
 .large .popup__field input { min-height:0 }
-@media (min-width:700px) { .js.large .pictures > .studio { grid-template-columns:minmax(0,1fr); grid-template-rows:auto; grid-template-areas:"title" "table" "desk"; height:auto; position:static; margin-inline:0 } .large .popup__table { height:600px } .large .popup__card { --foot:36px } }
+@media (min-width:700px) { .js.large .pictures.is-tools > .studio { grid-template-columns:minmax(0,1fr); grid-template-rows:auto; grid-template-areas:"title" "table" "desk"; height:auto; position:static; margin-inline:0 } .large .popup__table { height:600px } .large .popup__card { --foot:36px } }
 .large :is(.popup__label,.popup__field input,.popup__note,.popup__shape span) { line-height:1.25; height:auto }
 @media (prefers-reduced-motion:reduce) { .is-making .reach { animation:none!important } .popup *,.popup *::before,.popup *::after { transition-duration:1ms!important; transition-delay:0s!important; animation:none!important } }
 @media (max-width:559px) { html:not(.large) .popup__note:has(a:not([hidden])) { display:flex; justify-content:space-between; gap:0 var(--s2); font-size:.875rem; white-space:nowrap }

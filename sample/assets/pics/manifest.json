@@ -21,10 +21,10 @@
  },
  "terrain": {
   "widths": [
-   672,
-   1344
+   720,
+   1440
   ],
-  "w": 1344,
+  "w": 1440,
   "h": 1032,
   "thumb": true
  },
@@ -107,6 +107,22 @@
   ],
   "w": 1600,
   "h": 1200,
+  "page": {
+   "widths": [
+    720,
+    1328
+   ],
+   "w": 1328,
+   "h": 930
+  },
+  "phone": {
+   "widths": [
+    720,
+    1328
+   ],
+   "w": 1328,
+   "h": 930
+  },
   "thumb": true
  },
  "tectonics": {
@@ -186,22 +202,12 @@
  },
  "seat": {
   "widths": [
-   800,
-   1600,
-   2400
+   640,
+   1019
   ],
-  "w": 2400,
-  "h": 1204,
-  "phone": {
-   "widths": [
-    640,
-    1080
-   ],
-   "w": 1080,
-   "h": 1031
-  },
-  "thumb": true,
-  "ht": true
+  "w": 1019,
+  "h": 1196,
+  "thumb": true
  },
  "tower": {
   "widths": [
@@ -305,18 +311,20 @@
  },
  "courtyard-steps": {
   "widths": [
-   576
+   576,
+   840
   ],
-  "w": 576,
-  "h": 384,
+  "w": 840,
+  "h": 560,
   "thumb": true
  },
  "courtyard-screen": {
   "widths": [
-   288
+   288,
+   420
   ],
-  "w": 288,
-  "h": 744,
+  "w": 420,
+  "h": 1086,
   "thumb": true
  },
  "courtyard-loop": {
@@ -332,159 +340,434 @@
  "palette": {
   "widths": [
    800,
-   1600
+   1600,
+   2336
   ],
-  "w": 1600,
-  "h": 1200,
+  "w": 2336,
+  "h": 1752,
   "thumb": true,
   "ht": true
  },
  "blue-squares-opening": {
   "widths": [
-   352,
-   704
+   1200,
+   1800,
+   2600,
+   3400
   ],
-  "w": 704,
-  "h": 1200,
+  "w": 3400,
+  "h": 1504,
+  "page": {
+   "widths": [
+    360,
+    720
+   ],
+   "w": 720,
+   "h": 480
+  },
+  "phone": {
+   "widths": [
+    780,
+    1170
+   ],
+   "w": 1170,
+   "h": 1681
+  },
   "thumb": true
  },
  "blue-squares-detail": {
   "widths": [
-   320,
-   640
+   1200,
+   1800,
+   2600
   ],
-  "w": 640,
-  "h": 624,
+  "w": 2600,
+  "h": 1240,
+  "phone": {
+   "widths": [
+    780,
+    1170
+   ],
+   "w": 1170,
+   "h": 1681
+  },
   "thumb": true
  },
  "blue-squares-texture": {
   "widths": [
-   352,
-   704
+   800,
+   1200,
+   1600
   ],
-  "w": 704,
-  "h": 1824,
+  "w": 1600,
+  "h": 1230,
   "thumb": true
  },
  "blue-squares-loop": {
   "widths": [
-   360,
-   720
+   600,
+   1200
   ],
   "video": "assets/loops/blue-squares-loop.mp4",
-  "w": 720,
-  "h": 900,
+  "w": 1200,
+  "h": 920,
   "thumb": true
  },
  "open-lattice-opening": {
   "widths": [
-   288,
-   576
+   1200,
+   1800,
+   2600,
+   3400
   ],
-  "w": 576,
-  "h": 960,
+  "w": 3400,
+  "h": 1504,
+  "page": {
+   "widths": [
+    360,
+    720
+   ],
+   "w": 720,
+   "h": 480
+  },
+  "phone": {
+   "widths": [
+    780,
+    1170
+   ],
+   "w": 1170,
+   "h": 1681
+  },
   "thumb": true
  },
  "open-lattice-detail": {
   "widths": [
-   320,
-   640
+   1200,
+   1750
   ],
-  "w": 640,
-  "h": 640,
+  "w": 1750,
+  "h": 830,
+  "phone": {
+   "widths": [
+    780,
+    1050
+   ],
+   "w": 1050,
+   "h": 1509
+  },
   "thumb": true
  },
  "open-lattice-texture": {
   "widths": [
-   320,
-   640
+   800,
+   1160
   ],
-  "w": 640,
-  "h": 1440,
+  "w": 1160,
+  "h": 890,
   "thumb": true
  },
  "open-lattice-loop": {
   "widths": [
-   360,
-   720
+   600,
+   1200
   ],
   "video": "assets/loops/open-lattice-loop.mp4",
-  "w": 720,
-  "h": 900,
+  "w": 1200,
+  "h": 920,
   "thumb": true
  },
  "pale-veins-opening": {
   "widths": [
-   224,
-   448
+   1200,
+   1800,
+   2600,
+   3400
   ],
-  "w": 448,
-  "h": 1056,
+  "w": 3400,
+  "h": 1601,
+  "page": {
+   "widths": [
+    360,
+    720
+   ],
+   "w": 720,
+   "h": 480
+  },
+  "phone": {
+   "widths": [
+    780,
+    1170
+   ],
+   "w": 1170,
+   "h": 1681
+  },
   "thumb": true
  },
  "pale-veins-detail": {
   "widths": [
-   288,
-   576
+   1200,
+   1800,
+   2600
   ],
-  "w": 576,
-  "h": 720,
+  "w": 2600,
+  "h": 1240,
+  "phone": {
+   "widths": [
+    780,
+    1170
+   ],
+   "w": 1170,
+   "h": 1681
+  },
   "thumb": true
  },
  "pale-veins-texture": {
   "widths": [
-   256,
-   512
+   800,
+   1200,
+   1600
   ],
-  "w": 512,
-  "h": 1536,
+  "w": 1600,
+  "h": 1224,
   "thumb": true
  },
  "pale-veins-loop": {
   "widths": [
-   360,
-   720
+   600,
+   1200
   ],
   "video": "assets/loops/pale-veins-loop.mp4",
-  "w": 720,
-  "h": 900,
+  "w": 1200,
+  "h": 920,
   "thumb": true
  },
  "dark-grain-opening": {
   "widths": [
-   224,
-   448
+   1200,
+   1800,
+   2600,
+   3400
   ],
-  "w": 448,
-  "h": 1080,
+  "w": 3400,
+  "h": 1518,
+  "page": {
+   "widths": [
+    360,
+    720
+   ],
+   "w": 720,
+   "h": 480
+  },
+  "phone": {
+   "widths": [
+    780,
+    1170
+   ],
+   "w": 1170,
+   "h": 1681
+  },
   "thumb": true
  },
  "dark-grain-detail": {
   "widths": [
-   200,
-   400
+   1200,
+   1800,
+   2600
   ],
-  "w": 400,
-  "h": 840,
+  "w": 2600,
+  "h": 1240,
+  "phone": {
+   "widths": [
+    780,
+    1170
+   ],
+   "w": 1170,
+   "h": 1681
+  },
   "thumb": true
  },
  "dark-grain-texture": {
   "widths": [
-   256,
-   512
+   800,
+   1200,
+   1600
   ],
-  "w": 512,
-  "h": 1632,
+  "w": 1600,
+  "h": 1230,
   "thumb": true
  },
  "dark-grain-loop": {
   "widths": [
-   360,
-   720
+   600,
+   1200
   ],
   "video": "assets/loops/dark-grain-loop.mp4",
-  "w": 720,
-  "h": 900,
+  "w": 1200,
+  "h": 920,
+  "thumb": true
+ },
+ "ad-window": {
+  "widths": [
+   1200,
+   1800,
+   2600
+  ],
+  "w": 2600,
+  "h": 1182,
+  "phone": {
+   "widths": [
+    640,
+    900
+   ],
+   "w": 900,
+   "h": 1125
+  },
+  "thumb": true
+ },
+ "ad-room": {
+  "widths": [
+   1200,
+   1800,
+   2600,
+   3400
+  ],
+  "w": 3400,
+  "h": 2558,
+  "phone": {
+   "widths": [
+    720,
+    1080
+   ],
+   "w": 1080,
+   "h": 2273
+  },
+  "thumb": true
+ },
+ "ad-courtyard": {
+  "widths": [
+   1200,
+   1600,
+   2400,
+   3072
+  ],
+  "w": 3072,
+  "h": 2048,
+  "phone": {
+   "widths": [
+    640,
+    900
+   ],
+   "w": 900,
+   "h": 1766
+  },
+  "thumb": true
+ },
+ "ad-lattice": {
+  "widths": [
+   800,
+   1200,
+   1580
+  ],
+  "w": 1580,
+  "h": 2047,
+  "phone": {
+   "widths": [
+    640,
+    828
+   ],
+   "w": 828,
+   "h": 1718
+  },
+  "thumb": true
+ },
+ "library": {
+  "widths": [
+   800,
+   1200,
+   2000,
+   2800
+  ],
+  "w": 2800,
+  "h": 2992,
+  "page": {
+   "widths": [
+    1000,
+    1600,
+    2100
+   ],
+   "w": 2100,
+   "h": 2122
+  },
+  "thumb": true
+ },
+ "library-reader": {
+  "widths": [
+   800,
+   1474
+  ],
+  "w": 1474,
+  "h": 962,
+  "thumb": true
+ },
+ "library-stair": {
+  "widths": [
+   800,
+   1600
+  ],
+  "w": 1600,
+  "h": 1923,
+  "thumb": true
+ },
+ "library-books": {
+  "widths": [
+   660,
+   1310
+  ],
+  "w": 1310,
+  "h": 1801,
+  "thumb": true
+ },
+ "ad-facade": {
+  "widths": [
+   900,
+   1400,
+   2000,
+   2800,
+   3600
+  ],
+  "w": 3600,
+  "h": 2596,
+  "phone": {
+   "widths": [
+    700,
+    1050,
+    1500
+   ],
+   "w": 1500,
+   "h": 1561
+  },
+  "thumb": true
+ },
+ "library-plan": {
+  "widths": [
+   640,
+   1200,
+   2000,
+   3232
+  ],
+  "w": 3232,
+  "h": 3264,
+  "thumb": true
+ },
+ "library-section": {
+  "widths": [
+   640,
+   1200,
+   2000,
+   3232
+  ],
+  "w": 3232,
+  "h": 1808,
   "thumb": true
  }
 }

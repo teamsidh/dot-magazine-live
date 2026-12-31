@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DOT. Magazine · Issue 01 · Nobody builds alone</title>
-<meta name="description" content="An architecture and design magazine from India, backed by DezignBank. Issue 01 arrives in 2027. Free to read online. Get featured, or request to join as a brand.">
+<meta name="description" content="An architecture and design magazine from India, backed by DezignBank. Issue 01 arrives in 2027. Ask for your free digital copy. Get featured, or request to join as a brand.">
 <link rel="canonical" href="https://dot-magazine.dezignbank.com/">
 <meta property="og:title" content="DOT. Magazine · Issue 01 · Nobody builds alone">
-<meta property="og:description" content="An architecture and design magazine from India, backed by DezignBank. Issue 01 arrives in 2027. Free to read online. Get featured, or request to join as a brand.">
+<meta property="og:description" content="An architecture and design magazine from India, backed by DezignBank. Issue 01 arrives in 2027. Ask for your free digital copy. Get featured, or request to join as a brand.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="DOT. Magazine">
 <meta property="og:locale" content="en_IN">
@@ -19,23 +19,35 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The DOT. logo, Design of Things, backed by DezignBank, beside a tower of stone, blue walls and a clay screen in front of an orange sun. Illustration.">
 <meta name="twitter:card" content="summary_large_image">
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"Organization","@id":"https://dot-magazine.dezignbank.com/#dezignbank","name":"DezignBank","url":"https://app.dezignbank.com/","description":"The network behind DOT."},
+{"@type":"Periodical","@id":"https://dot-magazine.dezignbank.com/#magazine","name":"DOT. Magazine","url":"https://dot-magazine.dezignbank.com/","description":"An architecture and design magazine from India, backed by DezignBank.","inLanguage":"en-IN","contributor":{"@id":"https://dot-magazine.dezignbank.com/#dezignbank"}},
+{"@type":"PublicationIssue","@id":"https://dot-magazine.dezignbank.com/#issue-01","name":"DOT. Magazine, Issue 01: Nobody builds alone","issueNumber":"01","datePublished":"2027","creativeWorkStatus":"Planned","url":"https://dot-magazine.dezignbank.com/","image":"https://dot-magazine.dezignbank.com/assets/img/og-cover.jpg","inLanguage":"en-IN","isPartOf":{"@id":"https://dot-magazine.dezignbank.com/#magazine"}}
+]}
+</script>
 <meta name="theme-color" content="#F6F1E7">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23E8490F'/%3E%3C/svg%3E">
 <script>(function(d,w){var c=d.classList,Q="(orientation: landscape) and (max-height: 520px)",mm=w.matchMedia,h=location.hash;c.add("js");
-var side=function(){var k=/^#(featured|brands)$/.exec(location.hash),s="";try{s=(history.state||{}).dotSide||sessionStorage.getItem("dot:door")}catch(e){}d.dataset.door=k?k[1]:s==="brands"?s:"featured"};side();w.addEventListener("hashchange",side);
-var sh=mm.call(w,Q).matches;if(sh)c.add("short");c.add(/[?&]static\b/.test(location.search)||sh||mm.call(w,"(prefers-reduced-motion: reduce)").matches?"static":"motion");
-if(c.contains("motion")){c.add("is-loading");if(h&&h!=="#cover")c.add(/^#(sample|join|featured|brands|ask|calendar)$/.test(h)?"to-below":"to-walk");try{history.scrollRestoration="manual"}catch(e){}
+var side=function(){var k=/^#(featured|brands)$/.exec(location.hash),s="";try{s=(history.state||{}).dotSide||sessionStorage.getItem("dot:door")}catch(e){}d.dataset.door=k?k[1]:s==="brands"&&location.hash!=="#tpSteps"?s:"featured"};side();w.addEventListener("hashchange",side);
+var sh=mm.call(w,Q).matches;if(sh)c.add("short");
+var big=parseFloat(w.getComputedStyle(d).fontSize)>=20&&!/[?&]walk\b/.test(location.search);if(big)c.add("large");
+c.add(/[?&]static\b/.test(location.search)||sh||big||mm.call(w,"(prefers-reduced-motion: reduce)").matches?"static":"motion");
+if(c.contains("motion")){c.add("is-loading");if(h&&h!=="#cover")c.add(/^#(sample|join|featured|brands|ask|calendar|tpSteps)$/.test(h)?"to-below":"to-walk");try{history.scrollRestoration="manual"}catch(e){}
 try{if(c.contains("to-walk")&&Date.now()-history.state.dotTurn<9000)c.add("to-turn")}catch(e){}
 w.__dotPlain=function(){if(w.DOT)return;var i=document.querySelector("img.cover-img");if(i&&i.dataset.src&&i.src.indexOf("/tower-")>0)i.removeAttribute("data-src");c.remove("js","motion","is-loading","is-late","to-walk","to-below","to-turn");c.add("static")};setTimeout(w.__dotPlain,12000)}
 ["wheel","touchstart","keydown","pointerdown"].forEach(function(t){w.addEventListener(t,function(){w.__dotMoved=1},{passive:true})});
 })(document.documentElement,window)</script>
-<link rel="apple-touch-icon" sizes="180x180" href="assets/img/apple-touch-icon.png">
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/bodoni-moda.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/poppins-400.woff2" crossorigin>
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/page.css">
 <link rel="stylesheet" href="css/world.css">
+<link rel="stylesheet" href="css/rooms.css">
 <script defer src="/js/visits.js"></script>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/img/apple-touch-icon.png">
 </head>
 <body>
 <a class="skip" href="#room-01">Skip to the contents</a>
@@ -44,9 +56,11 @@ w.__dotPlain=function(){if(w.DOT)return;var i=document.querySelector("img.cover-
 <header class="bar" id="bar" data-tone="paper">
   <i class="bar-prog" aria-hidden="true"></i>
   <a class="bar-logo" href="#cover" aria-label="DOT. Magazine, back to the cover"><img class="logo-dark" src="assets/logo/dot-logo.svg" width="93" height="22" alt=""><img class="logo-light" src="assets/logo/dot-logo-light.svg" width="93" height="22" alt=""></a>
-  <nav class="bar-nav" aria-label="Contents, sound and Take part">
+  <nav class="bar-nav" aria-label="Contents, sound, sample and Take part">
     <button class="bar-contents" type="button" data-open-index aria-haspopup="dialog" aria-label="Contents" title="Contents"><svg class="grid-icon" viewBox="0 0 22 14" width="22" height="14" aria-hidden="true" focusable="false"><circle cx="3" cy="3" r="1.2"/><circle cx="7" cy="3" r="1.2"/><circle cx="11" cy="3" r="1.2"/><circle cx="15" cy="3" r="1.2"/><circle cx="19" cy="3" r="1.2"/><circle cx="3" cy="7" r="1.2"/><circle cx="7" cy="7" r="1.2"/><circle cx="11" cy="7" r="1.2"/><circle cx="15" cy="7" r="1.2"/><circle cx="19" cy="7" r="1.2"/><circle cx="3" cy="11" r="1.2"/><circle cx="7" cy="11" r="1.2"/><circle cx="11" cy="11" r="1.2"/><circle cx="15" cy="11" r="1.2"/><circle cx="19" cy="11" r="1.2"/></svg><span class="bar-contents-label">Contents</span></button>
     <button class="snd bar-snd" type="button" data-sound aria-pressed="false" title="Sound is off"><span class="snd-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="snd-label">Sound<span class="snd-state"> off</span></span></button>
+    <a class="bar-link bar-more" href="#sample"><small>Ten pages</small><span class="bar-lab">Sample</span></a>
+    <a class="bar-link bar-more" href="#ask"><small>For reading</small><span class="bar-lab">Free copy</span></a>
     <a class="bar-link" href="#featured"><small>For your work</small><span class="bar-lab">Get <span class="nb">featured</span></span></a>
     <a class="bar-cta" href="#brands"><small>For your brand</small><span class="bar-lab">Request <span class="nb">to join</span></span></a>
     <a class="bar-take" id="barTake" href="#join">Take part</a>
@@ -54,6 +68,7 @@ w.__dotPlain=function(){if(w.DOT)return;var i=document.querySelector("img.cover-
       <a href="#featured"><small>For your work</small><span>Get featured <span class="arr" aria-hidden="true">→</span></span></a>
       <a href="#brands"><small>For your brand</small><span>Request to join <span class="arr" aria-hidden="true">→</span></span></a>
       <a href="#ask"><small>For reading</small><span>Get your free copy <span class="arr" aria-hidden="true">→</span></span></a>
+      <a href="#sample"><small>Ten pages</small><span>See the sample <span class="arr" aria-hidden="true">→</span></span></a>
     </div>
     </nav>
 </header>
@@ -115,19 +130,21 @@ w.__dotPlain=function(){if(w.DOT)return;var i=document.querySelector("img.cover-
         <p class="ld-line"><span>Opening the building</span> <b id="pct"></b></p>
       </div>
       <header class="cover">
-        <picture class="lockup-pic"><source media="(max-width: 899px)" srcset="assets/logo/dot-logo.svg" width="93" height="22"><img class="lockup" src="assets/logo/dot-logo-backed-by-dezignbank.svg" width="360" height="87" alt="DOT. Design of Things. Backed by DezignBank"></picture>
+        <picture class="lockup-pic"><source media="(max-width: 899px) and (forced-colors: active) and (prefers-color-scheme: dark)" srcset="assets/logo/dot-logo-light.svg" width="93" height="22"><source media="(forced-colors: active) and (prefers-color-scheme: dark)" srcset="assets/logo/dot-logo-backed-by-dezignbank-light.svg" width="360" height="87"><source media="(max-width: 899px)" srcset="assets/logo/dot-logo.svg" width="93" height="22"><img class="lockup" src="assets/logo/dot-logo-backed-by-dezignbank.svg" width="360" height="87" alt="DOT. Design of Things. Backed by DezignBank"></picture>
         <p class="issue-line">Issue 01 · 2027<span class="backed"> · Backed by <span class="brand">DezignBank</span></span></p>
         <h1><span class="l">Nobody</span> <span class="l">builds</span> <span class="l"><em>alone</em><b class="stop">.</b></span></h1>
-        <p class="cover-lede">An architecture and design magazine from India. Everyone who makes a building meets here. <span class="cover-offer"><span class="co-long">Issue 01 arrives in 2027. </span><a href="#featured">Get featured</a>, <a href="#brands">request to join<span class="co-long"> as a brand</span></a>, or&nbsp;<a href="#ask">get your free copy</a>.</span></p>
+        <button class="play" id="play" type="button"><span class="tri" aria-hidden="true"></span><span class="play-label">Take the walk <small>95 sec · with sound</small></span></button>
+        <p class="cover-lede">An architecture and design magazine from India. <span class="lede-more">Everyone who makes a building meets here.</span> <span class="cover-offer">Issue 01 arrives in 2027. <a href="#sample">See the sample</a><span class="co-mid">, <a href="#featured">get featured</a>, <a href="#brands">request to join as a brand</a>,</span> or&nbsp;<a href="#ask">get your free copy</a>.</span></p>
         <p class="cue"><i></i>Scroll to begin</p>
-        <button class="play" id="play" type="button"><span class="tri" aria-hidden="true"></span><span class="play-label">Play the film <small>90 sec · with sound</small></span></button>
         <a class="walk-link link-arrow" href="./">Walk the building <span class="arr" aria-hidden="true">→</span></a>
       </header>
       <script>(function(d,w){var c=d.documentElement.classList,i=d.querySelector("img.cover-img"),s=i.parentNode,P="assets/img/tower-";
-w.__dotCover=function(W,H){var l=s.querySelector(".cover-lede"),p=s.querySelector(".play"),t=s.querySelector("h1"),
-o=W>=900?{z:.98,x:.74*W,y:.5*H}:W>=600?{z:.64,x:.69*W,y:.685*H}:{z:H<700?.53:.56,x:.54*W,y:(H<700?.685:.71)*H};if(!l||!t)return o;
-if(W<600){if(p&&p.offsetHeight){var a=l.offsetTop+l.offsetHeight+22,b=p.offsetTop-12;if(b-a>120){o.z=Math.min(o.z,(b-a)/(.84*H));o.y=a+.415*o.z*H}}return o}
-var c=l.offsetLeft+l.offsetWidth+16,f=o.y+.425*o.z*H;if(W>=900)c=Math.max(c,t.offsetLeft+3.42*parseFloat(getComputedStyle(t).fontSize)+16);
+w.__dotCover=function(W,H){var l=s.querySelector(".cover-lede"),t=s.querySelector("h1"),
+o=W>=900?{z:.98,x:.74*W,y:.5*H}:W>=600?{z:.8,x:.69*W,y:.8*H}:{z:1.888*W/H,x:.5*W-.0132*W,y:.5*H+.7835*W};if(!l||!t)return o;
+if(W<600){o.y=l.offsetTop+l.offsetHeight+16+.428*o.z*H;return o}
+if(W<900){var e=l.offsetLeft+l.offsetWidth+16,u=t.offsetTop+t.offsetHeight-.06*parseFloat(getComputedStyle(t).fontSize);
+o.z=Math.max(.3,Math.min((W-14-e)/(.466*H),(H-u)/(.51*H),1.1));o.x=Math.min(Math.max(o.x,e+.2263*o.z*H),W-14-.24*o.z*H);o.y=u+.428*o.z*H;return o}
+var c=l.offsetLeft+l.offsetWidth+16,f=o.y+.425*o.z*H;c=Math.max(c,t.offsetLeft+3.42*parseFloat(getComputedStyle(t).fontSize)+16);
 o.z=Math.max(.3,Math.min(o.z,(W-14-c)/(.466*H)));o.x=Math.min(Math.max(o.x,c+.2263*o.z*H),W-14-.24*o.z*H);o.y=f-.425*o.z*H;
 return o};
 i.onerror=function(){if(i.dataset.src){i.src=i.dataset.src;i.removeAttribute("data-src")}else i.dataset.failed=1};
@@ -135,8 +152,10 @@ if(!c.contains("motion")){i.src=i.dataset.src;i.removeAttribute("data-src");retu
 var W=w.innerWidth,H=w.innerHeight,n=Math.max(W/1.6,H)*Math.min(w.devicePixelRatio||1,W<900?1.5:2);
 function put(){if(!c.contains("is-loading"))return;var W=s.clientWidth,H=s.clientHeight,o=w.__dotCover(W,H),h=o.z*H;s.style.setProperty("--ch",h.toFixed(1)+"px");s.style.setProperty("--cl",(o.x-.35*.7997*h).toFixed(1)+"px");s.style.setProperty("--ct",(o.y-.5*h).toFixed(1)+"px")}
 put();w.addEventListener("resize",put);if(d.fonts&&d.fonts.ready)d.fonts.ready.then(put);
-i.onload=function(){i.classList.add("is-in")};i.src=P+(n<=1400?1400:n<=1600?1600:2400)+".webp";
-requestAnimationFrame(function(){setTimeout(function(){["main","data","ui","sound","stage","motion","world"].forEach(function(m){var l=d.createElement("link");l.rel="modulepreload";l.href="js/"+m+".js";d.head.appendChild(l)})},0);
+var low=c.contains("to-below");if(!low)i.fetchPriority="high";
+i.onload=function(){i.classList.add("is-in");story()};i.src=P+(n<=1400?1400:n<=1600?1600:2400)+".webp";
+var go;w.__dotStory=new Promise(function(r){go=r});function story(){if(!go)return;go();go=0;["main","data","ui","sound","stage","motion","world","scenes"].forEach(function(m){var l=d.createElement("link");l.rel="modulepreload";l.href="js/"+m+".js";d.head.appendChild(l)})}
+requestAnimationFrame(function(){setTimeout(story,low?0:2000);
 setTimeout(function(){if(c.contains("is-loading"))c.add("is-late")},900)});
 w.addEventListener("hashchange",function(){if(c.contains("is-loading")){c.add("to-below");w.__dotMoved=0}});
 })(document,window)</script>
@@ -150,7 +169,6 @@ w.addEventListener("hashchange",function(){if(c.contains("is-loading")){c.add("t
           <li><span class="n" aria-hidden="true">04</span><h3>Finish<b class="stop">.</b></h3><p>An artist gives it character. One sweep of blue.</p></li>
           <li><span class="n" aria-hidden="true">05</span><h3>Live<b class="stop">.</b></h3><p>Someone calls it home.</p></li>
         </ol>
-        <div class="callout" aria-hidden="true"><i class="ring"></i><i class="line"></i></div>
         <div class="ticks"><button type="button" data-hand="1"><i aria-hidden="true"></i><span class="vh">01 Learn</span></button><button type="button" data-hand="2"><i aria-hidden="true"></i><span class="vh">02 Draw</span></button><button type="button" data-hand="3"><i aria-hidden="true"></i><span class="vh">03 Make</span></button><button type="button" data-hand="4"><i aria-hidden="true"></i><span class="vh">04 Finish</span></button><button type="button" data-hand="5"><i aria-hidden="true"></i><span class="vh">05 Live</span></button></div>
         <p class="relay-end"><span>Five hands.</span> <span>One building.</span> <span><em>One magazine.</em></span></p>
       </div>
@@ -174,35 +192,47 @@ w.addEventListener("hashchange",function(){if(c.contains("is-loading")){c.add("t
             <figure class="room-fig"><span class="room-mast" aria-hidden="true">PORTRAIT</span><img src="assets/img/rooms/01-portrait-800.webp" width="800" height="600" loading="lazy" decoding="async" alt="An architect's studio pavilion with a drafting table and models, and a giant pair of round spectacles on the roof."></figure>
             <span class="room-n" aria-hidden="true">01</span>
             <h4 class="room-name" tabindex="-1">Portrait</h4>
-            <p class="room-line">One studio and the projects that define it. Architects and studios, built or unbuilt.</p>
+            <p class="room-line">One studio and the projects that define it, built or unbuilt.</p>
             <p class="room-meta"><span>Ground floor · The place</span> <a href="#featured">Tell us about your studio <span class="arr" aria-hidden="true">→</span></a></p>
           </article>
           <article class="room" id="room-02" data-n="2" data-id="atmosphere" data-floor="0" style="--mw:6.549;--top:0.143;--bot:0.878">
             <figure class="room-fig"><span class="room-mast" aria-hidden="true">ATMOSPHERE</span><img src="assets/img/rooms/02-atmosphere-800.webp" width="800" height="600" loading="lazy" decoding="async" alt="A room opened on one side: sunlight through a clay lattice screen, a blue wall, a cane chair and one person standing in the light."></figure>
             <span class="room-n" aria-hidden="true">02</span>
             <h4 class="room-name" tabindex="-1">Atmosphere</h4>
-            <p class="room-line">Interiors, light and how a space feels to be in. Tell us about a room you designed.</p>
-            <p class="room-meta"><span>Ground floor · The place</span> <a href="#featured">Tell us about your interior <span class="arr" aria-hidden="true">→</span></a></p>
+            <div class="scene scene-atmosphere"><div class="scene-in">
+              <picture class="scene-pic scene-grow"><source media="(max-width:899px),(max-aspect-ratio:5/4)" srcset="assets/img/scenes/02-courtyard-tall-640.webp 640w, assets/img/scenes/02-courtyard-tall-900.webp 900w" sizes="max(100vw,51vh)"><img src="assets/img/scenes/02-courtyard-1600.webp" srcset="assets/img/scenes/02-courtyard-1600.webp 1600w, assets/img/scenes/02-courtyard-2400.webp 2400w" sizes="max(100vw,150vh)" width="1600" height="1067" loading="lazy" decoding="async" alt="A shaded room open to a courtyard: a deep blue wall, a cane chair, a tree in the sun, and a wall of clay screens that throws its pattern on the floor."></picture>
+              <i class="scene-light" aria-hidden="true"></i>
+              <p class="scene-name" aria-hidden="true">Atmosphere</p>
+              <div class="scene-say"><span class="scene-n" aria-hidden="true">02</span><p class="scene-line">Interiors, light and how a space feels to be in.</p><p class="scene-link"><a href="#featured">Tell us about your interior <span class="arr" aria-hidden="true">→</span></a></p></div>
+            </div></div>
           </article>
           <article class="room" id="room-03" data-n="3" data-id="terrain" data-floor="0" style="--mw:4.384;--top:0.098;--bot:0.892">
             <figure class="room-fig"><span class="room-mast" aria-hidden="true">TERRAIN</span><img src="assets/img/rooms/03-terrain-800.webp" width="800" height="600" loading="lazy" decoding="async" alt="A block of earth cut open, with stone garden terraces, trees and a stream running down to a small pool."></figure>
             <span class="room-n" aria-hidden="true">03</span>
             <h4 class="room-name" tabindex="-1">Terrain</h4>
-            <p class="room-line">Where does the building end and the ground begin? Landscape and ecology, from architects and students.</p>
+            <p class="room-line">Where does the building end and the ground begin? Landscape and ecology, from architects and&nbsp;students.</p>
             <p class="room-meta"><span>Ground floor · The place</span> <a href="#featured">Tell us about your landscape <span class="arr" aria-hidden="true">→</span></a></p>
           </article>
           <article class="room" id="room-04" data-n="4" data-id="common-ground" data-floor="0" style="--mw:4.445;--top:0.134;--bot:0.867">
             <figure class="room-fig"><span class="room-mast is-two" aria-hidden="true">COMMON<br>GROUND</span><img src="assets/img/rooms/04-common-ground-800.webp" width="800" height="600" loading="lazy" decoding="async" alt="A small public square with wide steps, an arcade and a tree, where people sit, talk and play."></figure>
             <span class="room-n" aria-hidden="true">04</span>
             <h4 class="room-name" tabindex="-1">Common Ground</h4>
-            <p class="room-line">Public spaces and the lives they bring together. Designed for many people? It belongs here.</p>
-            <p class="room-meta"><span>Ground floor · The place</span> <a href="#featured">Tell us about your public space <span class="arr" aria-hidden="true">→</span></a></p>
+            <div class="scene scene-common"><div class="scene-in">
+              <div class="scene-lay scene-grow">
+                <picture class="scene-pic"><source media="(max-width:899px) and (min-height:521px),(max-aspect-ratio:5/4)" srcset="assets/img/scenes/04-square-tall-640.webp 640w, assets/img/scenes/04-square-tall-1080.webp 1080w" sizes="max(100vw,53vh)"><img src="assets/img/scenes/04-square-1600.webp" srcset="assets/img/scenes/04-square-1600.webp 1600w, assets/img/scenes/04-square-2400.webp 2400w" sizes="max(100vw,178vh)" width="1600" height="900" loading="lazy" decoding="async" alt="A public square seen exactly from above: sandstone paving in low sun, round steps where people sit, a water channel, a tree, and people walking with long shadows."></picture>
+                <p class="scene-name" aria-hidden="true">Common<br>Ground</p>
+                <i class="scene-folk" aria-hidden="true"><img src="assets/img/scenes/04-people.webp" width="529" height="1349" loading="lazy" decoding="async" alt=""></i>
+              </div>
+              <svg class="scene-cast" viewBox="-60 0 120 520" aria-hidden="true" focusable="false"><path d="M-17 20L-11 130Q-34 190-46 262Q-48 290-32 304A100 100 0 1 0 32 304Q48 290 46 262Q34 190 11 130L17 20L5 20L0 118L-5 20Z"/></svg>
+              <i class="scene-umb" aria-hidden="true"><img src="assets/img/scenes/04-umbrella.webp" width="200" height="200" loading="lazy" decoding="async" alt=""></i>
+              <div class="scene-say"><span class="scene-n" aria-hidden="true">04</span><p class="scene-line">Public spaces and the lives they bring together. Designed for many people? It belongs here.</p><p class="scene-link"><a href="#featured">Tell us about your public space <span class="arr" aria-hidden="true">→</span></a></p></div>
+            </div></div>
           </article>
           <article class="room" id="room-05" data-n="5" data-id="patina" data-floor="0" style="--mw:3.574;--top:0.098;--bot:0.911">
             <figure class="room-fig"><span class="room-mast" aria-hidden="true">PATINA</span><img src="assets/img/rooms/05-patina-800.webp" width="800" height="600" loading="lazy" decoding="async" alt="An old stone gateway with a dome, wrapped in bamboo scaffolding while a conservator repairs it."></figure>
             <span class="room-n" aria-hidden="true">05</span>
             <h4 class="room-name" tabindex="-1">Patina</h4>
-            <p class="room-line">Heritage, memory and the care of existing buildings. For work on a building that was already there.</p>
+            <p class="room-line">Heritage, memory and repair. For buildings that were here before us.</p>
             <p class="room-meta"><span>Ground floor · The place</span> <a href="#featured">Tell us about your heritage project <span class="arr" aria-hidden="true">→</span></a></p>
           </article>
         </section>
@@ -222,8 +252,13 @@ w.addEventListener("hashchange",function(){if(c.contains("is-loading")){c.add("t
             <figure class="room-fig"><span class="room-mast" aria-hidden="true">MATTER</span><img src="assets/img/rooms/07-matter-800.webp" width="800" height="600" loading="lazy" decoding="async" alt="A material yard stacked like a building: stone blocks, clay screens, bricks, timber and marble, and a maker lifting a block."></figure>
             <span class="room-n" aria-hidden="true">07</span>
             <h4 class="room-name" tabindex="-1">Matter</h4>
-            <p class="room-line">Materials, and what they make possible. Told through the buildings that use them.</p>
-            <p class="room-meta"><span>First floor · The hand</span> <a href="#featured">Architects: tell us what you built <span class="arr" aria-hidden="true">→</span></a></p>
+            <div class="scene scene-matter"><div class="scene-in">
+              <picture class="scene-pic scene-grow"><source media="(max-width:899px) and (min-height:521px),(max-aspect-ratio:5/4)" srcset="assets/img/scenes/07-block-tall.webp" width="952" height="1790"><img src="assets/img/scenes/07-block-wide.webp" width="2244" height="1228" loading="lazy" decoding="async" alt="One hollow block of fired clay, larger than the page, standing in front of a sunlit wall. The wall shows through its openings."></picture>
+              <p class="scene-name" aria-hidden="true">Matter</p>
+              <picture class="scene-cut scene-grow"><source media="(max-width:899px) and (min-height:521px),(max-aspect-ratio:5/4)" srcset="assets/img/scenes/07-cut-tall.webp" width="799" height="984"><img src="assets/img/scenes/07-cut-wide.webp" width="1190" height="933" loading="lazy" decoding="async" alt=""></picture>
+              <div class="scene-section" aria-hidden="true"><i class="scene-grow"></i></div>
+              <div class="scene-say"><span class="scene-n" aria-hidden="true">07</span><p class="scene-line">Materials, and what they make possible. Told through the buildings that use them.</p><p class="scene-link"><a href="#featured">Architects: tell us what you built <span class="arr" aria-hidden="true">→</span></a></p><p class="scene-link"><a href="#brands">Brands: request to join <span class="arr" aria-hidden="true">→</span></a></p></div>
+            </div></div>
           </article>
           <article class="room" id="room-08" data-n="8" data-id="palette" data-floor="1" style="--mw:4.177;--top:0.147;--bot:0.844">
             <figure class="room-fig"><span class="room-mast" aria-hidden="true">PALETTE</span><img src="assets/img/rooms/08-palette-800.webp" width="800" height="600" loading="lazy" decoding="async" alt="Tall sample panels of tile, clay screen, plaster, travertine, teak and brass leaning in a stone frame, with bowls of pigment."></figure>
@@ -236,7 +271,7 @@ w.addEventListener("hashchange",function(){if(c.contains("is-loading")){c.add("t
                 <button class="pin" type="button" data-pin="0" data-name="Cobalt glazed tile" data-note="One deep colour for a wall that should be remembered." aria-label="Cobalt glazed tile, sample tag" aria-expanded="false" aria-controls="tag" style="--x:31.0%;--y:50.0%"><i aria-hidden="true"></i></button>
                 <button class="pin" type="button" data-pin="1" data-name="Clay lattice block" data-note="Repeat the block to form a screen. Sunlight draws a second pattern on the floor." aria-label="Clay lattice block, sample tag" aria-expanded="false" aria-controls="tag" style="--x:39.5%;--y:52.0%"><i aria-hidden="true"></i></button>
                 <button class="pin" type="button" data-pin="2" data-name="Travertine" data-note="Open pores, warm tone. A stone that shows its age well." aria-label="Travertine, sample tag" aria-expanded="false" aria-controls="tag" style="--x:55.3%;--y:58.0%"><i aria-hidden="true"></i></button>
-                <button class="pin" type="button" data-pin="3" data-name="Teak veneer" data-note="A calm grain for doors, panels and joinery." aria-label="Teak veneer, sample tag" aria-expanded="false" aria-controls="tag" style="--x:69.7%;--y:56.0%"><i aria-hidden="true"></i></button>
+                <button class="pin" type="button" data-pin="3" data-name="Teak panel" data-note="A calm grain for doors, panels and joinery." aria-label="Teak panel, sample tag" aria-expanded="false" aria-controls="tag" style="--x:69.7%;--y:56.0%"><i aria-hidden="true"></i></button>
               </div>
               <div class="tag" id="tag" role="group" aria-label="Sample tag" hidden>
                 <p class="tag-kicker">Sample tag</p>
@@ -244,24 +279,30 @@ w.addEventListener("hashchange",function(){if(c.contains("is-loading")){c.add("t
                 <p class="tag-name" tabindex="-1">Cobalt glazed tile</p>
                 <p class="tag-note">One deep colour for a wall that should be remembered.</p>
                 <p class="tag-fine">The Dot is a planned brand place. In the digital edition, this will open the product's page.</p>
-                <a class="tag-link" href="#brands">Brands: ask about The Dot <span class="arr" aria-hidden="true">→</span></a>
+                <a class="tag-link" href="#brands">Brands: ask for The Dot <span class="arr" aria-hidden="true">→</span></a>
                 <button class="tag-close" type="button" aria-label="Close the sample tag"><span aria-hidden="true">×</span></button>
               </div>
               <ul class="pin-list">
                 <li><b>Cobalt glazed tile</b> One deep colour for a wall that should be remembered.</li>
                 <li><b>Clay lattice block</b> Repeat the block to form a screen. Sunlight draws a second pattern on the floor.</li>
                 <li><b>Travertine</b> Open pores, warm tone. A stone that shows its age well.</li>
-                <li><b>Teak veneer</b> A calm grain for doors, panels and joinery.</li>
+                <li><b>Teak panel</b> A calm grain for doors, panels and joinery.</li>
               </ul>
             </div>
-            <p class="room-meta"><span>First floor · The hand</span> <a href="#featured">Architects: tell us about your palette <span class="arr" aria-hidden="true">→</span></a></p>
+            <p class="room-meta"><span>First floor · The hand</span> <a href="#featured">Tell us about your palette <span class="arr" aria-hidden="true">→</span></a></p>
           </article>
           <article class="room" id="room-09" data-n="9" data-id="verdant" data-floor="1" style="--mw:4.766;--top:0.120;--bot:0.885">
             <figure class="room-fig"><span class="room-mast" aria-hidden="true">VERDANT</span><img src="assets/img/rooms/09-verdant-800.webp" width="800" height="600" loading="lazy" decoding="async" alt="A green pavilion of rammed earth and bamboo with a planted roof, a solar panel and a person watering a wall garden."></figure>
             <span class="room-n" aria-hidden="true">09</span>
             <h4 class="room-name" tabindex="-1">Verdant</h4>
-            <p class="room-line">Eco-friendly products, seen in the projects that use them. Used one? Tell us.</p>
-            <p class="room-meta"><span>First floor · The hand</span> <a href="#featured">Architects: tell us about your project <span class="arr" aria-hidden="true">→</span></a></p>
+            <div class="scene scene-verdant"><div class="scene-in">
+              <picture class="scene-pic scene-grow"><source media="(max-width:899px) and (min-height:521px),(max-aspect-ratio:5/4)" srcset="assets/img/scenes/09-wall-tall-640.webp 640w, assets/img/scenes/09-wall-tall-1080.webp 1080w" sizes="max(100vw,48vh)"><img src="assets/img/scenes/09-wall-1600.webp" srcset="assets/img/scenes/09-wall-1600.webp 1600w, assets/img/scenes/09-wall-2400.webp 2400w" sizes="max(100vw,162vh)" width="1600" height="1039" loading="lazy" decoding="async" alt="A wall of rammed earth in layers of red and ochre, with one deep window into a green garden, seen between the leaves of a tree."></picture>
+              <p class="scene-name" aria-hidden="true">Verdant</p>
+              <i class="scene-leaf leaf-a" aria-hidden="true"><img src="assets/img/scenes/09-leaf-1400.webp" srcset="assets/img/scenes/09-leaf-800.webp 800w, assets/img/scenes/09-leaf-1400.webp 1400w" sizes="max(56vw,44vh)" width="1400" height="788" loading="lazy" decoding="async" alt=""></i>
+              <i class="scene-leaf leaf-b" aria-hidden="true"><img src="assets/img/scenes/09-leaf-near.webp" width="1024" height="611" loading="lazy" decoding="async" alt=""></i>
+              <i class="scene-leaf leaf-c" aria-hidden="true"><img src="assets/img/scenes/09-leaf-near.webp" width="1024" height="611" loading="lazy" decoding="async" alt=""></i>
+              <div class="scene-say"><span class="scene-n" aria-hidden="true">09</span><p class="scene-line">Eco-friendly products, seen in the projects that use them.</p><p class="scene-link"><a href="#featured">Tell us about your project <span class="arr" aria-hidden="true">→</span></a></p></div>
+            </div></div>
           </article>
           <article class="room" id="room-10" data-n="10" data-id="tectonics" data-floor="1" style="--mw:5.468;--top:0.085;--bot:0.916">
             <figure class="room-fig"><span class="room-mast" aria-hidden="true">TECTONICS</span><img src="assets/img/rooms/10-tectonics-800.webp" width="800" height="600" loading="lazy" decoding="async" alt="A building corner taken apart in the air: a column, a bracket, stair treads and a clay screen, hung from a timber crane."></figure>
@@ -280,21 +321,26 @@ w.addEventListener("hashchange",function(){if(c.contains("is-loading")){c.add("t
             <figure class="room-fig"><span class="room-mast" aria-hidden="true">INTERFACE</span><img src="assets/img/rooms/11-interface-800.webp" width="800" height="600" loading="lazy" decoding="async" alt="A stone building that turns into a blue wireframe drawing on one side, with a designer and a small drawing robot."></figure>
             <span class="room-n" aria-hidden="true">11</span>
             <h4 class="room-name" tabindex="-1">Interface</h4>
-            <p class="room-line">AI and the changing tools of design. For anyone designing with a new tool.</p>
-            <p class="room-meta"><span>Second floor · The idea</span> <a href="#featured">Designing with new tools? Tell us about your work <span class="arr" aria-hidden="true">→</span></a></p>
+            <p class="room-line">AI and the changing tools of design.</p>
+            <p class="room-meta"><span>Second floor · The idea</span> <a href="#featured">Designing with one? Tell us <span class="arr" aria-hidden="true">→</span></a></p>
           </article>
           <article class="room" id="room-12" data-n="12" data-id="school" data-floor="2" style="--mw:5.423;--top:0.118;--bot:0.906">
             <figure class="room-fig"><span class="room-mast is-two" aria-hidden="true">SCHOOL OF<br>THOUGHT</span><img src="assets/img/rooms/12-school-800.webp" width="800" height="600" loading="lazy" decoding="async" alt="An open-air classroom with stepped seats built on giant books, students sketching and a teacher at a pin-up wall."></figure>
             <span class="room-n" aria-hidden="true">12</span>
             <h4 class="room-name" tabindex="-1">School of Thought</h4>
-            <p class="room-line">Teaching voices, student work and emerging ideas. Student projects count.</p>
-            <p class="room-meta"><span>Second floor · The idea</span> <a href="#featured">Students and teachers: tell us about your work <span class="arr" aria-hidden="true">→</span></a></p>
+            <div class="scene scene-school"><div class="scene-in">
+              <picture class="scene-pic"><source media="(max-width:899px),(max-aspect-ratio:5/4)" srcset="assets/img/scenes/12-slate-tall-640.webp 640w, assets/img/scenes/12-slate-tall-1080.webp 1080w" sizes="max(100vw,50vh)"><img src="assets/img/scenes/12-slate-1600.webp" srcset="assets/img/scenes/12-slate-1600.webp 1600w, assets/img/scenes/12-slate-2400.webp 2400w" sizes="max(100vw,166vh)" width="1600" height="964" loading="lazy" decoding="async" alt="A slate blackboard with a wooden ledge and three pieces of chalk. On it the construction of a round stone arch: compass arcs, centre lines, wedge stones, and one orange line that runs through the stones from foot to foot."></picture>
+              <p class="scene-name" aria-hidden="true">School of<br>Thought</p>
+              <svg class="arch" viewBox="-160 -215 320 325" aria-hidden="true" focusable="false"><path class="ar-c" style="--a:0;--d:0.1" pathLength="1" d="M-158 0H158"/><path class="ar-c" style="--a:0.06;--d:0.16" pathLength="1" d="M28.5 -172.3A215 215 0 0 0 -31 -203.6M-28.5 -172.3A215 215 0 0 1 31 -203.6M16.5 60A131 131 0 0 1 -21.6 104.9M-16.5 60A131 131 0 0 0 21.6 104.9"/><path class="ar-c" style="--a:0.18;--d:0.12" pathLength="1" d="M0 -212V-190M0 -186V-184M0 -180V-158M0 -154V-152M0 -148V-126M0 -122V-120M0 -116V-94M0 -90V-88M0 -84V-62M0 -58V-56M0 -52V-30M0 -26V-24M0 -20V2M0 6V8M0 12V34M0 38V40M0 44V66M0 70V72M0 76V98M0 102V104"/><path class="ar-c" style="--a:0.26;--d:0.14" pathLength="1" d="M100 0A100 100 0 0 1 -100 0M142 2.5A142 142 0 0 1 129.7 57.8M-142 2.5A142 142 0 0 0 -129.7 57.8"/><path class="ar-s" style="--a:0.26;--d:0.18" pathLength="1" d="M-100 0A100 100 0 0 1 100 0"/><path class="ar-s" style="--a:0.36;--d:0.2" pathLength="1" d="M-142 0A142 142 0 0 1 -17.1 -141L-18.8 -154.9A156 156 0 0 1 18.8 -154.9L17.1 -141A142 142 0 0 1 142 0"/><path class="ar-f" style="--a:0.42;--d:0.16" pathLength="1" d="M-8.7 -2.2L-97.1 -23.9M-88.5 -46.5L-8 -4.2M-6.7 -6L-74.9 -66.3M-56.8 -82.3L-5.1 -7.4M-3.2 -8.4L-35.5 -93.5M-12.1 -99.3L-1.1 -8.9M1.1 -8.9L12.1 -99.3M35.5 -93.5L3.2 -8.4M5.1 -7.4L56.8 -82.3M74.9 -66.3L6.7 -6M8 -4.2L88.5 -46.5M97.1 -23.9L8.7 -2.2"/><path class="ar-s" style="--a:0.46;--d:0.2" pathLength="1" d="M-97.1 -23.9L-137.9 -34M-125.7 -66L-88.5 -46.5M-74.9 -66.3L-106.3 -94.2M-80.7 -116.9L-56.8 -82.3M-35.5 -93.5L-50.4 -132.8M-17.1 -141L-12.1 -99.3M12.1 -99.3L17.1 -141M50.4 -132.8L35.5 -93.5M56.8 -82.3L80.7 -116.9M106.3 -94.2L74.9 -66.3M88.5 -46.5L125.7 -66M137.9 -34L97.1 -23.9"/><path class="ar-s" style="--a:0.5;--d:0.16" pathLength="1" d="M-100 0V110M-142 0V110M100 0V110M142 0V110"/><path class="ar-s" style="--a:0.6;--d:0.1" pathLength="1" d="M-142 37H-100M100 37H142M-142 74H-100M100 74H142M-142 0H-100M100 0H142"/><path class="ar-o" style="--a:0.62;--d:0.17" pathLength="1" d="M-131 110Q-124 31 -111 0L-107.3 -8.7L-103.6 -17.1L-99.9 -25.3L-96.2 -33.1L-92.5 -40.6L-88.8 -47.9L-85.1 -54.8L-81.4 -61.5L-77.7 -67.8L-74 -73.9L-70.3 -79.6L-66.6 -85.1L-62.9 -90.3L-59.2 -95.2L-55.5 -99.7L-51.8 -104L-48.1 -108L-44.4 -111.7L-40.7 -115.1L-37 -118.2L-33.3 -121L-29.6 -123.5L-25.9 -125.8L-22.2 -127.7L-18.5 -129.3L-14.8 -130.6L-11.1 -131.7L-7.4 -132.4L-3.7 -132.9L0 -133L3.7 -132.9L7.4 -132.4L11.1 -131.7L14.8 -130.6L18.5 -129.3L22.2 -127.7L25.9 -125.8L29.6 -123.5L33.3 -121L37 -118.2L40.7 -115.1L44.4 -111.7L48.1 -108L51.8 -104L55.5 -99.7L59.2 -95.2L62.9 -90.3L66.6 -85.1L70.3 -79.6L74 -73.9L77.7 -67.8L81.4 -61.5L85.1 -54.8L88.8 -47.9L92.5 -40.6L96.2 -33.1L99.9 -25.3L103.6 -17.1L107.3 -8.7Q124 31 131 110"/><path class="ar-h" style="--a:0.81;--d:0.19" pathLength="1" d="M-137.5 -19.5L-128.5 -28.5M-138 -12.5L-123.5 -27M-138.5 -5.5L-118.5 -25.5M-134.5 -3L-113 -24.5M-128 -3L-108 -23M-121.5 -3L-102.5 -22M-115 -3L-102 -16M-108.5 -3L-103 -8.5M-120.5 -69L-103 -86.5M-117.5 -65.5L-99.5 -83.5M-113.5 -63L-96 -80.5M-109 -61L-92.5 -77.5M-105 -58.5L-89 -74.5M-100.5 -56.5L-85.5 -71.5M-96 -54.5L-82 -68.5M-92 -52L-83 -61M-75 -114.5L-69 -120.5M-72.5 -110.5L-56 -127M-69.5 -107L-51 -125.5M-67 -103L-49.5 -120.5M-64.5 -99L-47.5 -116M-61.5 -95.5L-45.5 -111.5M-59 -91.5L-44 -106.5M-56.5 -87.5L-42 -102M-44.5 -93L-40.5 -97M49.5 -122L55 -127.5M45.5 -111.5L59.5 -125.5M42 -101.5L63.5 -123M41.5 -94.5L68 -121M46 -92.5L72 -118.5M50.5 -90.5L76 -116M54.5 -88L62.5 -96M81.5 -63L107 -88.5M84.5 -59.5L109.5 -84.5M87 -55.5L112.5 -81M89.5 -51.5L115 -77M101 -56.5L117.5 -73M114.5 -63.5L120 -69M101.5 -18L106.5 -23M102.5 -12.5L115 -25M103 -6.5L123.5 -27M106 -3L132.5 -29.5M112.5 -3L136 -26.5M119 -3L137 -21M125.5 -3L138 -15.5M132 -3L138.5 -9.5"/><circle class="ar-p" r="3.2"/><circle class="ar-p" cx="-100" r="2.4"/><circle class="ar-p" cx="100" r="2.4"/></svg>
+              <i class="scene-chalks" aria-hidden="true"><img src="assets/img/scenes/12-chalks.webp" width="1080" height="50" loading="lazy" decoding="async" alt=""></i>
+              <div class="scene-say"><span class="scene-n" aria-hidden="true">12</span><p class="scene-line">Teaching voices, student work and emerging ideas.</p><p class="scene-link"><a href="#featured">Student or teacher? Tell us <span class="arr" aria-hidden="true">→</span></a></p></div>
+            </div></div>
           </article>
           <article class="room" id="room-13" data-n="13" data-id="keystone" data-floor="2" style="--mw:5.1;--top:0.180;--bot:0.833">
             <figure class="room-fig"><span class="room-mast" aria-hidden="true">KEYSTONE</span><img src="assets/img/rooms/13-keystone-800.webp" width="800" height="600" loading="lazy" decoding="async" alt="A stone arch bridge joining two towers, with one orange keystone, and people meeting in the middle."></figure>
             <span class="room-n" aria-hidden="true">13</span>
             <h4 class="room-name" tabindex="-1">Keystone</h4>
-            <p class="room-line"><strong>From DezignBank</strong>, the network behind DOT.: where to find design files, the materials behind an image, and product specifications.</p>
+            <p class="room-line"><strong>DezignBank</strong> is the network behind DOT. Find design files there, the materials behind an image, and product specifications.</p>
             <div class="room-extra">
               <dl class="facts static-only">
                 <div><dt>Design files</dt><dd>CAD, 3D models and drawing details.</dd></div>
@@ -309,17 +355,20 @@ w.addEventListener("hashchange",function(){if(c.contains("is-loading")){c.add("t
             <figure class="room-fig"><span class="room-mast" aria-hidden="true">ALMANAC</span><img src="assets/img/rooms/14-almanac-800.webp" width="800" height="600" loading="lazy" decoding="async" alt="A stone sundial observatory with a steep central stair, curved marble scales and the sun directly above."></figure>
             <span class="room-n" aria-hidden="true">14</span>
             <h4 class="room-name" tabindex="-1">Almanac</h4>
-            <p class="room-line">The quarter ahead, on one page. What is open, what is being selected and what comes out next.</p>
-            <div class="room-extra">
-            </div>
-            <p class="room-meta"><span>Second floor · The idea</span> <a href="#join">Take part in Issue 01 <span class="arr" aria-hidden="true">→</span></a></p>
+            <div class="scene scene-almanac"><div class="scene-in">
+              <i class="scene-shade" aria-hidden="true"></i>
+              <svg class="dial" viewBox="-500 -500 1000 1000" aria-hidden="true" focusable="false"><path class="dl-days" d="M499 31.1L521 32.5M496.1 62L518 64.7M491.4 92.3L513 96.3M484.9 121.8L506.3 127.2M476.9 150.4L497.8 157M467.3 177.8L487.9 185.6M444.7 228.6L464.2 238.7M431.9 251.9L450.9 263M418.4 273.7L436.8 285.7M404.4 294.1L422.2 307M389.9 313L407.1 326.7M375.2 330.5L391.7 345M345.3 361.6L360.5 377.5M330.3 375.3L344.9 391.9M315.4 388L329.3 405M300.6 399.5L313.8 417.1M286 410.2L298.5 428.2M271.5 419.9L283.4 438.3M243.2 436.9L253.9 456.1M229.4 444.3L239.5 463.8M215.8 451L225.3 470.9M202.4 457.2L211.4 477.3M189.3 462.8L197.6 483.1M176.4 467.9L184.1 488.4M151.1 476.6L157.8 497.6M138.8 480.3L144.9 501.5M126.6 483.7L132.2 505M114.6 486.7L119.6 508.1M102.7 489.3L107.3 510.9M91 491.7L95 513.3M67.8 495.4L70.8 517.2M56.4 496.8L58.9 518.7M45 498L47 519.9M33.7 498.9L35.2 520.8M22.5 499.5L23.4 521.5M11.2 499.9L11.7 521.9M-11.2 499.9L-11.7 521.9M-22.5 499.5L-23.4 521.5M-33.7 498.9L-35.2 520.8M-45 498L-47 519.9M-56.4 496.8L-58.9 518.7M-67.8 495.4L-70.8 517.2M-91 491.7L-95 513.3M-102.7 489.3L-107.3 510.9M-114.6 486.7L-119.6 508.1M-126.6 483.7L-132.2 505M-138.8 480.3L-144.9 501.5M-151.1 476.6L-157.8 497.6M-176.4 467.9L-184.1 488.4M-189.3 462.8L-197.6 483.1M-202.4 457.2L-211.4 477.3M-215.8 451L-225.3 470.9M-229.4 444.3L-239.5 463.8M-243.2 436.9L-253.9 456.1M-271.5 419.9L-283.4 438.3M-286 410.2L-298.5 428.2M-300.6 399.5L-313.8 417.1M-315.4 388L-329.3 405M-330.3 375.3L-344.9 391.9M-345.3 361.6L-360.5 377.5M-375.2 330.5L-391.7 345M-389.9 313L-407.1 326.7M-404.4 294.1L-422.2 307M-418.4 273.7L-436.8 285.7M-431.9 251.9L-450.9 263M-444.7 228.6L-464.2 238.7M-467.3 177.8L-487.9 185.6M-476.9 150.4L-497.8 157M-484.9 121.8L-506.3 127.2M-491.4 92.3L-513 96.3M-496.1 62L-518 64.7M-499 31.1L-521 32.5"/><path class="dl-lines" d="M112 0L560 0M102.3 45.7L511.3 228.3M80.7 77.7L403.5 388.3M57.6 96L288.1 480.2M36.7 105.8L183.3 529.2M17.8 110.6L88.9 552.9M0 112L0 560M-17.8 110.6L-88.9 552.9M-36.7 105.8L-183.3 529.2M-57.6 96L-288.1 480.2M-80.7 77.7L-403.5 388.3M-102.3 45.7L-511.3 228.3M-112 0L-560 0"/><path class="dl-arcs" d="M200 0A200 200 0 0 1 -200 0M330 0A330 330 0 0 1 -330 0M500 0A500 500 0 0 1 -500 0"/><path class="dl-rim" d="M522 0A522 522 0 0 1 -522 0"/><g class="dl-nums"><text class="n1" x="598" y="11">1</text><text class="n2" x="430.9" y="425.6">3</text><text class="n3" x="307.7" y="523.8">4</text><text class="n9" x="195.7" y="576.1">5</text><text class="n9" x="94.9" y="601.4">6</text><text x="0" y="609">7</text><text class="n9" x="-94.9" y="601.4">8</text><text class="n9" x="-195.7" y="576.1">9</text><text class="n3" x="-307.7" y="523.8">10</text><text class="n2" x="-430.9" y="425.6">11</text><text class="n1" x="-598" y="11">13</text></g><path class="dl-stair" d="M-17 65V460H17V65Z"/><path class="dl-treads" d="M-17 74H17M-17 83H17M-17 92H17M-17 101H17M-17 110H17M-17 119H17M-17 128H17M-17 137H17M-17 146H17M-17 155H17M-17 164H17M-17 173H17M-17 182H17M-17 191H17M-17 200H17M-17 209H17M-17 218H17M-17 227H17M-17 236H17M-17 245H17M-17 254H17M-17 263H17M-17 272H17M-17 281H17M-17 290H17M-17 299H17M-17 308H17M-17 317H17M-17 326H17M-17 335H17M-17 344H17M-17 353H17M-17 362H17M-17 371H17M-17 380H17M-17 389H17M-17 398H17M-17 407H17M-17 416H17M-17 425H17M-17 434H17M-17 443H17M-17 452H17"/><circle class="dl-post" r="17"/></svg>
+              <i class="scene-sun" aria-hidden="true"></i>
+              <p class="scene-name" aria-hidden="true">Almanac</p>
+              <div class="scene-say"><span class="scene-n" aria-hidden="true">14</span><p class="scene-line">The quarter ahead, on one page: what is open and what comes out next.</p><p class="scene-link"><a href="#join">Take part in Issue 01 <span class="arr" aria-hidden="true">→</span></a></p></div>
+            </div></div>
           </article>
           <article class="room" id="room-15" data-n="15" data-id="horizon" data-floor="2" style="--mw:4.468;--top:0.114;--bot:0.902">
             <figure class="room-fig"><span class="room-mast" aria-hidden="true">HORIZON</span><img src="assets/img/rooms/15-horizon-800.webp" width="800" height="600" loading="lazy" decoding="async" alt="A rooftop lookout with a telescope and flags, one person looking out, and a very large sun behind."></figure>
             <span class="room-n" aria-hidden="true">15</span>
             <h4 class="room-name" tabindex="-1">Horizon</h4>
-            <p class="room-line">Competitions and gatherings for the design calendar. Running one? Tell the DOT. team.</p>
-            <p class="room-meta"><span>Second floor · The idea</span> <a href="#calendar">Running a competition or a gathering? Tell us <span class="arr" aria-hidden="true">→</span></a></p>
+            <p class="room-line">Competitions and gatherings for the design calendar.</p>
+            <p class="room-meta"><span>Second floor · The idea</span> <a href="#calendar">Running one? Tell us <span class="arr" aria-hidden="true">→</span></a></p>
           </article>
         </section>
       </div>
@@ -345,12 +394,11 @@ w.addEventListener("hashchange",function(){if(c.contains("is-loading")){c.add("t
       <div class="street" id="street">
         <img class="street-img" src="assets/img/street-1280.webp" srcset="assets/img/street-1280.webp 1280w, assets/img/street-1600.webp 1600w, assets/img/street-2400.webp 2400w" sizes="100vw" width="1280" height="720" loading="lazy" decoding="async" alt="The finished building beside a new one, with the same five figures at work. Illustration generated for DOT.">
         <div class="street-copy">
-          <h2>Be part of <em>Issue 01</em><b class="stop">.</b></h2>
+          <h2>The next hand <em>is yours</em><b class="stop">.</b></h2>
           <p class="street-cta">
             <a class="btn-door" href="#featured"><small>Architects, studios, students, artists</small><span>Get featured <span class="arr" aria-hidden="true">→</span></span></a>
             <a class="btn-door" href="#brands"><small>Material and product brands</small><span>Request to join <span class="arr" aria-hidden="true">→</span></span></a>
             <a class="btn-read" href="#ask"><small>Readers, students, people building a home</small><span>Get your free copy <span class="arr" aria-hidden="true">→</span></span></a>
-            <a class="btn-read btn-see" href="#sample"><span>See the sample <span class="arr" aria-hidden="true">→</span></span></a>
           </p>
         </div>
       </div>
@@ -381,7 +429,7 @@ if(c.contains("motion")&&"WebGL2RenderingContext" in window&&"IntersectionObserv
           <a data-at="4 L" href="#featured" tabindex="-1"><polygon points=""/><title>Get featured</title></a>
           <a data-at="4 R" href="#brands" tabindex="-1"><polygon points=""/><title>Request to join</title></a>
         </svg>
-        <span class="sp-tag" aria-hidden="true"><i></i><em>Your brand</em></span>
+        <span class="sp-tag" aria-hidden="true"><i></i><em>Your product</em></span>
         <a class="sp-name" aria-hidden="true" tabindex="-1" data-to="p/09-pictures/?card=school&amp;shape=story#feature-15" href="sample/p/09-pictures/?card=school&amp;shape=story#feature-15"><span>Instagram </span>story</a>
         <a class="sp-name" aria-hidden="true" tabindex="-1" data-to="p/09-pictures/?card=school&amp;shape=portrait#feature-15" href="sample/p/09-pictures/?card=school&amp;shape=portrait#feature-15"><span>Instagram </span>post</a>
         <a class="sp-name" aria-hidden="true" tabindex="-1" data-to="p/09-pictures/?card=school&amp;shape=landscape#feature-15" href="sample/p/09-pictures/?card=school&amp;shape=landscape#feature-15">LinkedIn and Facebook</a>
@@ -399,7 +447,7 @@ if(c.contains("motion")&&"WebGL2RenderingContext" in window&&"IntersectionObserv
         </div>
 
         <p class="sp-acts">
-          <a class="sp-btn" data-to="./" href="sample/">Open the sample magazine <span class="arr" aria-hidden="true">→</span></a>
+          <a class="sp-btn" data-to="./" href="sample/"><span>Open the sample<span class="sp-mag"> magazine</span></span> <span class="arr" aria-hidden="true">→</span></a>
           <a class="sp-link" href="#join">Go to Take part <span class="arr" aria-hidden="true">→</span></a>
         </p>
 
@@ -408,15 +456,17 @@ if(c.contains("motion")&&"WebGL2RenderingContext" in window&&"IntersectionObserv
             <h3>Your <em>project<b class="stop">.</b></em></h3>
             <p class="sp-ways">An <span class="nb"><a class="sp-up" data-to="p/03-take-a-seat/" href="sample/p/03-take-a-seat/">opening picture with its facts</a>,</span> <a data-to="p/04-in-pictures/" href="sample/p/04-in-pictures/">many views</a> and <span class="nb"><a data-to="p/09-pictures/" href="sample/p/09-pictures/">share cards</a>.</span></p>
           </div>
-          <picture class="sp-still"><source media="(max-width:599px) and (max-aspect-ratio:1/2)" srcset="assets/popup/art/still-1-t.webp" width="820" height="705"><source media="(max-width:599px) and (orientation:portrait)" srcset="assets/popup/art/still-1-p.webp" width="820" height="696"><source media="(max-width:899px)" srcset="assets/popup/art/still-1-s.webp" width="842" height="555"><img src="assets/popup/art/still-1.webp" width="1404" height="926" loading="lazy" decoding="async" alt="The magazine open at an architect’s feature. The tower stands up from the right page in layers of cut paper, in front of the orange sun of its own page."></picture>
+          <picture class="sp-still"><source media="(max-width:599px) and (max-aspect-ratio:1/2)" srcset="assets/popup/art/still-1-t.webp" width="820" height="705"><source media="(max-width:599px) and (orientation:portrait)" srcset="assets/popup/art/still-1-p.webp" width="820" height="696"><source media="(max-width:899px)" srcset="assets/popup/art/still-1-s.webp" width="842" height="552"><img src="assets/popup/art/still-1.webp" width="1404" height="921" loading="lazy" decoding="async" alt="The magazine open at an architect’s feature. The tower stands up from the right page in layers of cut paper, in front of the orange sun of its own page."></picture>
         </div>
 
         <div class="sp-stop" data-ink="terra">
           <div class="sp-copy">
+            <div class="sp-eyebrow sp-flat">Sample · The Courtyard</div>
             <h3>Your <em>ad<b class="stop">.</b></em></h3>
-            <p class="sp-ways"><span class="nb">Choose your space:</span> <span class="nb"><a class="sp-up" data-to="p/05-courtyard/" href="sample/p/05-courtyard/" aria-label="The Courtyard, double-page spread">Courtyard</a>,</span> <span class="nb"><a data-to="p/08-the-room/" href="sample/p/08-the-room/" aria-label="The Room, single page" data-peek="face-08-s.webp">Room</a>,</span> <span class="nb"><a data-to="p/08-the-room/#window-title" href="sample/p/08-the-room/#window-title" aria-label="The Window, half page" data-peek="face-08-window-s.webp">Window</a>,</span> <a data-to="p/07-the-dot/" href="sample/p/07-the-dot/" aria-label="The Dot, a tag on your product" data-peek="face-07-s.webp">Dot</a> or <span class="nb"><a data-to="p/10-the-facade/" href="sample/p/10-the-facade/" aria-label="The Façade, outside back cover" data-peek="face-10-s.webp">Façade</a>.</span></p>
+            <p class="sp-ways"><span class="nb">Choose your space:</span> <span class="nb"><a class="sp-up" data-to="p/05-courtyard/" href="sample/p/05-courtyard/" aria-label="The Courtyard, double-page spread">Courtyard</a>,</span> <span class="nb"><a data-to="p/08-the-room/" href="sample/p/08-the-room/" aria-label="The Room, full page" data-peek="face-08-s.webp">Room</a>,</span> <span class="nb"><a data-to="p/08-the-room/#window-title" href="sample/p/08-the-room/#window-title" aria-label="The Window, half page" data-peek="face-08-window-s.webp">Window</a>,</span> <a data-to="p/07-the-dot/" href="sample/p/07-the-dot/" aria-label="The Dot, a tag on your product" data-peek="face-07-s.webp">Dot</a> or <span class="nb"><a data-to="p/10-the-facade/" href="sample/p/10-the-facade/" aria-label="The Façade, outside back cover" data-peek="face-10-s.webp">Façade</a>.</span></p>
           </div>
-          <picture class="sp-still"><source media="(max-width:599px) and (max-aspect-ratio:1/2)" srcset="assets/popup/art/still-2-t.webp" width="820" height="685"><source media="(max-width:599px) and (orientation:portrait)" srcset="assets/popup/art/still-2-p.webp" width="820" height="617"><source media="(max-width:899px)" srcset="assets/popup/art/still-2-s.webp" width="842" height="508"><img src="assets/popup/art/still-2.webp" width="1404" height="847" loading="lazy" decoding="async" alt="The magazine open at The Courtyard, a brand’s double page. Walls, stairs and a tree stand up across both pages, and the sun rises behind the arcade."></picture>
+          <picture class="sp-still"><source media="(max-width:599px) and (max-aspect-ratio:1/2)" srcset="assets/popup/art/still-2-t.webp" width="820" height="759"><source media="(max-width:599px) and (orientation:portrait)" srcset="assets/popup/art/still-2-p.webp" width="820" height="636"><source media="(max-width:899px)" srcset="assets/popup/art/still-2-s.webp" width="842" height="658"><img src="assets/popup/art/still-2.webp" width="1404" height="1097" loading="lazy" decoding="async" alt="The magazine open at The Courtyard, a brand’s double page, with the words Your brand. A sunlit courtyard with a cane chair and a screen of clay blocks stands up from both pages, and one large block has stepped out of the screen."></picture>
+          <div class="sp-on" aria-hidden="true"><div><span class="sp-tag"><i></i><em>Your product</em></span></div></div>
         </div>
 
         <div class="sp-stop">
@@ -449,6 +499,7 @@ scrollTo(0,Math.round(r.top+pageYOffset+q*(r.height-innerHeight)))})(document.ge
 
   
   <link rel="stylesheet" href="css/take-part.css">
+  <link rel="stylesheet" href="css/ending.css">
   <section id="join" aria-labelledby="join-title">
     <h2 class="vh" id="join-title" tabindex="-1">Take part in Issue 01</h2>
 
@@ -459,21 +510,22 @@ scrollTo(0,Math.round(r.top+pageYOffset+q*(r.height-innerHeight)))})(document.ge
         <a href="#brands" id="tpTabBrand" data-side="brands"><small>For your brand</small><span>I make<b class="stop" aria-hidden="true">.</b></span></a>
       </nav>
       <p class="tp-where" data-panel="featured"><span>DOT. Magazine, architecture and design.</span> <span>Issue 01, planned for 2027.</span></p>
-      <p class="tp-where" data-panel="brands"><span>Five places in DOT. Magazine, Issue 01.</span> <span>Planned for 2027. Backed by DezignBank.</span></p>
+      <p class="tp-where" data-panel="brands"><span>Five kinds of place in DOT. Magazine, Issue 01.</span> <span>Planned for 2027. Backed by <a href="#room-13">DezignBank</a>.</span></p>
 
       
       <div class="tp-stage" id="tpStage">
         <i class="tp-probe" id="tpProbe" aria-hidden="true"></i>
+        <p class="tp-done" aria-hidden="true"><b>Your draft is ready<i class="stop">.</i></b> <span>Nothing is sent until you send it.</span></p>
         <div class="tp-book" id="tpBook" role="img" aria-label="Sample pages of the magazine">
           <i class="tp-shadow tp-sh-l" aria-hidden="true"></i><i class="tp-shadow tp-sh-r" aria-hidden="true"></i>
           <i class="tp-edge tp-edge-l" aria-hidden="true"></i><i class="tp-edge tp-edge-r" aria-hidden="true"></i>
 
           <div class="tp-spread" data-id="cover" data-closed="front">
-            <div class="tp-pg r tp-pg-cover"><img class="tp-full" src="assets/img/take-part/cover-building-800.webp" width="800" height="1000" alt="" loading="lazy" decoding="async"><img class="tp-cover-logo" src="assets/logo/dot-logo.svg" width="280" height="66" alt=""><span class="tp-cover-no">Issue 01 · 2027</span></div>
+            <div class="tp-pg r tp-pg-cover"><img class="tp-full" src="assets/img/take-part/cover-building-800.webp" width="800" height="1000" alt="" loading="lazy" decoding="async"><img class="tp-cover-logo" src="assets/logo/dot-logo.svg" width="280" height="66" alt=""><div class="tp-nmbox"><span class="tp-nm" data-who="cover"></span></div><span class="tp-smp">Sample</span><span class="tp-cover-no">Issue 01<span> · 2027</span></span></div>
           </div>
 
           <div class="tp-spread" data-id="house">
-            <div class="tp-pg l tp-pg-open" data-ground="sand"><img class="tp-cut" src="assets/img/rooms/01-portrait-800.webp" width="800" height="600" alt="" loading="lazy" decoding="async"><p class="tp-folio-l"><span>Sample</span></p></div>
+            <div class="tp-pg l tp-pg-open" data-ground="sand"><img class="tp-cut" loading="lazy" src="assets/img/rooms/01-portrait-800.webp" width="800" height="600" alt="" decoding="async"><p class="tp-folio-l"><span>Sample</span></p></div>
             <div class="tp-pg r tp-pg-facts">
               <p class="tp-run"><span class="tp-run-room"><span class="tp-rn">Room 01 · </span>Portrait</span><span>Sample</span></p>
               <div class="tp-nmbox"><span class="tp-nm" data-who="name">Your name</span></div>
@@ -506,17 +558,12 @@ scrollTo(0,Math.round(r.top+pageYOffset+q*(r.height-innerHeight)))})(document.ge
           </div>
 
           <div class="tp-spread" data-id="dot">
-            <div class="tp-pg l tp-pg-read">
-              <p class="tp-run"><span>Palette</span><span>Sample</span></p>
-              <p class="tp-ask">An architect’s moodboard.</p>
-              <img class="tp-cut" src="assets/img/rooms/08-palette-800.webp" width="800" height="600" alt="" loading="lazy" decoding="async">
-              <div class="tp-lines" aria-hidden="true"><i></i><i></i></div>
-            </div>
-            <div class="tp-pg r tp-pg-mood"><img class="tp-mood" src="assets/img/take-part/moodboard-1800.webp" srcset="assets/img/take-part/moodboard-900.webp 900w, assets/img/take-part/moodboard-1800.webp 1800w" sizes="68vw" width="1800" height="1200" alt="" loading="lazy" decoding="async"><i class="tp-thread"></i><i class="tp-orange-dot"></i><div class="tp-tag"><span class="tp-tag-k">Sample tag</span><div class="tp-nmbox"><span class="tp-nm" data-who="brand">Your brand</span></div></div></div>
+            <div class="tp-pg l tp-pg-mood"><img class="tp-mood" src="assets/img/take-part/moodboard-1800.webp" srcset="assets/img/take-part/moodboard-900.webp 900w, assets/img/take-part/moodboard-1800.webp 1800w" sizes="(max-width: 699px) 68vw, 60vw" width="1800" height="1200" alt="" loading="lazy" decoding="async"><i class="tp-mood-dim"></i><p class="tp-ask">An architect’s moodboard.</p><span class="tp-smp">Sample</span></div>
+            <div class="tp-pg r tp-pg-mood"><img class="tp-mood" src="assets/img/take-part/moodboard-1800.webp" srcset="assets/img/take-part/moodboard-900.webp 900w, assets/img/take-part/moodboard-1800.webp 1800w" sizes="(max-width: 699px) 68vw, 60vw" width="1800" height="1200" alt="" loading="lazy" decoding="async"><i class="tp-mood-dim"></i><i class="tp-thread"></i><i class="tp-orange-dot"></i><div class="tp-tag"><span class="tp-tag-k">Sample tag</span><div class="tp-nmbox"><span class="tp-nm" data-who="brand">Your brand</span></div></div></div>
           </div>
 
           <div class="tp-spread" data-id="facade" data-closed="back">
-            <div class="tp-pg l tp-pg-back"><div class="tp-flat"><img src="assets/img/take-part/back-cover-1122.webp" srcset="assets/img/take-part/back-cover-640.webp 640w, assets/img/take-part/back-cover-1122.webp 1122w" sizes="(max-width: 699px) 49vw, 48vw" width="1122" height="1402" alt="" loading="lazy" decoding="async"><i class="tp-ink-blue"></i></div><div class="tp-nmbox"><span class="tp-nm" data-low=".9" data-who="brand">Your brand</span></div><span class="tp-smp">Sample</span></div>
+            <div class="tp-pg l tp-pg-back"><img class="tp-full" src="assets/img/take-part/facade-tile-1200.webp" srcset="assets/img/take-part/facade-tile-640.webp 640w, assets/img/take-part/facade-tile-1200.webp 1200w" sizes="(max-width: 699px) 49vw, 34vw" width="1200" height="1600" alt="" loading="lazy" decoding="async"><div class="tp-nmbox"><span class="tp-nm" data-low=".9" data-who="brand">Your brand</span></div><span class="tp-smp">Sample</span></div>
           </div>
         </div>
       </div>
@@ -527,27 +574,27 @@ scrollTo(0,Math.round(r.top+pageYOffset+q*(r.height-innerHeight)))})(document.ge
         <h3 class="vh tp-h" id="tpWorkTitle" tabindex="-1">I design: get featured</h3>
         <p class="tp-vow">Good work is published free. <em>It cannot be bought</em><b class="stop">.</b></p>
         <form class="tp-form" id="tpFormWork" novalidate>
-          <p class="tp-field tp-field-name"><label for="tpName">Type your name or studio</label><input id="tpName" type="text" data-key="name" maxlength="100" autocomplete="name" autocapitalize="words" spellcheck="false" enterkeyhint="next" placeholder="Your name" aria-required="true" aria-describedby="tpNameErr"><span class="tp-err" id="tpNameErr" role="alert" hidden>Type your name first. It is all we need to start.</span></p>
+          <p class="tp-field tp-field-name"><label for="tpName">Type your name or studio</label><input id="tpName" type="text" data-key="name" maxlength="100" autocomplete="name" autocapitalize="words" spellcheck="false" enterkeyhint="next" placeholder="Your name" aria-required="true" aria-describedby="tpNameErr"><span class="tp-err" id="tpNameErr" role="alert" hidden>Type your name first.</span></p>
           <div class="tp-kinds"><p class="tp-from" id="tpFromWork" hidden><span class="tp-from-t"></span><button type="button" class="tp-from-x"><span aria-hidden="true">×</span></button></p>
             <fieldset><legend>What kind of work?<span class="vh"> Optional. Choose it again to take it away.</span></legend>
             <div class="tp-kind-row" id="tpKinds">
               <label><input type="radio" name="tp-kind" value="house"><span>House</span></label>
               <label><input type="radio" name="tp-kind" value="interior"><span>Interior</span></label>
               <label><input type="radio" name="tp-kind" value="landscape"><span>Landscape</span></label>
+              <label><input type="radio" name="tp-kind" value="art"><span>Art</span></label>
               <label><input type="radio" name="tp-kind" value="public"><span>Public space</span></label>
               <label><input type="radio" name="tp-kind" value="heritage"><span>Heritage</span></label>
-              <label><input type="radio" name="tp-kind" value="art"><span>Art</span></label>
               <label><input type="radio" name="tp-kind" value="student"><span>Student work</span></label>
-            </div><button class="tp-kinds-on" type="button" tabindex="-1" aria-hidden="true" hidden>→</button></fieldset></div>
+            </div></fieldset></div>
           <div class="tp-pair">
             <p class="tp-field"><label for="tpCity">City</label><input id="tpCity" type="text" data-key="city" maxlength="40" autocomplete="address-level2" autocapitalize="words" spellcheck="false" enterkeyhint="next" placeholder="Optional"></p>
             <p class="tp-field"><label for="tpLine">The work, in one line</label><input id="tpLine" type="text" data-key="about" maxlength="90" autocomplete="off" enterkeyhint="send" placeholder="Optional"></p>
           </div>
           <div class="tp-send">
-            <a class="btn" data-send="wa" href="https://wa.me/918796689847?text=Hello%20DOT.%20Magazine%2C%20I%20would%20like%20to%20tell%20you%20about%20a%20project%20for%20Issue%2001.%0AName%3A%20%0ACity%3A%20%0AAbout%20the%20work%3A%20" target="_blank" rel="noopener">Tell us on WhatsApp <span class="ext" aria-hidden="true">↗</span><span class="vh"> (opens in a new tab)</span></a>
-            <a class="tp-mail" data-send="mail" href="mailto:dot.magazine@dezignbank.com?subject=A%20project%20for%20DOT.%20Magazine%2C%20Issue%2001&amp;body=Hello%20DOT.%20Magazine%2C%20I%20would%20like%20to%20tell%20you%20about%20a%20project%20for%20Issue%2001.%0AName%3A%20%0ACity%3A%20%0AAbout%20the%20work%3A%20">or by email</a>
+            <a class="btn" data-send="wa" href="https://wa.me/918796689847?text=Hello%20DOT.%20Magazine%2C%20I%20would%20like%20to%20tell%20you%20about%20a%20project%20for%20Issue%2001.%0AName%3A%20%0ACity%3A%20%0AAbout%20the%20work%3A%20%0APhotographs%20or%20a%20link%3A%20" target="_blank" rel="noopener">Tell us on WhatsApp <span class="ext" aria-hidden="true">↗</span><span class="vh"> (opens in a new tab)</span></a>
+            <a class="tp-mail" data-send="mail" href="mailto:dot.magazine@dezignbank.com?subject=A%20project%20for%20DOT.%20Magazine%2C%20Issue%2001&amp;body=Hello%20DOT.%20Magazine%2C%20I%20would%20like%20to%20tell%20you%20about%20a%20project%20for%20Issue%2001.%0AName%3A%20%0ACity%3A%20%0AAbout%20the%20work%3A%20%0APhotographs%20or%20a%20link%3A%20">or by email</a>
           </div>
-          <p class="tp-note" role="status" data-wa="WhatsApp opens with your draft. Nothing is sent until you send it." data-mail="Your mail app opens with your draft. Nothing is sent until you send it.">Opens a draft. Nothing is sent until you send it.</p>
+          <p class="tp-note" role="status" data-wa="WhatsApp opens with your draft. Add photographs or a link. Nothing is sent until you send it." data-mail="Your mail app opens with your draft. Add photographs or a link. Nothing is sent until you send it.">Opens a WhatsApp draft. Add photographs or a link. Nothing is sent until you send it.</p>
           <a class="tp-more needs-js" href="#tpSteps">See the four steps</a>
           <p class="tp-out" hidden><span>Did it not open?</span> <a class="tp-again" href="https://wa.me/918796689847" target="_blank" rel="noopener">Open it again<span class="vh"> (opens in a new tab)</span></a> <button class="tp-copy" type="button" data-done="Copied. Paste it where you like.">Copy the message</button></p>
         </form>
@@ -562,17 +609,18 @@ scrollTo(0,Math.round(r.top+pageYOffset+q*(r.height-innerHeight)))})(document.ge
           <p class="tp-from" id="tpFromBrand" hidden><span class="tp-from-t"></span><button type="button" class="tp-from-x"><span aria-hidden="true">×</span></button></p>
           <fieldset class="tp-places"><legend class="vh">Choose a place in the magazine</legend>
             <label class="tp-place"><input type="radio" name="tp-place" value="courtyard" checked><span class="tp-p-in"><svg viewBox="0 0 48 34" aria-hidden="true"><path class="tp-y" d="M2 2h22v30H2zM24 2h22v30H24z"/><path class="tp-o" d="M2 2h22v30H2zM24 2h22v30H24z"/></svg><b><span class="tp-the">The </span>Courtyard</b><small>Double-page spread</small></span></label>
-            <label class="tp-place"><input type="radio" name="tp-place" value="room"><span class="tp-p-in"><svg viewBox="0 0 48 34" aria-hidden="true"><path class="tp-y" d="M24 2h22v30H24z"/><path class="tp-o" d="M2 2h22v30H2zM24 2h22v30H24z"/></svg><b><span class="tp-the">The </span>Room</b><small>Single page</small></span></label>
+            <label class="tp-place"><input type="radio" name="tp-place" value="room"><span class="tp-p-in"><svg viewBox="0 0 48 34" aria-hidden="true"><path class="tp-y" d="M24 2h22v30H24z"/><path class="tp-o" d="M2 2h22v30H2zM24 2h22v30H24z"/></svg><b><span class="tp-the">The </span>Room</b><small>Full page</small></span></label>
             <label class="tp-place"><input type="radio" name="tp-place" value="window"><span class="tp-p-in"><svg viewBox="0 0 48 34" aria-hidden="true"><path class="tp-y" d="M24 17h22v15H24z"/><path class="tp-o" d="M2 2h22v30H2zM24 2h22v30H24zM24 17h22"/></svg><b><span class="tp-the">The </span>Window</b><small>Half page</small></span></label>
             <label class="tp-place"><input type="radio" name="tp-place" value="dot"><span class="tp-p-in"><svg viewBox="0 0 48 34" aria-hidden="true"><circle class="tp-y tp-y-dot" cx="35" cy="15" r="4.6"/><path class="tp-o" d="M2 2h22v30H2zM24 2h22v30H24z"/></svg><b><span class="tp-the">The </span>Dot</b><small>Tag in a moodboard</small></span></label>
             <label class="tp-place"><input type="radio" name="tp-place" value="facade"><span class="tp-p-in"><svg viewBox="0 0 48 34" aria-hidden="true"><path class="tp-y" d="M13 2h22v30H13z"/><path class="tp-o" d="M13 2h22v30H13zM38 4v28"/></svg><b><span class="tp-the">The </span>Façade</b><small>Outside back cover</small></span></label>
           </fieldset>
           <p class="tp-say needs-js" id="tpSay" aria-live="polite"><span class="tp-say-t">Both facing pages are yours: your product at scale and the space it transforms.</span> <span class="tp-say-k"><span class="tp-say-f">Double-page spread · </span><span class="tp-say-m">Print and digital</span></span></p>
           <div class="tp-send">
-            <a class="btn" data-send="wa" href="https://wa.me/918796689847?text=Hello%20DOT.%20Magazine%2C%20we%20would%20like%20to%20request%20to%20join%20Issue%2001.%0ABrand%3A%20%0APlace%20we%20ask%20about%3A%20%0AProduct%20photo%20or%20link%3A%20" target="_blank" rel="noopener"><span>Ask about <span class="needs-js" data-ask>The Courtyard</span><span class="tp-plain">a place</span></span> <span class="ext" aria-hidden="true">↗</span><span class="vh"> on WhatsApp (opens in a new tab)</span></a>
+            <a class="btn" data-send="wa" href="https://wa.me/918796689847?text=Hello%20DOT.%20Magazine%2C%20we%20would%20like%20to%20request%20to%20join%20Issue%2001.%0ABrand%3A%20%0APlace%20we%20ask%20about%3A%20%0AProduct%20photo%20or%20link%3A%20" target="_blank" rel="noopener"><span>Ask for <span class="needs-js" data-ask>The Courtyard</span><span class="tp-plain">a place</span></span> <span class="ext" aria-hidden="true">↗</span><span class="vh"> on WhatsApp (opens in a new tab)</span></a>
             <a class="tp-mail" data-send="mail" href="mailto:dot.magazine@dezignbank.com?subject=Request%20to%20join%20DOT.%20Magazine%2C%20Issue%2001&amp;body=Hello%20DOT.%20Magazine%2C%20we%20would%20like%20to%20request%20to%20join%20Issue%2001.%0ABrand%3A%20%0APlace%20we%20ask%20about%3A%20%0AProduct%20photo%20or%20link%3A%20">or by email</a>
           </div>
           <p class="tp-note" role="status" data-wa="WhatsApp opens with your draft. Add one product photo or a link. Nothing is sent until you send it." data-mail="Your mail app opens with your draft. Add one product photo or a link. Nothing is sent until you send it.">Opens a WhatsApp draft. Add one product photo or a link. Nothing is sent until you send it.</p>
+          <a class="tp-more" data-to="p/07-the-dot/blue-squares/" href="sample/p/07-the-dot/blue-squares/" target="_blank" rel="opener">See one tile four ways in the sample&nbsp;<span class="ext" aria-hidden="true">↗</span><span class="vh"> (opens in a new tab)</span></a>
           <p class="tp-out" hidden><span>Did it not open?</span> <a class="tp-again" href="https://wa.me/918796689847" target="_blank" rel="noopener">Open it again<span class="vh"> (opens in a new tab)</span></a> <button class="tp-copy" type="button" data-done="Copied. Paste it where you like.">Copy the message</button></p>
         </form>
         <p class="tp-vow">Editorial space is never <em>for sale</em><b class="stop">.</b></p>
@@ -582,15 +630,15 @@ scrollTo(0,Math.round(r.top+pageYOffset+q*(r.height-innerHeight)))})(document.ge
       <div class="tp-under" data-panel="featured">
         <p class="tp-under-k">One project becomes (see the sample)</p>
         <ul class="tp-gets">
-          <li><a data-to="p/03-take-a-seat/" href="sample/p/03-take-a-seat/" target="_blank" rel="noopener">an opening picture<span class="vh"> (sample, opens in a new tab)</span></a></li>
-          <li><a data-to="p/04-in-pictures/" href="sample/p/04-in-pictures/" target="_blank" rel="noopener">many views<span class="vh"> (sample, opens in a new tab)</span></a></li>
-          <li><a data-to="p/09-pictures/" href="sample/p/09-pictures/" target="_blank" rel="noopener">share cards<span class="vh"> (sample, opens in a new tab)</span></a></li>
-          <li><a data-to="p/04-in-pictures/tower/" href="sample/p/04-in-pictures/tower/" target="_blank" rel="noopener">its own link<span class="vh"> (sample, opens in a new tab)</span></a></li>
+          <li><a data-to="p/03-take-a-seat/" href="sample/p/03-take-a-seat/" target="_blank" rel="opener">an opening picture<span class="vh"> (sample, opens in a new tab)</span></a></li>
+          <li><a data-to="p/04-in-pictures/" href="sample/p/04-in-pictures/" target="_blank" rel="opener">many views<span class="vh"> (sample, opens in a new tab)</span></a></li>
+          <li><a data-to="p/09-pictures/" href="sample/p/09-pictures/" target="_blank" rel="opener">share cards<span class="vh"> (sample, opens in a new tab)</span></a></li>
+          <li><a data-to="p/04-in-pictures/tower/" href="sample/p/04-in-pictures/tower/" target="_blank" rel="opener">its own link<span class="vh"> (sample, opens in a new tab)</span></a></li>
         </ul>
       </div>
       <dl class="tp-under tp-reach" data-panel="brands">
-        <div><dt>Planned in digital</dt><dd><b>50,000+</b><span class="tp-wide">studios, colleges and architects across the industry</span><span class="tp-thin">studios, colleges, architects</span></dd></div>
-        <div><dt>Planned in print, up to</dt><dd><b>2,000</b><span class="tp-wide">copies, sent free to senior architects and top colleges</span><span class="tp-thin">free copies to senior architects, top colleges</span></dd></div>
+        <div><dt>Planned in digital<span>, by mailing list and digital channels</span></dt> <dd><b>50,000+</b> <span class="tp-who">architects, studios and colleges</span></dd></div>
+        <div><dt>Planned in print, up to</dt> <dd><b>2,000</b> <span class="tp-who"><span>copies,</span> sent free</span></dd></div>
       </dl>
     </div>
 
@@ -600,12 +648,49 @@ scrollTo(0,Math.round(r.top+pageYOffset+q*(r.height-innerHeight)))})(document.ge
       <div>
         <h3 id="tpSteps" tabindex="-1">Four steps <em>to being published</em><b class="stop">.</b></h3>
         <ol class="tp-steps">
-          <li><b>1</b><p><strong>Send your name,</strong> your city and one line about the work. We reply with how to submit it.</p></li>
-          <li><b>2</b><div><small>Month one</small><p><strong>Submit on DezignBank,</strong> the network behind DOT. <a class="link-arrow" id="account" href="https://app.dezignbank.com/signup?onboarding_source=dot-magazine&amp;utm_source=dot-magazine&amp;utm_medium=website&amp;utm_campaign=dot-magazine&amp;utm_content=get-featured" target="_blank" rel="noopener">Open a free account <span class="ext" aria-hidden="true">↗</span><span class="vh"> (opens in a new tab)</span></a></p></div></li>
+          <li><b>1</b><div><small>Now</small><p><strong>Send your name,</strong> your city and one line about the work. We reply within 1 day.</p>
+            <div class="tp-twice needs-js">
+              <a class="btn" id="tpTwiceWork" href="https://wa.me/918796689847?text=Hello%20DOT.%20Magazine%2C%20I%20would%20like%20to%20tell%20you%20about%20a%20project%20for%20Issue%2001.%0AName%3A%20%0ACity%3A%20%0AAbout%20the%20work%3A%20%0APhotographs%20or%20a%20link%3A%20" target="_blank" rel="noopener">Tell us on WhatsApp <span class="ext" aria-hidden="true">↗</span><span class="vh"> (opens in a new tab)</span></a>
+              <p class="tp-note" id="tpTwiceWorkNote" role="status"></p>
+            </div>
+          </div></li>
+          <li><b>2</b><div><small>After we reply, month one</small><p><strong>Submit on DezignBank,</strong> the network behind DOT.</p>
+            <p class="tp-have"><strong>Have ready:</strong> your own work, built or unbuilt; the rights to its drawings and photographs; high-resolution images; a short description. Student work and artworks count as projects.</p>
+            <p class="tp-later"><a id="account" href="https://app.dezignbank.com/signup?onboarding_source=dot-magazine&amp;utm_source=dot-magazine&amp;utm_medium=website&amp;utm_campaign=dot-magazine&amp;utm_content=get-featured" target="_blank" rel="noopener">Open a free account <span class="ext" aria-hidden="true">↗</span><span class="vh"> (opens in a new tab)</span></a></p></div></li>
           <li><b>3</b><div><small>Month two</small><p><strong>The DOT. team selects.</strong></p></div></li>
-          <li><b>4</b><div><small>Month three</small><p><strong>Selected work is published in your name.</strong> It stays in the free archive.</p></div></li>
+          <li><b>4</b><div><small>Month three</small><p><strong>Selected work will be published in your name<span id="tpYoursEnd">.</span></strong> <b class="tp-yours" id="tpYours" hidden></b> It will stay in the free archive.</p></div></li>
         </ol>
-        <p class="tp-ready"><strong>Have ready:</strong> your own work, built or unbuilt; the rights to its drawings and photographs; high-resolution images; a short description. Student work and artworks count as projects.</p>
+      </div>
+    </div>
+
+    
+    <div class="tp-wall needs-js" id="tpWall" data-panel="featured">
+      <h3 class="tp-wall-h" aria-label="Five places for your brand"><span>Five places for</span> <span class="tp-wall-in"><span class="tp-wall-field" data-v="your brand"><input id="tpWallName" type="text" size="1" maxlength="100" autocomplete="organization" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="your brand"></span><b class="stop" aria-hidden="true">.</b><label for="tpWallName">Type your brand</label></span></h3>
+      <div class="tp-wall-set">
+      <ul class="tp-wall-row">
+        <li class="is-wide"><a href="#brands" data-place="courtyard">
+          <div class="tp-wall-pages" aria-hidden="true"><div class="tp-pg l tp-pg-photo"><img class="tp-across" src="assets/img/take-part/open-spread-900.webp" srcset="assets/img/take-part/open-spread-900.webp 900w, assets/img/take-part/open-spread-1536.webp 1536w" sizes="(max-width: 1079px) 100vw, 40vw" width="1536" height="1024" alt="" loading="lazy" decoding="async"><i class="tp-dusk"></i></div><div class="tp-pg r tp-pg-photo"><img class="tp-across" src="assets/img/take-part/open-spread-900.webp" srcset="assets/img/take-part/open-spread-900.webp 900w, assets/img/take-part/open-spread-1536.webp 1536w" sizes="(max-width: 1079px) 100vw, 40vw" width="1536" height="1024" alt="" loading="lazy" decoding="async"><i class="tp-dusk"></i><div class="tp-nmbox"><span class="tp-nm" data-who="brand">Your brand</span></div><span class="tp-smp">Sample</span></div></div>
+          <b>The Courtyard</b> <small>Double-page spread</small> <small>Print and digital</small></a></li>
+        <li><a href="#brands" data-place="room">
+          <div class="tp-wall-pages" aria-hidden="true"><div class="tp-pg r tp-pg-product"><img class="tp-full" src="assets/img/take-part/clay-block-640.webp" srcset="assets/img/take-part/clay-block-640.webp 640w, assets/img/take-part/clay-block-1086.webp 1086w" sizes="(max-width: 1079px) 50vw, 20vw" width="1086" height="1448" alt="" loading="lazy" decoding="async"><div class="tp-nmbox"><span class="tp-nm" data-low=".86" data-who="brand">Your brand</span></div><span class="tp-smp">Sample</span></div></div>
+          <b>The Room</b> <small>Full page</small> <small>Print and digital</small></a></li>
+        <li><a href="#brands" data-place="window">
+          <div class="tp-wall-pages" aria-hidden="true"><div class="tp-pg r tp-pg-half"><div class="tp-half-top"><p class="tp-ask">The intelligence of building.</p><div class="tp-lines"><i></i><i></i></div></div><div class="tp-half-ad"><div class="tp-nmbox"><span class="tp-nm" data-who="brand">Your brand</span></div><span class="tp-smp">Sample</span><span class="tp-tile"><img src="assets/img/take-part/blue-tile-704.webp" width="704" height="1200" alt="" loading="lazy" decoding="async"></span></div></div></div>
+          <b>The Window</b> <small>Half page</small> <small>Print and digital</small></a></li>
+        <li><a href="#brands" data-place="dot">
+          <div class="tp-wall-pages" aria-hidden="true"><div class="tp-pg r tp-pg-mood"><img class="tp-mood" src="assets/img/take-part/moodboard-900.webp" srcset="assets/img/take-part/moodboard-900.webp 900w, assets/img/take-part/moodboard-1800.webp 1800w" sizes="(max-width: 1079px) 90vw, 36vw" width="1800" height="1200" alt="" loading="lazy" decoding="async"><i class="tp-mood-dim"></i><i class="tp-thread"></i><i class="tp-orange-dot"></i><div class="tp-tag"><span class="tp-tag-k">Sample tag</span><div class="tp-nmbox"><span class="tp-nm" data-who="brand">Your brand</span></div></div></div></div>
+          <b>The Dot</b> <small>Tag in a moodboard</small> <small>Digital only</small></a></li>
+        <li><a href="#brands" data-place="facade">
+          <div class="tp-wall-pages" aria-hidden="true"><div class="tp-pg l tp-pg-back"><img class="tp-full" src="assets/img/take-part/facade-tile-640.webp" srcset="assets/img/take-part/facade-tile-640.webp 640w, assets/img/take-part/facade-tile-1200.webp 1200w" sizes="(max-width: 1079px) 50vw, 20vw" width="1200" height="1600" alt="" loading="lazy" decoding="async"><div class="tp-nmbox"><span class="tp-nm" data-low=".9" data-who="brand">Your brand</span></div><span class="tp-smp">Sample</span></div></div>
+          <b>The Façade</b> <small>Outside back cover</small> <small>Print and digital</small></a></li>
+      </ul>
+      <div class="tp-wall-foot">
+        <dl class="tp-wall-reach">
+          <div><dt>Planned in digital<span>, by mailing list and digital channels</span></dt> <dd><b>50,000+</b> <span class="tp-who">architects, studios and colleges</span></dd></div>
+          <div><dt>Planned in print, up to</dt> <dd><b>2,000</b> <span class="tp-who">copies, sent free</span></dd></div>
+        </dl>
+        <a class="btn" href="#brands">Request to join <span class="arr" aria-hidden="true">→</span></a>
+      </div>
       </div>
     </div>
 
@@ -615,14 +700,14 @@ scrollTo(0,Math.round(r.top+pageYOffset+q*(r.height-innerHeight)))})(document.ge
         <h3>Three steps <em>to your place</em><b class="stop">.</b></h3>
         <ol class="tp-steps">
           <li><b>1</b><p><strong>Send one product photo</strong> or a link.</p></li>
-          <li><b>2</b><p><strong>Not sure?</strong> We help you choose.</p></li>
-          <li><b>3</b><p><strong>We confirm</strong> availability and placement.</p></li>
+          <li><b>2</b><p><strong>We reply within 1 day.</strong> Not sure which place? We help you choose.</p></li>
+          <li><b>3</b><p><strong>We confirm</strong> availability and your place in Issue 01. Planned: three editions, one each quarter, then monthly.</p></li>
         </ol>
         <div class="tp-twice needs-js">
-          <a class="btn" id="tpTwice" href="https://wa.me/918796689847?text=Hello%20DOT.%20Magazine%2C%20we%20would%20like%20to%20request%20to%20join%20Issue%2001.%0ABrand%3A%20%0APlace%20we%20ask%20about%3A%20%0AProduct%20photo%20or%20link%3A%20" target="_blank" rel="noopener"><span>Ask about <span data-ask>The Courtyard</span></span> <span class="ext" aria-hidden="true">↗</span><span class="vh"> on WhatsApp (opens in a new tab)</span></a>
+          <a class="btn" id="tpTwice" href="https://wa.me/918796689847?text=Hello%20DOT.%20Magazine%2C%20we%20would%20like%20to%20request%20to%20join%20Issue%2001.%0ABrand%3A%20%0APlace%20we%20ask%20about%3A%20%0AProduct%20photo%20or%20link%3A%20" target="_blank" rel="noopener"><span>Ask for <span data-ask>The Courtyard</span></span> <span class="ext" aria-hidden="true">↗</span><span class="vh"> on WhatsApp (opens in a new tab)</span></a>
           <p class="tp-note" id="tpTwiceNote" role="status"></p>
         </div>
-        <p class="tp-ready"><a class="link-arrow" id="tpSee" data-to="p/05-courtyard/" href="sample/p/05-courtyard/" target="_blank" rel="noopener">See <span>The Courtyard</span> in the sample <span class="ext" aria-hidden="true">↗</span><span class="vh"> (opens in a new tab)</span></a></p>
+        <p class="tp-ready"><a class="link-arrow" id="tpSee" data-to="p/05-courtyard/" href="sample/p/05-courtyard/" target="_blank" rel="opener">See <span>The Courtyard</span> in the sample <span class="ext" aria-hidden="true">↗</span><span class="vh"> (opens in a new tab)</span></a></p>
       </div>
     </div>
 
@@ -637,6 +722,7 @@ scrollTo(0,Math.round(r.top+pageYOffset+q*(r.height-innerHeight)))})(document.ge
       </header>
 
       <div class="cp-post" id="cpPost" aria-hidden="true">
+        <p class="cp-done"><b>Your draft is ready<i class="stop">.</i></b> <span>Nothing is sent until you send it.</span></p>
         <div class="cp-env">
           <div class="cp-shade"></div>
           <div class="cp-back"></div>
@@ -649,36 +735,37 @@ scrollTo(0,Math.round(r.top+pageYOffset+q*(r.height-innerHeight)))})(document.ge
           <div class="cp-front">
             <div class="cp-relief"></div>
             <div class="cp-stamp"><svg viewBox="-4 -4 106 148" focusable="false"><path class="cp-stamp-paper" d="M0 0h1.25 a2.25 2.25 0 0 0 4.5 0h1.25h1.25 a2.25 2.25 0 0 0 4.5 0h1.25h1.25 a2.25 2.25 0 0 0 4.5 0h1.25h1.25 a2.25 2.25 0 0 0 4.5 0h1.25h1.25 a2.25 2.25 0 0 0 4.5 0h1.25h1.25 a2.25 2.25 0 0 0 4.5 0h1.25h1.25 a2.25 2.25 0 0 0 4.5 0h1.25h1.25 a2.25 2.25 0 0 0 4.5 0h1.25h1.25 a2.25 2.25 0 0 0 4.5 0h1.25h1.25 a2.25 2.25 0 0 0 4.5 0h1.25h1.25 a2.25 2.25 0 0 0 4.5 0h1.25h1.25 a2.25 2.25 0 0 0 4.5 0h1.25h1.25 a2.25 2.25 0 0 0 4.5 0h1.25h1.25 a2.25 2.25 0 0 0 4.5 0h1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25v1.25 a2.25 2.25 0 0 0 0 4.5v1.25h-1.25 a2.25 2.25 0 0 0 -4.5 0h-1.25h-1.25 a2.25 2.25 0 0 0 -4.5 0h-1.25h-1.25 a2.25 2.25 0 0 0 -4.5 0h-1.25h-1.25 a2.25 2.25 0 0 0 -4.5 0h-1.25h-1.25 a2.25 2.25 0 0 0 -4.5 0h-1.25h-1.25 a2.25 2.25 0 0 0 -4.5 0h-1.25h-1.25 a2.25 2.25 0 0 0 -4.5 0h-1.25h-1.25 a2.25 2.25 0 0 0 -4.5 0h-1.25h-1.25 a2.25 2.25 0 0 0 -4.5 0h-1.25h-1.25 a2.25 2.25 0 0 0 -4.5 0h-1.25h-1.25 a2.25 2.25 0 0 0 -4.5 0h-1.25h-1.25 a2.25 2.25 0 0 0 -4.5 0h-1.25h-1.25 a2.25 2.25 0 0 0 -4.5 0h-1.25h-1.25 a2.25 2.25 0 0 0 -4.5 0h-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25v-1.25 a2.25 2.25 0 0 0 0 -4.5v-1.25z"/></svg><span><img src="assets/img/take-part/cover-building-800.webp" width="800" height="1000" alt="" loading="lazy" decoding="async"></span></div>
-            <svg class="cp-mark" viewBox="0 0 300 130" focusable="false">
-              <defs>
-                <path id="cpTop" d="M28.4 78.3A39 39 0 1 1 101.6 78.3"/><path id="cpLow" d="M13.8 65a51.2 51.2 0 0 0 102.4 0"/>
-                <filter id="cpInk" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".42" numOctaves="2" seed="8" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".16" numOctaves="3" seed="21"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -5.2 4.3"/><feComposite in="d" operator="in"/></filter>
-              </defs>
-              <g filter="url(#cpInk)" fill="none" stroke="currentColor">
-                <circle cx="65" cy="65" r="58" stroke-width="2.2"/><circle cx="65" cy="65" r="32" stroke-width="1.3"/>
-                <circle cx="65" cy="65" r="9" fill="currentColor" stroke="none"/>
-                <text fill="currentColor" stroke="none" text-anchor="middle"><textPath href="#cpTop" startOffset="50%">DOT. ISSUE 01</textPath></text><text fill="currentColor" stroke="none" text-anchor="middle"><textPath href="#cpLow" startOffset="50%">2027</textPath></text>
-                <path stroke-width="2.2" d="M127 38q14-9 28 0t28 0 28 0 28 0 28 0 28 0M131 52q14-9 28 0t28 0 28 0 28 0 28 0 22 0M132 66q14-9 28 0t28 0 28 0 28 0 28 0 22 0M131 80q14-9 28 0t28 0 28 0 28 0 28 0 22 0M127 94q14-9 28 0t28 0 28 0 28 0 28 0 28 0"/>
-              </g>
-            </svg>
             <div class="cp-to" id="cpTo"><p class="is-blank" data-line="name">Your name</p><p class="is-blank" data-line="studio">Your studio</p><p class="is-blank" data-line="address">Your address</p><p data-line="place" hidden></p></div>
           </div>
           <svg class="cp-lip" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false"><path d="M0 .5C18 3.7 36 3.4 50 3.4S82 3.7 100 .5"/></svg>
+          <div class="cp-flap"><div class="cp-flap-in"></div><div class="cp-flap-out"><i></i><b></b></div></div>
+          <svg class="cp-mark" viewBox="0 0 300 130" focusable="false">
+            <defs>
+              <path id="cpTop" d="M28.4 78.3A39 39 0 1 1 101.6 78.3"/><path id="cpLow" d="M13.8 65a51.2 51.2 0 0 0 102.4 0"/>
+              <filter id="cpInk" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".42" numOctaves="2" seed="8" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".16" numOctaves="3" seed="21"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -5.2 4.3"/><feComposite in="d" operator="in"/></filter>
+            </defs>
+            <g filter="url(#cpInk)" fill="none" stroke="currentColor">
+              <circle cx="65" cy="65" r="58" stroke-width="2.2"/><circle cx="65" cy="65" r="32" stroke-width="1.3"/>
+              <circle cx="65" cy="65" r="9" fill="currentColor" stroke="none"/>
+              <text fill="currentColor" stroke="none" text-anchor="middle"><textPath href="#cpTop" startOffset="50%">DOT. ISSUE 01</textPath></text><text fill="currentColor" stroke="none" text-anchor="middle"><textPath href="#cpLow" startOffset="50%">2027</textPath></text>
+              <path stroke-width="2.2" d="M127 38q14-9 28 0t28 0 28 0 28 0 28 0 28 0M131 52q14-9 28 0t28 0 28 0 28 0 28 0 22 0M132 66q14-9 28 0t28 0 28 0 28 0 28 0 22 0M131 80q14-9 28 0t28 0 28 0 28 0 28 0 22 0M127 94q14-9 28 0t28 0 28 0 28 0 28 0 28 0"/>
+            </g>
+          </svg>
         </div>
       </div>
 
       <form class="cp-form" id="cpForm" novalidate>
         <div class="cp-part" role="group" aria-labelledby="cpPart1">
-          <div class="cp-top"><h3 id="cpPart1">Digital copy</h3><p>Free for everyone.</p></div>
+          <div class="cp-top"><h3 id="cpPart1">Digital copy</h3><p>Needs name, mobile and email.</p></div>
           <div class="cp-f"><label for="cpName">Your name</label><input id="cpName" aria-describedby="cpNameErr" name="name" type="text" autocomplete="name" maxlength="80" aria-required="true"><span class="tp-err" id="cpNameErr" hidden></span></div>
           <div class="cp-f"><label for="cpMobile">Mobile number</label><input id="cpMobile" aria-describedby="cpMobileErr" name="mobile" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" aria-required="true"><span class="tp-err" id="cpMobileErr" hidden></span></div>
           <div class="cp-f"><label for="cpEmail">Email</label><input id="cpEmail" aria-describedby="cpEmailErr" name="email" type="email" inputmode="email" autocomplete="email" maxlength="120" aria-required="true"><span class="tp-err" id="cpEmailErr" hidden></span></div>
         </div>
 
         <div class="cp-part cp-print" role="group" aria-labelledby="cpPart2">
-          <div class="cp-top"><h3 id="cpPart2">Printed copy</h3><p>Free for eligible studios.</p><button class="cp-open" type="button" aria-expanded="false" aria-controls="cpPrint" aria-labelledby="cpPart2"></button></div>
+          <div class="cp-top"><h3 id="cpPart2">Printed copy</h3><p id="cpOpenSay"><span class="cp-add">Add your studio and address</span><span class="cp-need">Needs studio and address too.</span></p><button class="cp-open" type="button" aria-expanded="false" aria-controls="cpPrint" aria-labelledby="cpPart2 cpOpenSay"></button></div>
           <div class="cp-fields" id="cpPrint">
-            <p class="cp-say">Tell us about your studio. If it is eligible, we post you a printed copy.</p>
+            <p class="cp-say">Tell us about your studio.</p>
             <div class="cp-f"><label for="cpStudio">Studio name</label><input id="cpStudio" aria-describedby="cpStudioErr" name="studio" type="text" autocomplete="organization" maxlength="90"><span class="tp-err" id="cpStudioErr" hidden></span></div>
             <div class="cp-f"><label for="cpAbout">About your studio, in one line</label><textarea id="cpAbout" aria-describedby="cpAboutErr" name="about" rows="1" autocomplete="off" maxlength="140"></textarea><span class="tp-err" id="cpAboutErr" hidden></span></div>
             <div class="cp-f"><label for="cpAddress">Postal address</label><input id="cpAddress" aria-describedby="cpAddressErr" name="address" type="text" autocomplete="address-line1" maxlength="150"><span class="tp-err" id="cpAddressErr" hidden></span></div>
@@ -690,64 +777,56 @@ scrollTo(0,Math.round(r.top+pageYOffset+q*(r.height-innerHeight)))})(document.ge
         </div>
 
         <div class="cp-end">
-          <p class="cp-still"><b>Not eligible?</b> The digital copy is still yours.</p>
           <div class="cp-send">
-            <a class="btn" data-send="wa" href="https://wa.me/918796689847?text=Hello%20DOT.%20Magazine%2C%20please%20send%20me%20the%20free%20digital%20copy%20of%20Issue%2001.%0AName%3A%20%0AMobile%3A%20%0AEmail%3A%20%0AFor%20a%20printed%20copy%2C%20if%20our%20studio%20is%20eligible%3A%0AStudio%3A%20%0AAbout%20the%20studio%3A%20%0APostal%20address%3A%20" target="_blank" rel="noopener">Send my details <span class="ext" aria-hidden="true">↗</span><span class="vh"> on WhatsApp (opens in a new tab)</span></a>
+            <a class="btn" data-send="wa" href="https://wa.me/918796689847?text=Hello%20DOT.%20Magazine%2C%20please%20send%20me%20the%20free%20digital%20copy%20of%20Issue%2001.%0AName%3A%20%0AMobile%3A%20%0AEmail%3A%20%0AFor%20a%20printed%20copy%2C%20if%20our%20studio%20is%20eligible%3A%0AStudio%3A%20%0AAbout%20the%20studio%3A%20%0APostal%20address%3A%20" target="_blank" rel="noopener"><span>Ask for <span class="needs-js" data-copy>the digital copy</span><span class="tp-plain">your copy</span></span> <span class="ext" aria-hidden="true">↗</span><span class="vh"> on WhatsApp (opens in a new tab)</span></a>
             <a class="cp-mail" data-send="mail" href="mailto:dot.magazine@dezignbank.com?subject=My%20free%20copy%20of%20DOT.%20Magazine%2C%20Issue%2001&amp;body=Hello%20DOT.%20Magazine%2C%20please%20send%20me%20the%20free%20digital%20copy%20of%20Issue%2001.%0AName%3A%20%0AMobile%3A%20%0AEmail%3A%20%0AFor%20a%20printed%20copy%2C%20if%20our%20studio%20is%20eligible%3A%0AStudio%3A%20%0AAbout%20the%20studio%3A%20%0APostal%20address%3A%20">or by email</a>
           </div>
           <p class="cp-note" role="status" data-wa="WhatsApp opens with your draft. Nothing is sent until you send it." data-mail="Your mail app opens with your draft. Nothing is sent until you send it.">Opens a WhatsApp draft. Nothing is sent until you send it.</p>
           <p class="tp-out" hidden><span>Did it not open?</span> <a class="tp-again" href="https://wa.me/918796689847" target="_blank" rel="noopener">Open it again<span class="vh"> (opens in a new tab)</span></a> <button class="tp-copy" type="button" data-done="Copied. Paste it where you like.">Copy the message</button></p>
-          <p class="cp-fine">Your details are used only to send you DOT. Magazine. Issue 01 is planned for 2027, with up to 2,000 printed copies.</p>
+          <p class="cp-fine">What you send is used only to answer you. Issue 01 is planned for 2027, with up to 2,000 printed copies.</p>
         </div>
       </form>
 
     </div>
+    <i class="cp-street" aria-hidden="true"></i>
     </section>
-
-    <aside class="tp-reader" id="calendar" tabindex="-1" aria-label="For the design calendar">
-      <p><strong>Running a competition or a gathering?</strong> Tell us <span class="nb"><a href="https://wa.me/918796689847?text=Hello%20DOT.%20Magazine%2C%20I%20would%20like%20to%20tell%20you%20about%20a%20competition%20or%20gathering%20for%20the%20design%20calendar." target="_blank" rel="noopener">on WhatsApp<span class="vh"> (opens in a new tab)</span></a> or <a href="mailto:dot.magazine@dezignbank.com?subject=A%20competition%20or%20gathering%20for%20the%20design%20calendar&amp;body=Hello%20DOT.%20Magazine%2C%20I%20would%20like%20to%20tell%20you%20about%20a%20competition%20or%20gathering%20for%20the%20design%20calendar.">by email</a>.</span></p>
-      <p class="tp-plan">What you send is used only to answer you. <span class="nb">Issue 01</span> arrives in 2027. Three editions, one each quarter. Then monthly. Dates, places and numbers are planned and may change. Illustrations are generated for DOT.; sample products are unbranded.</p>
-    </aside>
   </section>
 </main>
 
 <footer class="foot" id="foot">
   <i class="end-dot" id="endDot" aria-hidden="true"><i></i></i>
-  <div class="foot-top">
-    <p class="foot-line"><span>Nobody builds</span> <span><em>alone</em><b class="stop">.</b></span></p>
-    <nav class="foot-nav" aria-label="Footer">
-      <div>
-        <p class="label">The magazine</p>
-        <ul>
-          <li><a href="#cover">Cover</a></li>
-          <li><a href="#relay">The relay</a></li>
-          <li class="needs-js"><button type="button" data-open-index aria-haspopup="dialog">Contents</button></li>
-          <li><a href="#room-01">Ground floor</a></li>
-          <li><a href="#room-06">First floor</a></li>
-          <li><a href="#room-11">Second floor</a></li>
-          <li><a href="#sample">See the sample</a></li>
-        </ul>
-      </div>
-      <div>
-        <p class="label">Take part</p>
-        <ul>
-          <li><a href="#featured"><small>For your work</small>Get featured</a></li>
-          <li><a href="#brands"><small>For your brand</small>Request to join</a></li>
-          <li><a href="#ask"><small>For reading</small>Get your free&nbsp;copy</a></li>
-        </ul>
-      </div>
-      <div>
-        <p class="label">Contact</p>
-        <ul>
-          <li><small>WhatsApp <span class="route">· for work, brands and readers</span></small><a href="https://wa.me/918796689847" target="_blank" rel="noopener"><span class="nb">+91 87966 89847 <span class="ext" aria-hidden="true">↗</span><span class="vh"> (opens in a new tab)</span></span></a></li>
-          <li><small>WhatsApp <span class="route">· second number</span></small><a href="https://wa.me/919810597776" target="_blank" rel="noopener"><span class="nb">+91 98105 97776 <span class="ext" aria-hidden="true">↗</span><span class="vh"> (opens in a new tab)</span></span></a></li>
-          <li><small>Email <span class="route">· for all three</span></small><a href="mailto:dot.magazine@dezignbank.com">dot.magazine@dezignbank.com</a></li>
-        </ul>
-      </div>
-    </nav>
-  </div>
+  <p class="foot-line"><span>Nobody builds</span> <span><em>alone</em><b class="stop">.</b></span></p>
+  <nav class="foot-nav" aria-label="Footer">
+    <div>
+      <p class="label">The magazine</p>
+      <ul>
+        <li><a href="#cover">Cover</a></li>
+        <li><a href="#relay">Five hands, one building</a></li>
+        <li class="needs-js"><button type="button" data-open-index aria-haspopup="dialog">Contents</button></li>
+        <li><a href="#room-01">Ground floor</a></li>
+        <li><a href="#room-06">First floor</a></li>
+        <li><a href="#room-11">Second floor</a></li>
+        <li><a href="#sample">See the sample</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="label">Take part</p>
+      <ul>
+        <li><a href="#featured"><small>For your work</small>Get featured</a></li>
+        <li><a href="#brands"><small>For your brand</small>Request to join</a></li>
+        <li><a href="#ask"><small>For reading</small>Get your free&nbsp;copy</a></li>
+      </ul>
+    </div>
+    <div id="calendar">
+      <p class="label">Contact</p>
+      <ul>
+        <li><small>WhatsApp <span class="route">· for work, brands and readers</span></small><a href="https://wa.me/918796689847" target="_blank" rel="noopener"><span class="nb">+91 87966 89847 <span class="ext" aria-hidden="true">↗</span><span class="vh"> (opens in a new tab)</span></span></a></li>
+        <li><small>WhatsApp <span class="route">· second number</span></small><a href="https://wa.me/919810597776" target="_blank" rel="noopener"><span class="nb">+91 98105 97776 <span class="ext" aria-hidden="true">↗</span><span class="vh"> (opens in a new tab)</span></span></a></li>
+        <li><small>Email <span class="route">· for all three</span></small><a href="mailto:dot.magazine@dezignbank.com">dot.magazine@dezignbank.com</a></li>
+      </ul>
+    </div>
+  </nav>
   <p class="foot-mark"><img src="assets/logo/dot-logo-light.svg" width="3511" height="833" loading="lazy" decoding="async" alt="DOT. Design of Things"></p>
-  <p class="foot-base"><span>Backed by <span class="brand">DezignBank</span></span> <span>Issue 01 · 2027</span> <a class="tier-link to-static" href="?static">Read as a plain page</a> <a class="tier-link to-motion" href="./">Walk the building</a> <a href="#cover">Back to the street ↑</a></p>
 </footer>
 
 <div class="dotlayer" id="dot" aria-hidden="true">
@@ -777,7 +856,7 @@ scrollTo(0,Math.round(r.top+pageYOffset+q*(r.height-innerHeight)))})(document.ge
   </div>
   <span class="dot-n" id="dotN"></span>
 </div>
-<button class="film-stop" id="filmStop" type="button" hidden>Stop the film</button>
+<button class="film-stop" id="filmStop" type="button" hidden>Stop the walk</button>
 <p class="vh" id="live" aria-live="polite"></p>
 
 <dialog class="index" id="index" aria-labelledby="index-title">
@@ -787,7 +866,7 @@ scrollTo(0,Math.round(r.top+pageYOffset+q*(r.height-innerHeight)))})(document.ge
       <p class="index-sub">Issue 01 · 2027</p>
       <ul class="index-more">
         <li><a href="#cover">Cover</a></li>
-        <li><a href="#relay">The relay</a></li>
+        <li><a href="#relay">Five hands, one building</a></li>
         <li><a href="#sample">See the sample</a></li>
         <li><a href="#join">Take part</a></li>
         <li><a href="#ask">Get your free copy</a></li>
@@ -803,7 +882,7 @@ scrollTo(0,Math.round(r.top+pageYOffset+q*(r.height-innerHeight)))})(document.ge
           <li><a href="#room-02" data-n="2"><img src="assets/img/rooms/02-atmosphere-320.webp" width="320" height="240" loading="lazy" decoding="async" alt=""><span class="n">02</span><span class="name">Atmosphere</span><span class="line">Interiors, light and how a space feels to be in.</span></a></li>
           <li><a href="#room-03" data-n="3"><img src="assets/img/rooms/03-terrain-320.webp" width="320" height="240" loading="lazy" decoding="async" alt=""><span class="n">03</span><span class="name">Terrain</span><span class="line">Landscape, ecology and the ground we live on.</span></a></li>
           <li><a href="#room-04" data-n="4"><img src="assets/img/rooms/04-common-ground-320.webp" width="320" height="240" loading="lazy" decoding="async" alt=""><span class="n">04</span><span class="name">Common Ground</span><span class="line">Public spaces and the lives they bring together.</span></a></li>
-          <li><a href="#room-05" data-n="5"><img src="assets/img/rooms/05-patina-320.webp" width="320" height="240" loading="lazy" decoding="async" alt=""><span class="n">05</span><span class="name">Patina</span><span class="line">Heritage, memory and the care of existing buildings.</span></a></li>
+          <li><a href="#room-05" data-n="5"><img src="assets/img/rooms/05-patina-320.webp" width="320" height="240" loading="lazy" decoding="async" alt=""><span class="n">05</span><span class="name">Patina</span><span class="line">Heritage, memory and repair.</span></a></li>
         </ol>
       </li>
       <li class="index-floor" data-floor="1">

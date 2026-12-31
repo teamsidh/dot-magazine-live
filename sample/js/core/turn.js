@@ -10,6 +10,7 @@ export function init(ctx) {
   let queued = null;
   let scene = null;
   let suppressClick = false;
+  let title = null;
   const views = () => (ctx.isSpread() ? issue.views : issue.pages.map((p) => [p.id]));
   const viewOf = (id) => views().find((v) => v.includes(id));
   const pageEls = () => [...host.querySelectorAll(":scope > .page")];
@@ -30,6 +31,7 @@ export function init(ctx) {
   function clean(el) {
     if (el.style.cssText) for (const k of ["transform", "transformOrigin", "opacity", "boxShadow", "transition", "clipPath", "zIndex", "willChange"]) el.style[k] = "";
     if (animated.delete(el)) el.getAnimations?.().forEach((a) => a.cancel());
+    el.classList.remove("runs-on", "runs-up");
   }
   function dropScene() {
     if (scene) { scene.remove(); scene = null; }
@@ -197,6 +199,10 @@ export function init(ctx) {
     } else {
       const persp = Math.max(900, 1.6 * w);
       const turning = fwd ? fromEls : toEls, still = fwd ? toEls : fromEls;
+      for (const [el, top, end, all] of [...fromEls, ...toEls].map((el) => [el, el.scrollTop, el.scrollTop + el.clientHeight, el.scrollHeight])) {
+        el.style.setProperty("--start", top + "px"); el.style.setProperty("--end", end + "px");
+        el.classList.toggle("runs-on", all - end > 12); el.classList.toggle("runs-up", top > 4);
+      }
       for (const el of still) el.style.zIndex = 1;
       lower.style.zIndex = 2;
       for (const el of turning) { el.style.zIndex = 3; el.style.transformOrigin = "0 50%"; el.style.willChange = "transform"; }
@@ -354,7 +360,7 @@ export function init(ctx) {
       if (route.kind === "story") { openOverlay = storyBelow; storyBelow = null; return; }
       storyBelow.close(); storyBelow = null;
     }
-    if (ov) { try { ov.open(route); openOverlay = ov; } catch (e) { console.error(e); } }
+    if (ov) { try { ov.open(route, { source, origin }); openOverlay = ov; } catch (e) { console.error(e); } }
     const immersive = doc.classList.contains("is-immersive") && cause === "go";
     if (route.kind === "page" && (via === "key" || source || leavingBack || immersive)) { if (queued) queued.focus = true; else focusHeading(); }
   });
@@ -364,17 +370,19 @@ export function init(ctx) {
     const t = h || el;
     if (!t.hasAttribute("tabindex")) t.setAttribute("tabindex", "-1");
     t.focus({ preventScroll: true });
+    title = t;
   }
   addEventListener("keydown", (e) => {
     if (e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey || blocked()) return;
     if (e.target.closest?.("input, textarea, select, [contenteditable], [data-keys], dialog, [role=dialog]")) return;
+    const nowhere = e.target === document.body || e.target === title;
     const keys = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 };
     if (e.key in keys) { e.preventDefault(); step(keys[e.key], { via: "key" }); }
-    else if (e.key === "Home" && e.target === document.body) { e.preventDefault(); ctx.router.go({ kind: "page", page: "01" }, { via: "key" }); }
-    else if (e.key === "End" && e.target === document.body) { e.preventDefault(); ctx.router.go({ kind: "page", page: issue.pages.at(-1).id }, { via: "key" }); }
+    else if (e.key === "Home" && nowhere) { e.preventDefault(); ctx.router.go({ kind: "page", page: "01" }, { via: "key" }); }
+    else if (e.key === "End" && nowhere) { e.preventDefault(); ctx.router.go({ kind: "page", page: issue.pages.at(-1).id }, { via: "key" }); }
   });
   const noDrag = (t) => t.closest?.("input, textarea, select, [contenteditable], [data-keys], [data-no-turn], video");
-  const noSwipe = (e) => { const own = noDrag(e.target); return own && !(e.pointerType === "touch" && own.matches("[data-swipe], [data-swipe] video")); };
+  const noSwipe = (e) => { if (e.target.closest?.("[data-no-swipe]")) return true; const own = noDrag(e.target); return own && !(e.pointerType === "touch" && own.matches("[data-swipe], [data-swipe] video")); };
   function scrollsX(t, dir) {
     for (let el = t; el && el !== host; el = el.parentElement) {
       if (el.scrollWidth > el.clientWidth + 2) {
@@ -399,24 +407,36 @@ export function init(ctx) {
   }
   async function springBack(p) {
     const my = ++gen, sc = scene;
+    doc.classList.add("is-turning");
     running = { to: current.pages.join(), settle: () => place(current.pages) };
-    try { await sc.animate(p, 0, { duration: Math.max(180, Math.min(420, p * 700)), easing: easeOut }).finished; } catch { return; }
+    try { await sc.animate(p, 0, { duration: Math.max(180, Math.min(320, p * 700)), easing: easeOut }).finished; }
+    catch { if (my === gen) doc.classList.remove("is-turning"); return; }
     if (my !== gen) return;
-    running = null; place(current.pages);
+    running = null; place(current.pages); doc.classList.remove("is-turning");
+  }
+  const ends = (page) => page.scrollTop + page.clientHeight >= page.scrollHeight - 2;
+  let pointing = null;
+  function point(dir) {
+    if (ctx.reducedMotion() || running || pointing?.playState === "running") return;
+    pointing = document.querySelector(dir > 0 ? "#reach .full-stop" : "#reach .reach__prev")?.animate(
+      [0, 8, 0, 4, 0].map((x) => ({ translate: `${x * dir}px` })), { duration: 620, easing: "ease-in-out" });
   }
   let drag = null;
-  host.addEventListener("pointerdown", (e) => {
+  const press = (e) => {
     if (!e.isPrimary || (e.pointerType === "mouse" && e.button !== 0) || blocked() || noSwipe(e)) return;
     if (e.pointerType === "mouse" && scrollsX(e.target, 0)) return;
     if (running) running.hurry ? running.hurry() : settleRunning();
     drag = { id: e.pointerId, type: e.pointerType, x0: e.clientX, y0: e.clientY, dx: 0, p: 0, mode: "pending", samples: [[e.timeStamp, e.clientX]], target: e.target };
-  });
+  };
+  host.addEventListener("pointerdown", press);
+  for (const frame of document.querySelectorAll("#bar, #reach")) frame.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse" && !e.target.closest("a, button")) press(e); });
   addEventListener("pointermove", (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
     if (drag.mode === "pending") {
       if (Math.hypot(dx, dy) < 8 || running) return;
-      if (Math.abs(dx) < Math.abs(dy) * 1.2 || scrollsX(drag.target, -Math.sign(dx))) { drag = null; return; }
+      const up = drag.type === "touch" && -dy > Math.abs(dx) * 1.2, on = up && drag.target.closest?.(".page");
+      if (Math.abs(dx) < Math.abs(dy) * 1.2 || scrollsX(drag.target, -Math.sign(dx))) { drag = null; if (on && ends(on)) point(1); return; }
       drag.mode = "drag";
       try { host.setPointerCapture(e.pointerId); } catch {}
       doc.classList.add("is-dragging");
@@ -454,10 +474,11 @@ export function init(ctx) {
       return;
     }
     if (commit && d.nb && scene) {
+      doc.classList.add("is-turning");
       const from = current.pages, to = d.nb, sc = scene;
       sc.from = from.join(); sc.to = to.join();
       const left = 1 - d.p, speed = Math.abs(v);
-      const duration = Math.max(240, Math.min(TURN_MS, (left * TURN_MS) / Math.max(1, speed / 0.6)));
+      const duration = Math.max(240, Math.min(480, (left * TURN_MS) / Math.max(1, speed / 0.6)));
       const turn = flip(d.dir, from, to, { p0: d.p, timing: { duration, easing: easeFollow }, via: "swipe" });
       ctx.router.go({ kind: "page", page: to[0] }, { via: "swipe" });
       await turn;
@@ -471,15 +492,28 @@ export function init(ctx) {
   addEventListener("pointercancel", endDrag);
   host.addEventListener("dragstart", (e) => e.preventDefault());
   addEventListener("click", (e) => { if (suppressClick) { e.preventDefault(); e.stopPropagation(); suppressClick = false; } }, true);
-  let wheel = { t: 0, ax: 0, ay: 0, locked: false, edge: 0 };
+  let wheel = { t: -1e4, ax: 0, ay: 0, locked: false, edge: 0 }, notched = -1e4, slid = -1e4, kept = { t: -1e4, y: 0, said: false };
+  const NOTCH_REST = 700, SPIN_GAP = 120, SLID_REST = 300;
+  const isNotch = (e, dy) => e.deltaMode > 0 || Math.abs(dy) >= 100 || Math.abs(dy) % 4.000244140625 === 0 ||
+    (!!e.wheelDeltaY && e.wheelDeltaY % 120 === 0 && e.wheelDeltaY !== -3 * dy);
   addEventListener("wheel", (e) => {
-    if (blocked() || e.ctrlKey || noDrag(e.target)) return;
-    if (!host.contains(e.target)) return;
-    const now = e.timeStamp, fresh = now - wheel.t > 220;
-    wheel.t = now;
-    if (fresh) { wheel = { t: now, ax: 0, ay: 0, locked: false, edge: 0 }; }
+    const frame = e.target.closest?.("#bar, #reach");
+    if (blocked() || e.ctrlKey || !(frame || host.contains(e.target))) return;
     const scale = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight : 1;
     const dx = e.deltaX * scale, dy = e.deltaY * scale;
+    const now = e.timeStamp;
+    if (e.target.closest?.("input, textarea, select, [contenteditable], [data-no-turn], .is-tools .studio")) {
+      const page = e.target.closest(".page"), rest = now - kept.t; kept.t = now;
+      if (rest > 220) kept.said = false;
+      if (rest > 1000 || dy * kept.y < 0) kept.y = 0;
+      if (!page || kept.said || Math.abs(dx) >= Math.abs(dy) || !(dy > 0 ? ends(page) : page.scrollTop <= 0)) return;
+      kept.y += dy;
+      if (isNotch(e, dy) || Math.abs(kept.y) >= 100) { kept.y = 0; kept.said = true; point(Math.sign(dy)); }
+      return;
+    }
+    const gap = now - wheel.t, fresh = gap > 220;
+    wheel.t = now;
+    if (fresh) { wheel = { t: now, ax: 0, ay: 0, locked: false, edge: 0 }; }
     if (Math.abs(dx) > Math.abs(dy)) {
       if (scrollsX(e.target, Math.sign(dx))) return;
       e.preventDefault();
@@ -488,11 +522,21 @@ export function init(ctx) {
       if (Math.abs(wheel.ax) > 60) { wheel.locked = true; step(wheel.ax > 0 ? 1 : -1, { via: "wheel" }); }
       return;
     }
+    if (!dy) return;
     const page = e.target.closest?.(".page") || ctx.pageEl(current.pages[0]); if (!page) return;
-    if (fresh) {
-      const atEnd = page.scrollTop + page.clientHeight >= page.scrollHeight - 2, atTop = page.scrollTop <= 0;
-      wheel.edge = dy > 0 && atEnd ? 1 : dy < 0 && atTop ? -1 : 0;
+    const atEnd = ends(page), atTop = page.scrollTop <= 0;
+    const edge = dy > 0 && atEnd ? 1 : dy < 0 && atTop ? -1 : 0;
+    if (fresh) wheel.edge = edge;
+    if (isNotch(e, dy)) {
+      const rests = now - notched < NOTCH_REST;
+      if ((edge || rests) && e.cancelable) e.preventDefault();
+      if (rests) return;
+      if (!edge) { slid = now; if (frame) page.scrollBy({ top: dy, behavior: ctx.reducedMotion() ? "instant" : "smooth" }); return; }
+      if (gap < SPIN_GAP || now - slid < SLID_REST) return;
+      notched = now; wheel.locked = true;
+      return step(edge, { via: "wheel" });
     }
+    if (frame && !edge) page.scrollBy({ top: dy });
     if (!wheel.edge || wheel.locked || Math.sign(dy) !== wheel.edge) return;
     wheel.ay += dy;
     if (Math.abs(wheel.ay) > 140) { wheel.locked = true; step(wheel.edge, { via: "wheel" }); }

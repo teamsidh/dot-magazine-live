@@ -1,12 +1,17 @@
 
 import * as W from "./world.js";
+import { makeScenes, sceneTimes } from "./scenes.js";
 const gsap = window.gsap, ScrollTrigger = window.ScrollTrigger;
 const INK = { paper: "#F6F1E7", ink: "#141312", orange: "#E8490F", indigo: "#1D2F55", terra: "#8F3418", cobalt: "#1F48B8" };
 const SF = 0.2;
 const SVH_PER_UNIT = 56;
+const PACE = {
+  wide: { hands: 0.86, end: 0.6, enter: 0.8, first: 0.74, go: 0.74, stay: 0.62, climb: 0.78, card: 1.25, roof: 0.8, sheet: 0.66, street: 0.8, last: 0.9 },
+  phone: { hands: 1, end: 0.8, enter: 0.85, first: 0.5, go: 0.76, stay: 0.66, climb: 0.5, card: 0.85, roof: 0.5, sheet: 0.66, street: 0.85, last: 0.9 },
+};
 const ACT1_SVH = 340;
 const FEATURE = [1, 8, 13, 15];
-const CLIMB = { d: 1.82, roll: 0.05, hop: 0.16, turn: 0.5, top: 0.84, full: 0.97, stop: 1.28, shrink: 1.62, small: 1.76 };
+const CLIMB = { d: 1.02, roll: 0.04, hop: 0.12, turn: 0.27, top: 0.42, full: 0.54, stop: 0.74, shrink: 0.86, small: 1.0 };
 const PRIME = 0.024;
 const NS = "http://www.w3.org/2000/svg";
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -32,7 +37,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
     cover: $("#cover"), stage1: $("#cover .act-stage"), building: $("#building"), stage2: $("#building .act-stage"),
     under: $("#under"), over: $("#over"), lines: $("#lines"), dot: $("#dot"), canvas: $("#stage"), hud: $("#hud"),
     hudLevel: $("#hud .hud-level"), lift: $("#lift"), poster: $("#poster"), street: $("#street"), streetImg: $("#street .street-img"),
-    join: $("#join"), relay: $("#relay"), callout: $("#relay .callout"), sample: $("#sample"),
+    join: $("#join"), relay: $("#relay"), sample: $("#sample"),
   };
   for (const k of ["cover", "stage1", "building", "stage2", "under", "over", "dot", "canvas"]) if (!el[k]) throw new Error("motion: missing #" + k);
   const rooms = ROOMS.map((r) => $("#room-" + pad(r.n)));
@@ -46,22 +51,45 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
     let t = 1.3;
     const r = [], stairs = [];
     for (let n = 1; n <= 15; n++) {
-      const feature = FEATURE.includes(n), first = n % 5 === 1, tv = n === 1 ? 0.8 : first ? 0.5 : feature ? 0.45 : 0.35, d = (feature ? 0.75 : 0.4) + tv, a = t + tv;
-      r.push({ n, s: t, d, tv, a, e: t + d, bEnd: a + Math.min(0.3, (d - tv) * 0.45), stop: a + (d - tv) * 0.5, floor: ROOMS[n - 1].floor });
-      t += d;
+      const feature = FEATURE.includes(n), first = n % 5 === 1, open = !!sceneTimes(n, 0), tv = n === 1 ? 0.76 : first ? 0.42 : feature ? 0.39 : open ? 0.33 : 0.35, d = (feature ? 0.46 : 0.4) + tv, a = t + tv;
+      const o = sceneTimes(n, a);
+      if (o) r.push({ n, s: t, d: o.e - t, tv, a, e: o.e, bEnd: a + 0.12, stop: o.stop, floor: ROOMS[n - 1].floor, o });
+      else r.push({ n, s: t, d, tv, a, e: t + d, bEnd: a + Math.min(0.3, (d - tv) * 0.45), stop: a + (d - tv) * 0.5, floor: ROOMS[n - 1].floor });
+      t += r[n - 1].d;
       if (n === 5 || n === 10) { stairs.push({ f: n / 5 - 1, s: t, d: CLIMB.d }); t += CLIMB.d; }
     }
-    const roof = { s: t, d: 1.8 }; t += 1.8;
-    const street = { s: t, d: 1.2 }; t += 1.2;
+    const roof = { s: t, d: 1.85 }; t += 1.85;
+    const street = { s: t, d: 1.5 }; t += 1.5;
     return { enter: { s: 0, d: 1.3 }, rooms: r, stairs, roof, street, T: t };
   })();
+  const comes = (r) => r.a - (r.n % 5 === 1 ? 0.12 : 0.43 * r.tv), goes = (r) => r.s + 0.4 * r.tv;
   const A = (() => {
     const s0 = 1.05, step = 1.4, e = s0 + 5 * step - 0.2, flood = e + 1.75, T = flood + 1.2;
     return { s0, step, e, flood, T, hand: (i) => s0 + i * step };
   })();
   root.classList.add("world-on");
-  el.cover.style.height = ACT1_SVH + 100 + "svh";
-  el.building.style.height = Math.round(S.T * SVH_PER_UNIT) + 100 + "svh";
+  const wayOf = (parts) => {
+    const K = [[0, 0]]; for (const [t, f] of parts) { const a = K[K.length - 1]; if (t > a[0]) K.push([t, a[1] + (t - a[0]) * f]); }
+    const read = (v, a, b) => { let i = 1; while (i < K.length - 1 && v > K[i][a]) i++; const p = K[i - 1], q = K[i]; return p[b] + ((v - p[a]) / (q[a] - p[a])) * (q[b] - p[b]); };
+    return { Q: K[K.length - 1][1], to: (t) => read(t, 0, 1), at: (q) => read(q, 1, 0) };
+  };
+  const ways = (w) => {
+    const P = [[S.enter.d, w.enter]];
+    for (const r of S.rooms) {
+      if (r.o) P.push([r.s + r.d, 1]); else P.push([r.a, r.n % 5 === 1 ? w.first : w.go], [r.s + r.d, w.stay]);
+      if (r.n === 5 || r.n === 10) { const c = S.stairs[r.n / 5 - 1]; P.push([c.s + CLIMB.full, w.climb], [c.s + CLIMB.shrink, w.card], [c.s + c.d, w.climb]); }
+    }
+    return { one: wayOf([[A.s0, 1], [A.e, w.hands], [A.e + 0.9, 1], [A.flood, w.end], [A.T, 1]]), two: wayOf(P.concat([[S.roof.s + 1, w.roof], [S.street.s, w.sheet], [S.street.s + 0.9, w.street], [S.T, w.last]])) };
+  };
+  const WAYS = { wide: ways(PACE.wide), phone: ways(PACE.phone) };
+  let way = WAYS.wide;
+  const setWay = (phone) => {
+    way = phone ? WAYS.phone : WAYS.wide;
+    [[el.cover, (way.one.Q / A.T) * ACT1_SVH], [el.building, way.two.Q * SVH_PER_UNIT]].forEach(([e, h]) => { h = Math.round(h) + 100 + "svh"; if (e.style.height !== h) e.style.height = h; });
+  };
+  setWay(window.innerWidth < 900);
+  const y1At = (t) => top1 + (way.one.to(t) / way.one.Q) * len1, t1At = (y) => way.one.at(clamp((y - top1) / len1) * way.one.Q);
+  const y2At = (t) => top2 + (way.two.to(t) / way.two.Q) * len2, t2At = (y) => way.two.at(clamp((y - top2) / len2) * way.two.Q);
   const toneOf = (f) => INK[FLOORS[f].tone] || INK.ink;
   el.under.textContent = "";
   const underWorld = document.createElement("div"); underWorld.className = "under-world";
@@ -70,6 +98,8 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
   const ph = $(".poster-h", el.poster || document);
   posterWord.textContent = ph ? ph.textContent.trim() : "";
   el.under.append(sunEl, posterWord, underWorld);
+  const inkOver = document.createElement("div"), inkIn = document.createElement("div");
+  inkOver.className = "ink-over"; inkOver.setAttribute("aria-hidden", "true"); inkOver.append(inkIn); el.canvas.after(inkOver);
   const masts = ROOMS.map((r) => {
     const m = document.createElement("div");
     m.className = "mast"; m.dataset.n = r.n; m.dataset.floor = r.floor; m.style.color = toneOf(r.floor);
@@ -93,6 +123,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
   }
   const figs = rooms.map((r) => $(".room-fig", r));
   const pinBoxes = rooms.map((r) => $(".pins", r));
+  const scenes = makeScenes({ plan: S.rooms, stage2: el.stage2, root });
   const roomLinks = rooms.flatMap((r) => $$("a[href],button", r));
   let goHover = 0, goFocus = false, posterLive = false, posterAt = null; const goInk = new Array(15).fill(0);
   const goNav = document.createElement("nav"); goNav.className = "poster-rooms"; goNav.setAttribute("aria-label", "Contents: fifteen rooms on three floors");
@@ -172,30 +203,30 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
   const heldDot = document.createElement("i"); heldDot.className = "dot-held"; heldDot.setAttribute("aria-hidden", "true");
   el.stage2.append(heldDot, grab);
   const picked = { sun: false, keystone: false };
-  const hold = { on: false, n: 0, x: 0, y: 0, tx: 0, ty: 0, hx: 0, hy: 0, r: 0, k: 0, x0: 0, back: false, key: "", gkey: "" };
+  const hold = { on: false, n: 0, x: 0, y: 0, tx: 0, ty: 0, hx: 0, hy: 0, r: 0, k: 0, x0: 0, rest: null, back: false, key: "", gkey: "" };
   const actPad = document.createElement("div"); actPad.className = "act-pad"; actPad.setAttribute("aria-hidden", "true");
   const cue = document.createElement("span"); cue.className = "act-cue"; cue.setAttribute("aria-hidden", "true");
   cue.append(document.createElement("i"), document.createElement("b"));
   el.stage2.append(actPad, cue);
   const ASP = W.CW / W.CH;
-  const ACT = ROOMS.map(() => ({ in: false, down: false, k: 0, x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, at: -9, used: false, v: 0, w: 0, lx: 0, ly: 0, lvx: 0, lvy: 0, set: false, far: 0, key: "", n0: 0 }));
+  const ACT = ROOMS.map(() => ({ in: false, down: false, k: 0, x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, at: -9, used: false, v: 0, w: 0, lx: 0, ly: 0, lvx: 0, lvy: 0, px: 0, pv: 0, sx: 0, set: false, far: 0, key: "", n0: 0 }));
   const CUE = {
     portrait: ["Frame the studio", "Drag to frame the studio"], atmosphere: ["Move the daylight", "Drag the daylight"],
-    terrain: ["Raise the contours", "Tap to raise the contours"], "common-ground": ["Pull the square apart", "Pull the square apart"],
+    terrain: ["Raise the contours", "Tap to raise the contours"], "common-ground": ["Lead the umbrella", "Drag the umbrella"],
     patina: ["Compare old and restored", "Drag to compare old and restored"], atelier: ["Paint the blue", "Drag to paint the blue"],
-    matter: ["Cut a section", "Drag to cut a section"], palette: ["", ""],
-    interface: ["See as the machine sees", "Drag to see as the machine sees"], school: ["Hold to see the drawing", "Hold to see the drawing"],
+    matter: ["Cut a section", "Drag to cut a section"], verdant: ["Move the leaves", "Brush the leaves aside"], palette: ["", ""],
+    interface: ["See as the machine sees", "Drag to see as the machine sees"], school: ["Draw with chalk", "Draw with chalk"],
     almanac: ["Turn the day", "Drag to turn the day"],
   };
-  const CUE_SUN = ["Pick up the sun", "Pick up the sun"], CUE_KEY = ["Pick up the keystone", "Pick up the keystone"], CUE_HINT = "Every room answers your hand";
-  const ACT_OFF = { verdant: 1, tectonics: 1, keystone: 1, horizon: 1 };
+  const CUE_SUN = ["Pick up the sun", "Pick up the sun"], CUE_KEY = ["Pick up the keystone", "Pick up the keystone"], CUE_HINT = "Rooms answer your hand";
+  const ACT_OFF = { tectonics: 1, keystone: 1, horizon: 1 };
   Object.keys(ACT_OFF).forEach((k) => { CUE[k] = k === "keystone" ? CUE_KEY : CUE_SUN; });
   const ghost = document.createElement("i"); ghost.className = "act-ghost"; ghost.setAttribute("aria-hidden", "true"); el.stage2.append(ghost);
   const HINT_KEY = "dot-hand", HINT = 3.4, hint = { t: -1, seen: false, on: false };
   try { hint.seen = !!sessionStorage.getItem(HINT_KEY); } catch (e) {   }
   const hintDone = () => { if (hint.t < 0 && hint.seen) return; hint.t = -1; hint.seen = true; try { sessionStorage.setItem(HINT_KEY, "1"); } catch (e) {   } };
-  const PRESS = { "common-ground": 1, atelier: 1, school: 1 };
-  const actP = { n: 0, key: "", cue: "", cueOn: false, own: false, id: -1, x0: 0, y0: 0, t0: 0, timer: 0, moved: false, mx: -1, my: -1, cueAt: 0 };
+  const PRESS = { atelier: 1, school: 1 };
+  const actP = { n: 0, key: "", cue: "", cueOn: false, own: false, rest: false, id: -1, x0: 0, y0: 0, t0: 0, timer: 0, moved: false, mx: -1, my: -1, cueAt: 0, cueW: 0 };
   const rcT = { x: 0, y: 0, w: 1, h: 1 };
   const pinEls = $$("#room-08 .pin"); let pinHot = -1;
   let inkC = null, inkX = null, inkBox = null, inkLast = null, inkAny = false, inkGone = 0;
@@ -329,14 +360,35 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
         img.src = f.src;
       } else if (st.s === 2) {
         handBusy = true;
-        const put = () => { handBusy = false; if (dead) return; if (stage.setDetail(k % 2, st.img, f.rect)) slotHas[k % 2] = k; else st.s = -1; };
+        const put = () => { handBusy = false; if (dead) return; if (stage.setDetail(k % 2, st.img, f.rect)) { slotHas[k % 2] = k; if (L && L.phone) { st.img = null; st.s = 0; } } else st.s = -1; };
         if (window.requestIdleCallback) requestIdleCallback(put, { timeout: 300 }); else setTimeout(put, 60);
       }
       return;
     }
   }
+  const STILL_AT = [[0, 0.68, 0.4099, 1], [0, 0.37, 0.3852, 0.74], [0.1799, 0.27, 0.6201, 0.64], [0, 0.485, 0.4401, 0.855], [0.15, 0.045, 0.5902, 0.415]];
+  const crisp = { on: false, off: (navigator.deviceMemory || 8) < 3, since: 0, x: 0, y: 0, z: 0, sy: -1, k: -1, has: -1, n: 0, sum: 0, t: 0 };
+  function crispOff() {
+    crisp.k = -1; if (crisp.has >= 0) { crisp.has = -1; stage.setStill(null); }
+    stage.still.mix = 0; if (crisp.on) { crisp.on = false; stage.setDprCap(0); }
+  }
+  function crispDraw(time, on, k) {
+    if (crisp.off) return;
+    const c = stage.cover, moved = c.cx !== crisp.x || c.cy !== crisp.y || c.zoom !== crisp.z, real = time - crisp.t; crisp.t = time;
+    if (!on || moved) { crisp.x = c.cx; crisp.y = c.cy; crisp.z = c.zoom; crisp.since = time; if (crisp.on || crisp.has >= 0) crispOff(); return; }
+    if (scrollY !== crisp.sy) { crisp.sy = scrollY; if (!crisp.on) crisp.since = time; }
+    if (!crisp.on) { if (time - crisp.since > 0.3) { crisp.on = true; crisp.n = crisp.sum = 0; stage.setDprCap(2); } return; }
+    if (++crisp.n > 6 && real < 1) { crisp.sum += real; if (crisp.n === 36 && crisp.sum / 30 > 0.05) { crisp.off = true; crispOff(); return; } }
+    if (k >= 0 && crisp.k !== k) {
+      crisp.k = k; const img = new Image(); img.decoding = "async";
+      const put = () => { if (dead || crisp.k !== k || !crisp.on) return; if (stage.setStill(img, STILL_AT[k])) { crisp.has = k; stage.still.mix = 0; } };
+      img.onload = () => { (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => { if (window.requestIdleCallback) requestIdleCallback(put, { timeout: 300 }); else setTimeout(put, 60); }); };
+      img.src = `assets/img/hands/hand-${k + 1}-still.webp`;
+    }
+    if (crisp.has >= 0 && stage.still.mix < 1) stage.still.mix = Math.min(1, stage.still.mix + clamp(real, 0, 0.05) * 5);
+  }
   const awaitLo = (n, ms = 1200) => { wantNow = n; return Promise.race([loadTex(n, "lo"), new Promise((r) => setTimeout(r, ms))]); };
-  let vw = 0, vh = 0, L = null, U = 1, R0 = 5.5, capR = 0.7;
+  let vw = 0, vh = 0, L = null, U = 1, R0 = 5.5, capR = 0.7, cardPad = 36;
   let cam2 = [], cam1 = [], pieces = [], streetCircle = { x: 0, y: 0, r: 100 }, posterView = null;
   let top1 = 0, len1 = 1, top2 = 0, len2 = 1, sampleY = 0, sampleLen = 1, joinY = 0, stops = [], pendingY = -1, heldY = -1;
   const view = stage.view;
@@ -373,10 +425,30 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
   function climbView(i, high) {
     if (L.phone && i >= 0) return stairView(i, high);
     const right = i === 0 || i === 2, fl = i < 0 ? 0 : high ? i + 1 : i;
-    if (L.phone) { const unit = (vw - 28) / 1.8; return mk(-W.SW, L.floorY(0), 14, Math.round(vh * 0.62), unit); }
+    if (L.phone) { const unit = (vw - 24) / 1.52; return mk(0.16 - W.SW, L.floorY(0), 12, Math.round(vh * 0.61), unit); }
     const z = clamp((vh - L.bar - L.foot) / (1.62 * L.FP * U), 0.5, 0.78), unit = U * z;
     const sy = Math.round(vh * (i < 0 ? 0.74 : high ? 0.66 : 0.72)), edge = Math.max(72, 0.06 * vw);
     return right ? mk(W.XR + W.SW, L.floorY(fl), vw - edge, sy, unit) : mk(-W.SW, L.floorY(fl), L.rail + edge, sy, unit);
+  }
+  function floorView(f) {
+    const x0 = L.rail + cardPad, x1 = vw - cardPad, full = (x1 - x0) / W.XR, unit = !L.phone && vh < 700 ? Math.min(full, 0.25 * vh) : full, sy = vh - (L.phone ? 62 : 66);
+    return f === 1 ? mk(W.XR, L.floorY(f), x1, sy, unit) : mk(0, L.floorY(f), x0, sy, unit);
+  }
+  function landView(f) {
+    const unit = 0.74 * U, sy = Math.round(vh * 0.585);
+    return f === 1 ? mk(W.XR, L.floorY(f), vw - 26, sy, unit) : mk(0, L.floorY(f), 26, sy, unit);
+  }
+  function layoutCards() {
+    cardRows.forEach((row, f) => {
+      if (!row || !f) return;
+      const v = floorView(f), line = (L.floorY(f) - v.y) * v.unit + vh / 2, x0 = vw / 2 - v.x * v.unit;
+      row.style.left = x0.toFixed(1) + "px"; row.style.right = "auto"; row.style.width = (W.XR * v.unit).toFixed(1) + "px"; row.style.bottom = (vh - line - 3).toFixed(1) + "px";
+      const own = ROOMS.filter((r) => r.floor === f).sort((a, b) => a.col - b.col);
+      $$("i", row).forEach((e, j) => {
+        const c = L.cells[own[j].n - 1], z = (1 - 0.055) * v.unit, bb3 = (manifest.rooms[own[j].n - 1].bbox || [0, 0, 1, 0.88])[3];
+        e.style.width = (c.w * z).toFixed(1) + "px"; e.style.height = (c.h * z).toFixed(1) + "px"; e.style.left = (c.cx * v.unit - (c.w * z) / 2).toFixed(1) + "px"; e.style.bottom = (-(1 - bb3) * c.h * z).toFixed(1) + "px";
+      });
+    });
   }
   function roofView() {
     const v = stairView(2, false);
@@ -387,26 +459,37 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
   }
   function buildCameras() {
     const K = [];
-    const key = (t, v, e) => K.push({ t, v, e: e || null });
+    const key = (t, v, e, at) => K.push({ t, v, e: e || null, at: at || null });
     const enterView = climbView(-1, false);
     key(0, enterView);
     key(S.rooms[0].s - 0.22, enterView);
     for (const r of S.rooms) {
       const v = restN(r.n), dir = r.floor === 1 ? -1 : 1;
-      key(r.a, shiftX(v, -0.01 * dir), io2);
+      if (r.o) {
+        const c = L.cells[r.n - 1], p = scenes.mouth(r.n), fx = c.x + p[0] * c.w, fy = c.y + p[1] * c.h, sx = (fx - v.x) * U + vw / 2, sy = (fy - v.y) * U + vh / 2;
+        key(r.a, v, io2);
+        key(r.o.o1, mk(fx, fy, lerp(sx, vw / 2, 0.6), lerp(sy, vh / 2, 0.6), U * 1.9), in2, [fx, fy]);
+        key(r.o.o1 + 0.01, v, "cut");
+        key(r.o.c0 + 0.02, v);
+        if (r.o.c0 + 0.02 < r.e) key(r.e, v);
+        continue;
+      }
+      key(r.a, shiftX(v, -0.01 * dir), io2, r.n === 6 || r.n === 11 ? [L.cells[r.n - 1].cx, L.floorY(r.floor)] : null);
       key(r.e, shiftX(v, 0.01 * dir));
       if (r.n === 5 || r.n === 10) {
         const st = S.stairs[r.n / 5 - 1];
         key(st.s + CLIMB.hop, climbView(st.f, false), io2);
         key(st.s + CLIMB.top, climbView(st.f, true), io2s);
-        key(st.s + CLIMB.shrink + 0.04, climbView(st.f, true));
+        const land = L.phone ? landView(st.f + 1) : floorView(st.f + 1);
+        key(st.s + CLIMB.full + 0.02, land, "cut");
+        key(st.s + CLIMB.shrink + 0.05, land);
       }
     }
     const rf = S.roof;
     posterView = L.poster();
     key(rf.s + 0.36, roofView(), io2);
     key(rf.s + 0.46, roofView());
-    key(rf.s + 1.0, posterView, io2);
+    key(rf.s + (L.grid ? 0.78 : 1.0), posterView, io2);
     key(S.T, posterView);
     cam2 = K;
     const coverShot = (P) => { const o = window.__dotCover(vw, vh); return P(0.35, 0.5, o.x / vw - 0.5, o.y / vh - 0.5, o.z); };
@@ -416,19 +499,19 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
       hand: (u, v) => (wide ? P(u, v, -0.21, 0.02, 2.25) : P(u, v, 0, -0.17, 1.9)),
       end: wide ? P(0.35, 0.5, -0.2, 0, 0.96) : P(0.35, 0.5, 0, -0.14, 0.6),
     };
+    const face = (v) => {
+      const px = v.zoom * stage.coverAspect * vh, hand = 0.29 * vw, over = hand + (0.592 - HANDS[4].at[0]) * px - (vw - Math.min(0.4 * vw, 520) - clamp(0.05 * vw, 20, 84) - 92);
+      return over > 0 ? P(HANDS[4].at[0], HANDS[4].at[1], Math.max(hand - over, Math.min(hand, 172)) / vw - 0.5, 0.02, 2.25) : v;
+    };
     const C = [{ t: 0, v: shot.cover }, { t: 0.15, v: shot.cover }];
     HANDS.forEach((h, i) => {
-      const v = shot.hand(h.at[0], h.at[1]);
+      let v = shot.hand(h.at[0], h.at[1]);
+      if (wide && i === 4) v = face(v);
       C.push({ t: i === 0 ? 1.15 : A.hand(i) + 0.2, v, e: io2 });
       C.push({ t: i < 4 ? A.hand(i) + 0.8 : A.e, v });
     });
     C.push({ t: A.e + 1.2, v: shot.end, e: io2 }, { t: A.T, v: shot.end });
     cam1 = C;
-    if (el.callout) {
-      const cx = (wide ? 0.29 : 0.5) * vw, padPx = clamp(0.05 * vw, 20, 84), line = el.callout.querySelector(".line");
-      el.callout.style.left = cx + "px"; el.callout.style.top = (wide ? 0.52 : 0.33) * vh + "px";
-      if (line) line.style.width = wide ? Math.max(0, vw - padPx - Math.min(0.4 * vw, 520) - cx - 54) + "px" : "";
-    }
   }
   let ci2 = 0, ci1 = 0;
   function camAt(K, t, idx, out, coverCam) {
@@ -439,6 +522,10 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
     let k = prog(t, a.t, b.t);
     if (b.e === "cut") k = k < 1 ? 0 : 1; else if (b.e) k = b.e(k);
     if (coverCam) { out.cx = lerp(a.v.cx, b.v.cx, k); out.cy = lerp(a.v.cy, b.v.cy, k); out.zoom = lerp(a.v.zoom, b.v.zoom, k); }
+    else if (b.at) {
+      const u = geo(a.v.unit, b.v.unit, k), q = b.at, on = (v, j, c) => (q[j] - c) * v.unit;
+      out.unit = u; out.x = q[0] - lerp(on(a.v, 0, a.v.x), on(b.v, 0, b.v.x), k) / u; out.y = q[1] - lerp(on(a.v, 1, a.v.y), on(b.v, 1, b.v.y), k) / u;
+    }
     else { out.x = lerp(a.v.x, b.v.x, k); out.y = lerp(a.v.y, b.v.y, k); out.unit = lerp(a.v.unit, b.v.unit, k); }
     return i;
   }
@@ -524,6 +611,10 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
       D.rx = D.r * (1 - 0.62 * sq); D.ry = D.r * (1 + sq);
     }
     if (!D.screen) { D.sx = (D.wx - view.x) * view.unit + vw / 2; D.sy = (D.wy - view.y) * view.unit + vh / 2 - D.sit * Math.min(D.ry || D.r, R0 * 2) - D.lift; }
+    if (!D.screen && D.flood < 0) for (const b of L.bubbles) {
+      const rr = Math.max(b.r * view.unit, 0.36 * L.bubblePx) + (D.ry || D.r) + 1, bx = D.sx - ((b.x - view.x) * view.unit + vw / 2); if (Math.abs(bx) >= rr) continue;
+      const by = (b.y - view.y) * view.unit + vh / 2 + 3, top = by - Math.sqrt(rr * rr - bx * bx); if (D.sy > top && D.sy < by) D.sy = top;
+    }
     if (D.flood >= 0) D.r = D.flood >= 1 ? 1e5 : geo(D.rTo, coverR(D.sx, D.sy), D.flood);
     if (D.core > 0) {
       const big = Math.min(D.r, coverR(D.sx, D.sy));
@@ -583,24 +674,30 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
       gos[i].style.left = px(gx); gos[i].style.top = px(gy); gos[i].style.width = px(gw); gos[i].style.height = px(gh);
       gos[i].style.setProperty("--ly", px((g ? g.base : fy) - gy));
     });
+    if (!L.phone) L.caps.forEach((k, i) => {
+      const f = L.cells[i].floor, on = Math.min(...L.caps.filter((q, j) => L.cells[j].floor === f && q.x > k.x + 0.01).map((q) => q.x));
+      rooms[i].style.setProperty("--cap-w", on < 1e6 ? Math.round((on - k.x) * U - L.bubblePx - 18 - 12) + "px" : "60em");
+    });
+    scenes.layout(vw, vh, (n) => { const k = L.caps[n - 1]; return [Math.round(k.x * U * 100) / 100, Math.round(L.floorY(L.cells[n - 1].floor) * U * 100) / 100]; });
     rooms.forEach((a, i) => {
       let h = 0;
       for (const ch of a.children) if (ch.matches(".room-name,.room-line,.room-tag,.room-extra,.room-meta")) h = Math.max(h, ch.offsetTop + ch.offsetHeight);
-      capPx[i] = h > 40 ? h : (L.phone ? 190 : 172) * L.k;
+      capPx[i] = h > 40 && !S.rooms[i].o ? h : (L.phone ? 190 : 172) * L.k;
     });
     const pinList = manifest.pins && manifest.pins.palette;
     if (pinList && pinBoxes[7]) $$(".pin", pinBoxes[7]).forEach((p, i) => { if (pinList[i]) { p.style.left = (pinList[i].x * 100).toFixed(2) + "%"; p.style.top = (pinList[i].y * 100).toFixed(2) + "%"; } });
     {
       const c = L.cells[5], x0 = c.x - 0.34, y0 = c.y - 0.16, w = c.w + 0.68, h = L.floorY(c.floor) - y0 - 0.012;
-      if (!inkC) { inkC = document.createElement("canvas"); inkC.className = "atelier-ink"; inkC.setAttribute("aria-hidden", "true"); underWorld.append(inkC); inkX = inkC.getContext("2d"); }
+      if (!inkC) { inkC = document.createElement("canvas"); inkC.className = "atelier-ink"; inkC.setAttribute("aria-hidden", "true"); inkIn.append(inkC); inkX = inkC.getContext("2d"); }
       inkBox = { x: x0 * U, y: y0 * U, w: w * U, h: h * U, d: Math.min(1.5, window.devicePixelRatio || 1) };
       inkC.style.left = px(x0); inkC.style.top = px(y0); inkC.style.width = px(w); inkC.style.height = px(h);
-      inkC.width = inkC.height = 1; inkAny = false; inkLast = null; inkC.classList.remove("on");
+      inkC.width = inkC.height = 1; inkAny = false; inkLast = null; inkOver.classList.remove("on");
     }
     ACT.forEach((a) => { a.key = ""; });
     ACTS[0](ACT[0], sprites[0], 0, 0, 0, false, 0);
     measureCap();
     const framePad = (() => { const d = document.createElement("i"); d.style.cssText = "position:absolute;visibility:hidden;width:var(--pad);height:0"; el.under.append(d); const v = d.offsetWidth; d.remove(); return v || 36; })();
+    cardPad = framePad;
     const LH = 0.86;
     const T = L.bar + 10, Bt = vh - L.foot - 6;
     let barL = L.rail + 220, barR = vw - 240;
@@ -644,13 +741,16 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
         const x0 = clamp(o.csx - w / 2 + (vr0 === "B" ? -1 : vr0 === "C" ? 1 : 0) * 0.3 * U, lo0, Math.max(lo0, hi0 - w));
         const clear = x0 > barL + 28 && x0 + w < barR - 28;
         o.top = L.phone ? T : clear && !o.two ? 58 : T + 4;
-        if (L.phone) { const sp = Bt - T - need(o) - capPx[o.i]; roomSy[o.i] = Math.round(Math.min(T + Math.max(lead, clamp(sp * 0.44, 2, 84)) + need(o), Bt - capPx[o.i] + (vh < 700 ? 18 : 0))); }
+        if (L.phone) { const sp = Bt - T - need(o) - capPx[o.i]; roomSy[o.i] = Math.round(Math.min(T + Math.max(lead, clamp(sp * 0.44, 2, 84)) + need(o), Bt - capPx[o.i] + (vh >= 700 ? 0 : vw < 360 ? 4 : 18))); }
         else roomSy[o.i] = o.two ? Math.round(clamp(o.top + need(o), floorSy[f], Math.max(floorSy[f], Bt - capPx[o.i] - 10))) : floorSy[f];
         o.fit = Math.min(1, (roomSy[o.i] - o.top - o.model) / o.rise(o.F));
         mastShort[o.i] = L.phone ? Math.max(0, o.rise(o.F) * (1 - o.fit)) / Math.max(1, o.model) : 0;
         if (!o.two && !L.phone) kf = Math.min(kf, o.fit);
       }
-      for (const o of R) o.F = Math.max(22, o.F * (o.two || L.phone ? o.fit : kf));
+      for (const o of R) {
+        o.F = Math.max(22, o.F * (o.two || L.phone ? o.fit : kf));
+        if (!L.phone && o.top !== 58) o.F *= Math.min(1, (roomSy[o.i] - T - 0.018 * vh - o.model) / o.rise(o.F));
+      }
     }
     M.forEach((o) => {
       const { m, c, bb, two, F } = o, cap = capR * F * o.rl, w = (o.w100 * F) / 100;
@@ -673,7 +773,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
   function layoutPoster() {
     if (!posterView || !posterView.box) return;
     const b = posterView.box;
-    root.classList.toggle("poster-narrow", !L.phone && b.left - L.rail < 70);
+    root.classList.toggle("poster-narrow", !L.phone && b.left - L.rail < 76);
     root.style.setProperty("--poster-l", b.left.toFixed(1) + "px"); root.style.setProperty("--poster-r", (vw - b.right).toFixed(1) + "px");
     root.style.setProperty("--poster-top", b.top.toFixed(1) + "px"); root.style.setProperty("--poster-bottom", (vh - b.bottom).toFixed(1) + "px");
     root.style.setProperty("--lab", clamp(posterView.unit * 0.1, 12, 18).toFixed(1) + "px");
@@ -715,7 +815,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
     o.groundL = mkEl("rect", "ln-slab ln-ground ln-ext", { x: u(gx0), y: u(0), width: u(bx0 - gx0), height: slab });
     o.groundR = mkEl("rect", "ln-slab ln-ground ln-ext", { x: u(bx1), y: u(0), width: u(gx1 - bx1), height: slab });
     let h = "";
-    for (let x = gx0; x < gx1; x += 0.09) h += `M${u(x)} ${slab + 3}l${-(0.035 * U).toFixed(1)} ${(0.035 * U).toFixed(1)}`;
+    for (let x = gx0; x < gx1; x += 0.09) h += `M${u(x)} ${slab + 3}l${-(0.018 * U).toFixed(1)} ${(0.018 * U).toFixed(1)}`;
     o.hatch = mkEl("path", "ln ln-hatch", { d: h });
     for (let f = 1; f < 3; f++) {
       const r = mkEl("rect", "ln-slab", { x: u(0), y: u(L.floorY(f)), width: u(XR), height: slab });
@@ -754,10 +854,11 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
     let keep = null;
     if (!first && (sized || heldY >= 0)) {
       const y = heldY >= 0 ? heldY : window.scrollY; heldY = -1;
-      keep = y >= joinY - 2 ? { z: 0, v: y - joinY } : y >= sampleY - 2 ? { z: 3, v: (y - sampleY) / sampleLen } : y > top2 + len2 ? { z: 4, v: (y - sampleY) / vh } : y >= top2 ? { z: 2, v: (y - top2) / len2 } : { z: 1, v: (y - top1) / len1 };
+      keep = y >= joinY - 2 ? { z: 0, v: y - joinY } : y >= sampleY - 2 ? { z: 3, v: (y - sampleY) / sampleLen } : y > top2 + len2 ? { z: 4, v: (y - sampleY) / vh } : y >= top2 ? { z: 2, v: t2At(y) } : { z: 1, v: t1At(y) };
     }
     if (sized) {
       vw = w; vh = h;
+      setWay(vw < 900);
       stage.resize(vw, vh);
       L = W.layout(vw, vh, manifest); U = L.U; R0 = L.phone ? 10 : clamp(13 * L.k, 13, 16);
       stage.halftone.cells = L.halftoneCells;
@@ -768,8 +869,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
         sprites.forEach((s, i) => { const c = L.cells[i]; s.x = c.x; s.y = c.y; s.w = c.w; s.h = c.h; }); zoomS.fill(-1);
         layoutDOM();
       }
-      buildCameras(); buildPieces(); layoutPoster();
-      last.num = -1;
+      buildCameras(); buildPieces(); layoutCards(); layoutPoster(); bat.home = null;
     }
     if (el.streetImg && el.street) {
       const sr = el.stage2.getBoundingClientRect(), ir = el.streetImg.getBoundingClientRect(), cs = getComputedStyle(el.streetImg);
@@ -785,7 +885,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
     top1 = el.cover.getBoundingClientRect().top + y0; len1 = Math.max(1, el.cover.offsetHeight - vh);
     top2 = el.building.getBoundingClientRect().top + y0; len2 = Math.max(1, el.building.offsetHeight - vh);
     measureBelow();
-    const s1 = (t) => Math.round(top1 + (t / A.T) * len1), s2 = (t) => Math.round(top2 + (t / S.T) * len2);
+    const s1 = (t) => Math.round(y1At(t)), s2 = (t) => Math.round(y2At(t));
     stops = STOPS.map((name) => {
       let y = 0, m;
       if (name === "cover") y = top1;
@@ -803,7 +903,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
     nav.stops = stops;
     scrollY = y0; dirty = true;
     if (keep) {
-      pendingY = Math.round(keep.z === 0 ? joinY + keep.v : keep.z === 3 ? sampleY + keep.v * sampleLen : keep.z === 4 ? sampleY + keep.v * vh : keep.z === 2 ? top2 + clamp(keep.v) * len2 : top1 + clamp(keep.v) * len1);
+      pendingY = Math.round(keep.z === 0 ? joinY + keep.v : keep.z === 3 ? sampleY + keep.v * sampleLen : keep.z === 4 ? sampleY + keep.v * vh : keep.z === 2 ? y2At(keep.v) : y1At(keep.v));
       window.scrollTo(0, pendingY); scrollY = pendingY; direct = 2;
     }
   }
@@ -812,37 +912,32 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
   (function act1() {
     const coverKids = $$("#cover .cover > *"), title = $$("#relay .relay-title, #relay .ticks");
     const hands = $$("#relay .hands li"), ticks = $$("#relay .ticks > *"), end = $("#relay .relay-end");
-    const ring = el.callout && el.callout.firstElementChild, line = el.callout && (el.callout.querySelector(".line") || el.callout.children[1]);
     gsap.set(title, { autoAlpha: 0 }); gsap.set(hands, { autoAlpha: 0 }); if (end) gsap.set(end, { autoAlpha: 0 });
-    if (ring) gsap.set(ring, { scale: 0, opacity: 0 }); if (line) gsap.set(line, { scaleX: 0 });
     const narrow = vwNow() < 900, h1 = $("#cover h1");
-    tl1.to(coverKids.filter((k) => k !== h1), { autoAlpha: 0, y: -30, duration: 0.34, stagger: 0.015 }, 0)
-      .to(h1 || {}, { opacity: 0, y: -30, duration: 0.34 }, 0.04)
-      .to(title, { autoAlpha: 1, duration: narrow ? 0.02 : 0.45 }, narrow ? 0.06 : 0.3);
+    tl1.to(coverKids.filter((k) => k !== h1), { autoAlpha: 0, y: -30, duration: narrow ? 0.34 : 0.24, stagger: narrow ? 0.015 : 0.01 }, 0)
+      .to(h1 || {}, { opacity: 0, y: -30, duration: narrow ? 0.34 : 0.12 }, narrow ? 0.04 : 0.49)
+      .to(title, { autoAlpha: 1, duration: narrow ? 0.02 : 0.12 }, narrow ? 0.06 : 0.7);
     const rt = $("#relay .relay-title");
-    if (narrow && rt) tl1.to(rt, { autoAlpha: 0, duration: 0.09 }, A.s0 - 0.08);
+    if (narrow && rt) tl1.to(rt, { opacity: 0, duration: 0.09 }, A.s0 - 0.08);
     if (el.relay) {
       if (narrow) tl1.fromTo(el.relay, { "--panel": 0 }, { "--panel": 1, duration: 0.34, ease: "power2.out" }, 0.06).set(el.relay, { "--panel": 0 }, A.T - 0.02);
-      else tl1.fromTo(el.relay, { "--panel": 0 }, { "--panel": 1, duration: 0.45 }, 0.3).to(el.relay, { "--panel": 0, duration: 0.4 }, A.e + 0.5);
+      else tl1.fromTo(el.relay, { "--panel": 0 }, { "--panel": 1, duration: 0.1 }, 0.7).to(el.relay, { "--panel": 0, duration: 0.4 }, A.e + 0.5);
     }
     hands.forEach((li, i) => {
-      const s = A.hand(i), h = li.querySelector("h3, h2"), p = li.querySelector("p");
-      if (ring) tl1.fromTo(ring, { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.4, ease: "back.out(2)", immediateRender: false }, s)
-        .to(ring, { scale: 1.6, opacity: 0, duration: 0.3 }, s + 1.04);
-      if (line) tl1.fromTo(line, { scaleX: 0 }, { scaleX: 1, duration: 0.45, ease: "power2.out", immediateRender: false }, s + 0.12)
-        .to(line, { scaleX: 0, duration: 0.25 }, s + 1.0);
-      tl1.fromTo(li, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.16, immediateRender: false }, s - 0.03);
-      if (h) tl1.from(h, { yPercent: 35, duration: 0.5, ease: "power3.out" }, s);
-      if (p) tl1.from(p, { y: 24, duration: 0.45, ease: "power3.out" }, s + 0.04);
-      if (ticks[i]) tl1.fromTo(ticks[i], { "--f": 0 }, { "--f": 1, duration: 1.3, ease: "none" }, s);
-      tl1.to(li, { autoAlpha: 0, y: narrow ? 0 : -30, duration: 0.12 }, s + 1.26);
+      const s0 = A.hand(i), s = s0 - (i || narrow ? 0 : 0.14), h = li.querySelector("h3, h2"), p = li.querySelector("p");
+      tl1.fromTo(li, { autoAlpha: 0 }, { autoAlpha: 1, duration: narrow ? 0.16 : 0.06, immediateRender: false }, s - (narrow ? 0.03 : 0.15));
+      if (h) tl1.from(h, { yPercent: narrow ? 35 : 20, duration: narrow ? 0.5 : 0.2, ease: "power3.out" }, narrow ? s : s - 0.15);
+      if (p) tl1.from(p, { y: 24, duration: narrow ? 0.45 : 0.18, ease: "power3.out" }, narrow ? s + 0.04 : s - 0.13);
+      if (ticks[i]) tl1.fromTo(ticks[i], { "--f": 0 }, { "--f": 1, duration: 1.3, ease: "none" }, s0);
+      tl1.to(li, { autoAlpha: 0, y: narrow ? 0 : -30, duration: narrow ? 0.12 : 0.05 }, s0 + (narrow ? 1.26 : i === 4 ? 1.32 : 1.21));
     });
-    tl1.to(title, { autoAlpha: 0, duration: 0.4 }, A.e);
+    tl1.to(title, { autoAlpha: 0, duration: narrow ? 0.4 : 0.16 }, A.e + (narrow ? 0 : 0.1));
     if (end) {
       const lines = $$("span", end).filter((sp) => sp.parentNode === end);
-      tl1.set(end, { autoAlpha: 1 }, A.e + 0.2)
-        .from(lines, { yPercent: 50, duration: 0.4, stagger: 0.16, ease: "power3.out" }, A.e + 0.2)
-        .from(lines, { opacity: 0, duration: 0.14, stagger: 0.16, ease: "none" }, A.e + 0.2)
+      const e1 = A.e + (narrow ? 0.2 : 0.16);
+      tl1.set(end, { autoAlpha: 1 }, e1)
+        .from(lines, { yPercent: 50, duration: 0.4, stagger: 0.16, ease: "power3.out" }, e1)
+        .from(lines, { opacity: 0, duration: narrow ? 0.14 : 0.05, stagger: 0.16, ease: "none" }, e1)
         .set(end, { autoAlpha: 0 }, A.T - 0.02);
     }
     tl1.to({}, { duration: 0.001 }, A.T - 0.001);
@@ -857,8 +952,17 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
     };
     card("enter", 0, 0.46);
     card("f0", 0.46, 1.0);
-    card("f1", S.stairs[0].s + CLIMB.top, S.stairs[0].s + CLIMB.shrink);
-    card("f2", S.stairs[1].s + CLIMB.top, S.stairs[1].s + CLIMB.shrink);
+    const plate = (f) => {
+      const c = $(`#dot .card[data-card="f${f}"]`), row = cardRows[f]; if (!c || !row) return;
+      const s = S.stairs[f - 1].s, side = f === 1 ? 1 : -1, vwp = (v) => () => (v * window.innerWidth) / 100, q = $(".card-q", c), tt = $(".card-title", c);
+      const small = [$(".card-eyebrow", c), $(".card-sub", c)].filter(Boolean), build = $$("i", row); if (f === 1) build.reverse();
+      tl2.fromTo(tt, { x: vwp(9 * side) }, { x: 0, duration: 0.26, ease: "power2.out" }, s + CLIMB.top)
+        .fromTo(small, { x: vwp(4 * side) }, { x: 0, duration: 0.3, stagger: 0.02, ease: "power2.out" }, s + CLIMB.top);
+      if (q) tl2.fromTo(q, { y: 56, clipPath: "inset(0% 0% 100% 0%)" }, { y: 0, clipPath: "inset(0% 0% -10% 0%)", duration: 0.12, ease: "power2.out" }, s + CLIMB.full - 0.03);
+      build.forEach((b, j) => tl2.fromTo(b, { yPercent: 88, clipPath: "inset(0% 0% 99.5% 0%)" }, { yPercent: 0, clipPath: "inset(0% 0% 11.5% 0%)", duration: 0.12, ease: "power2.out" }, s + CLIMB.top + 0.03 + j * 0.05));
+      tl2.to(tt, { x: vwp(-7 * side), duration: 0.16, ease: "power1.in" }, s + CLIMB.shrink - 0.03).to(small, { x: vwp(-3 * side), duration: 0.16, ease: "power1.in" }, s + CLIMB.shrink - 0.03);
+    };
+    plate(1); plate(2);
     const rf = S.roof.s, ss = S.street.s;
     if (el.poster) {
       const kids = Array.from(el.poster.children).filter((k) => vwNow() < 900 || !k.classList.contains("poster-open"));
@@ -882,6 +986,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
   })();
   let scrollY = window.scrollY, dirty = true, p1 = 0, p2 = 0, direct = 0, lastTime = 0, running = true;
   const par = { x: 0, y: 0 }, railEl = $("#rail"), camV = { x: 0, y: 0 };
+  const barEls = $$("#bar .bar-logo,#bar .bar-nav>a,#bar .bar-nav>button,#rail>:not(.rail-prog)"); let barAt = null;
   let lastTx = null, lastTy = 0, tilt = false;
   stage.life.amount = 1;
   const FLOOR_LOOK = [
@@ -894,7 +999,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
   const TR = [{ on: false, x: 0, y: 0 }, { on: false, x: 0, y: 0 }, { on: false, x: 0, y: 0 }];
   const awayS = new Array(15).fill(1), zoomS = new Array(15).fill(-1);
   const shown = new Array(15).fill(0), evK = new Array(15).fill(0), evJ = new Array(15).fill(0), evJ0 = new Array(15).fill(0), EV_SEC = [1.4, 3.2, 2.2, 1.7, 1.9];
-  const last = { clip: "", color: "", dotOn: null, over: "", under: "", sun: "", sunOn: null, here: -1, floor: null, chapter: null, tone: null, stop: -1, hand: -2, relayEnd: false, poster: false, street: false, left: null, mode: null, hudY: -1, poste: null, roofC: null, worldA: -1, zone: -1, hi: -1, s: -1, num: -1 };
+  const last = { clip: "", color: "", dotOn: null, over: "", under: "", sun: "", sunOn: null, here: -1, floor: null, chapter: null, tone: null, stop: -1, hand: -2, relayEnd: false, poster: false, street: false, left: null, mode: null, hudY: -1, poste: null, roofC: null, worldA: -1, zone: -1, hi: -1, s: -1 };
   let lineState = {};
   const roomState = new Array(15).fill("");
   const mastState = new Array(15).fill(false), nextState = new Array(15).fill(false), soonState = new Array(15).fill(false);
@@ -911,7 +1016,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
   }
   const LAG = 1.0;
   const READ2 = [[0.1, 0.38, 0.8], [0.62, 0.92, 0.8]]
-    .concat(S.stairs.map((st) => [st.s + CLIMB.full + 0.08, st.s + CLIMB.shrink - 0.1, 1.0]), [[S.roof.s + 1.12, S.street.s + 0.02, 1.2]]);
+    .concat(S.stairs.map((st) => [st.s + CLIMB.full + 0.04, st.s + CLIMB.shrink - 0.06, 1.1]), [[S.roof.s + 1.12, S.street.s + 0.02, 1.2]]);
   const READ1 = [0, 1, 2, 3, 4].map((i) => [A.hand(i) + 0.3, A.hand(i) + 1.1, 0.8]).concat([[A.e + 0.9, A.flood + 0.25, 0.8]]);
   function follow(p, tp, T, zones, k, dt) {
     const gap = (tp - p) * T, ag = Math.abs(gap);
@@ -921,6 +1026,32 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
     return p + (Math.sign(gap) * step) / T;
   }
   const ink1 = document.createElement("i"); ink1.className = "dotlayer dot-ink"; ink1.setAttribute("aria-hidden", "true"); el.dot.after(ink1);
+  const PASS = [[0.1776, 0.8605], [0.149, 0.534], [0.41, 0.415], [0.247, 0.6315], [0.393, 0.23]], SUN_IN = [0.335, 0.115];
+  const bat = { x: 0, y: 0, r: 0, home: null, at: -1, t0: -9 }, batA = { x: 0, y: 0 }, batB = { x: 0, y: 0 };
+  function batHome() {
+    const s = $("#cover h1 .stop"), f = parseFloat(getComputedStyle(s).fontSize); let x = 0, y = s.offsetHeight / 2;
+    for (let e = s; e && !e.classList.contains("act-stage"); e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; }
+    return { x: x + f * 0.108, y: y + f * 0.303, r: f * 0.066 };
+  }
+  function passDot(t, time) {
+    const h = bat.home || (bat.home = batHome()), small = L.phone ? clamp(0.0101 * vh, 7.5, 11) : clamp(0.0122 * vh, 9, 14);
+    const put = (i, o) => { if (i < 0) { o.x = h.x; o.y = h.y; } else { const q = i > 4 ? SUN_IN : PASS[i]; stage.coverToScreen(q[0], q[1], o); } return o; };
+    let i, k;
+    if (t < A.hand(0)) { i = -1; k = prog(t, 0.12, A.hand(0) - 0.02); }
+    else if (t >= A.hand(4)) { i = 4; k = L.phone ? prog(t, A.e + 0.95, A.e + 1.28) : prog(t, A.e + 0.55, A.e + 1.25); }
+    else { i = clamp(Math.floor((t - A.s0) / A.step), 0, 3); k = prog(t, A.hand(i) + 0.8, A.hand(i + 1) + 0.02); }
+    put(i, batA); put(i + 1, batB);
+    const e = io2(k), up = Math.sin(Math.PI * e), far = Math.hypot(batB.x - batA.x, batB.y - batA.y);
+    bat.x = lerp(batA.x, batB.x, e);
+    bat.y = i < 0 ? lerp(h.y, batB.y, e * e) : lerp(batA.y, batB.y, e) - (i < 4 ? Math.min(L.phone ? 60 : 130, far * 0.3) * up : 0);
+    bat.y = Math.max(bat.y, L.bar + 24);
+    if (i < 0 && L.phone && el.relay) bat.y = Math.min(bat.y, vh - (parseFloat(el.relay.style.getPropertyValue("--relay-h")) || 0) - 20);
+    bat.r = (i < 0 ? lerp(h.r, small, e) : small) * (1 + 0.35 * up);
+    if (i === 4 && k > 0.8) bat.r *= 1 - smooth(k, 0.8, 1);
+    const held = k >= 1 ? i + 1 : k <= 0 ? i : -1;
+    if (held !== bat.at) { if (held >= 0 && held < 5 && bat.at === -1) bat.t0 = time; bat.at = held; }
+    const b = (time - bat.t0) / 0.5; if (held >= 0 && b < 1) bat.r *= 1 + 0.55 * Math.sin(Math.PI * b) * (1 - b);
+  }
   function drawDot(on, x, y, r, c, a, w, c2, wx, wy, rx, ry) {
     if (!on) { if (last.dotOn !== false) { el.dot.style.visibility = "hidden"; last.dotOn = false; } return; }
     if (last.dotOn !== true) { el.dot.style.visibility = "visible"; last.dotOn = true; }
@@ -959,20 +1090,14 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
     },
     (A, s, k) => setAct(s, 2, k, clamp((A.x - 0.5) * 2.6, -1, 1)),
     (A, s, k) => { const lvl = lerp(0.02, clamp(1 - A.y, 0.16, 0.9), k), on = Math.min(1, k * 3); setAct(s, 3, on, lvl); if (on > 0) s.fx.k = lerp(s.fx.k, (lvl + 0.3) / 1.6, on); },
-    (A, s, k, dt, time, live, i) => {
-      const tg = A.down ? A.far : 0, n = dt > 0.02 ? 3 : 1, h = dt / n;
-      for (let j = 0; j < n; j++) { A.w += ((tg - A.v) * 300 - A.w * (A.down ? 30 : 12)) * h; A.v += A.w * h; if (A.v < 0) { A.v = 0; A.w = -A.w * 0.42; } }
-      if (!A.down && A.v < 0.0004 && Math.abs(A.w) < 0.006) { A.v = 0; A.w = 0; }
-      setAct(s, 4, A.v > 0 ? 1 : 0, A.v, 0);
-      const g = (A.v * L.cells[i].w * U * 0.9).toFixed(1); if (g !== A.key) { A.key = g; masts[i].style.setProperty("--gap", g + "px"); }
-    },
+    (A, s) => setAct(s, 4, 0),
     (A, s, k) => setAct(s, 5, Math.min(1, k * 4), lerp(-0.1, A.x, k)),
     (A, s, k, dt, time, live) => {
       if (!inkAny) { A.far = 0; return; }
       A.far = 1;
       if (live || roomState[5] === "is-here") { inkGone = 0; return; }
       inkGone += dt;
-      if (inkC && inkGone > 0.1) inkC.classList.remove("on");
+      if (inkC && inkGone > 0.1) inkOver.classList.remove("on");
       if (inkGone > 0.6) { if (inkC) inkC.width = inkC.height = 1; inkAny = false; inkLast = null; A.far = 0; }
     },
     (A, s, k) => setAct(s, 7, k, A.x * ASP, A.y, 0.06 + 0.12 * k),
@@ -987,19 +1112,16 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
     (A, s, k, dt) => {
       const n = dt > 0.02 ? 2 : 1, h = dt / n;
       for (let j = 0; j < n; j++) { A.lvx += (-A.lx * 120 - A.lvx * 6.5) * h; A.lvy += (-A.ly * 120 - A.lvy * 6.5) * h; A.lx += A.lvx * h; A.ly += A.lvy * h; }
+      const to = A.down ? clamp((A.tx - A.sx) * 3, -1, 1) : 0, om = A.down ? 15 : 2; for (let j = 0; j < n; j++) { A.pv += (om * om * (to - A.px) - 2 * om * A.pv) * h; A.px += A.pv * h; }
       A.v = Math.max(0, A.v - dt * (A.in ? 0.04 : 0.16));
-      const mv = Math.abs(A.lx) + Math.abs(A.ly) + Math.abs(A.lvx) * 0.05 > 0.0003;
-      if (!mv) { A.lx = A.ly = A.lvx = A.lvy = 0; }
+      const mv = Math.abs(A.lx) + Math.abs(A.ly) + Math.abs(A.lvx) * 0.05 + Math.abs(A.px) + Math.abs(A.pv) * 0.2 > 0.0006;
+      if (!mv) { A.lx = A.ly = A.lvx = A.lvy = A.px = A.pv = 0; }
       A.far = mv ? 1 : 0;
       setAct(s, 9, Math.max(A.v, mv ? 0.02 : 0), A.x * ASP, A.y, clamp(A.lx, -0.024, 0.024), clamp(A.ly, -0.016, 0.016));
     },
     (A, s, k) => { if (!A.in) A.set = false; const loose = A.set ? 0 : 0.46 * k; if (loose > 0) s.fx.k = Math.min(s.fx.k, 1 - loose); },
     (A, s, k) => setAct(s, 11, k, A.x * ASP, A.y, 0.17),
-    (A, s, k, dt) => {
-      A.v = A.down ? Math.min(1.7, A.v + dt * (0.4 + A.v * 1.1)) : Math.max(0, A.v - dt * 2.6); A.far = A.v;
-      if (A.v > 0.35) A.used = true;
-      setAct(s, 12, Math.min(1, A.v * 12), A.x * ASP, A.y, A.v);
-    },
+    (A, s) => setAct(s, 12, 0),
     (A, s, k, dt) => { if (A.v > 0) { A.v += dt * 1.05; if (A.v > 1.6) A.v = 0; } A.far = A.v; setAct(s, 13, A.v > 0.3 ? 1 - smooth(A.v, 0.8, 1.6) : 0, s.origin[0] * ASP, s.origin[1], Math.max(0, A.v - 0.3) * 0.9); },
     (A, s, k, dt, time, live, i) => {
       const on = roomState[i] === "is-here" ? Math.min(1, evK[i] * 2.2) : 0;
@@ -1016,7 +1138,9 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
   function actFrame(dt, time, n) {
     const id0 = n ? ROOMS[n - 1].id : "";
     let pk = "";
-    if (n && id0 !== "palette" && !ACT_OFF[id0]) {
+    const sc = n ? scenes.now : null, host = sc ? scenes.box(n) : el.stage2;
+    if (sc) pk = L.rail + "|" + L.bar + "|" + vw + "|" + (vh - (L.phone ? 50 : 0)) + "|" + id0;
+    else if (n && id0 !== "palette" && !ACT_OFF[id0]) {
       const c = L.cells[n - 1], bb = bbOf(n - 1);
       const x0 = (c.x + bb[0] * c.w - view.x) * view.unit + vw / 2, x1 = (c.x + bb[2] * c.w - view.x) * view.unit + vw / 2;
       const y0 = (c.y + (bb[1] - 0.03) * c.h - view.y) * view.unit + vh / 2, y1 = (c.y + bb[3] * c.h - view.y) * view.unit + vh / 2 - 5;
@@ -1024,6 +1148,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
     }
     if (pk !== actP.key) {
       actP.key = pk;
+      if (pk && actPad.parentNode !== host) host.insertBefore(actPad, sc ? host.querySelector(".scene-say") : cue);
       if (!pk) actPad.style.display = "none";
       else { const q = pk.split("|"); actPad.style.display = "block"; actPad.style.transform = `translate3d(${q[0]}px,${q[1]}px,0)`; actPad.style.width = q[2] - q[0] + "px"; actPad.style.height = q[3] - q[1] + "px"; actPad.dataset.act = id0; }
     }
@@ -1045,19 +1170,28 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
     const gOn = hint.t >= 0;
     if (gOn) { const c = L.cells[0]; ghost.style.transform = `translate3d(${((c.x + A0.x * c.w - view.x) * view.unit + vw / 2).toFixed(1)}px,${((c.y + A0.y * c.h - view.y) * view.unit + vh / 2).toFixed(1)}px,0)`; }
     if (gOn !== hint.on) { hint.on = gOn; ghost.classList.toggle("on", gOn); }
-    const off = n && ACT_OFF[id0], done = !A0 || A0.used || (off && picked[id0 === "keystone" ? "keystone" : "sun"]), word = done ? "" : gOn ? CUE_HINT : CUE[id0][touch && vw >= 360 ? 1 : 0];
+    const off = n && ACT_OFF[id0], done = !A0 || A0.used || (off && picked[id0 === "keystone" ? "keystone" : "sun"]), word = done ? "" : gOn ? CUE_HINT : CUE[id0][touch && vw >= 360 && !(sc && n === 14) ? 1 : 0];
     let ck = "";
     if (word && time - actP.cueAt > 0.35) {
       if (!touch && !gOn && PRESS[id0] && A0.in && actP.mx >= 0) { if (!A0.down) ck = word + "|" + (actP.mx + 15) + "|" + (actP.my + 18) + "|"; }
       else {
         const c = L.cells[n - 1], x1 = (c.x + bbOf(n - 1)[2] * c.w - view.x) * view.unit + vw / 2;
-        ck = word + "|" + Math.round(L.phone && vw < 600 ? vw - 12 : Math.min(vw - 22, x1 - 4)) + "|" + Math.round((L.floorY(ROOMS[n - 1].floor) - view.y) * view.unit + vh / 2 + 1) + "|line";
+        if (sc) ck = word + "|" + (vw - (L.phone ? 12 : 22)) + "|" + (sc.cueY || vh - (L.phone ? 82 : 86)) + "|line";
+        else ck = word + "|" + Math.round(L.phone && vw < 600 ? vw - 12 : Math.min(vw - 22, x1 - 4)) + "|" + Math.round((L.floorY(ROOMS[n - 1].floor) - view.y) * view.unit + vh / 2 + 1) + "|line";
       }
+    }
+    if (ck && D.on && !D.screen && D.flood < 0) {
+      const q = ck.split("|"), w = actP.cueW || cue.offsetWidth, x1 = +q[1], y1 = +q[2], line = !!q[3], g = D.r + 24;
+      if (D.sx > (line ? x1 - w : x1) - g && D.sx < (line ? x1 : x1 + w) + g && Math.abs(D.sy - (line ? y1 : y1 + 16)) < 16 + g) ck = "";
     }
     if (ck !== actP.cue) {
       actP.cue = ck;
       if (!ck) cue.classList.remove("on");
-      else { const q = ck.split("|"); if (cue.lastChild.textContent !== q[0]) cue.lastChild.textContent = q[0]; cue.style.transform = `translate3d(${q[1]}px,${q[2]}px,0)`; cue.classList.toggle("at-line", !!q[3]); cue.classList.add("on"); }
+      else {
+        const q = ck.split("|"); if (cue.lastChild.textContent !== q[0]) { cue.lastChild.textContent = q[0]; actP.cueW = 0; }
+        if (q[3] && !sc && !(L.phone && vw < 600)) { const bb = L.bubbles[n - 1]; if (!actP.cueW) actP.cueW = cue.offsetWidth; q[1] = Math.round(Math.max(+q[1], Math.min(vw - 22, (bb.x + bb.r - view.x) * view.unit + vw / 2 + 12 + actP.cueW))); }
+        cue.style.transform = `translate3d(${q[1]}px,${q[2]}px,0)`; cue.classList.toggle("at-line", !!q[3]); cue.classList.add("on");
+      }
     }
     for (let i = 0; i < 15; i++) {
       const A = ACT[i], live = n === i + 1;
@@ -1071,23 +1205,29 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
   function inkTo(sx, sy, start) {
     if (!inkBox || !inkX) return;
     if (inkC.width < 4) { inkC.width = Math.round(inkBox.w * inkBox.d); inkC.height = Math.round(inkBox.h * inkBox.d); }
-    const sc = view.unit / U, ux = vw / 2 - view.x * view.unit - par.x * 26, uy = vh / 2 - view.y * view.unit - par.y * 12, d = inkBox.d;
+    const sc = view.unit / U, ux = vw / 2 - view.x * view.unit, uy = vh / 2 - view.y * view.unit, d = inkBox.d;
     const x = ((sx - ux) / sc - inkBox.x) * d, y = ((sy - uy) / sc - inkBox.y) * d, now = performance.now();
     if (start || !inkLast) { inkLast = { x, y, mx: x, my: y, t: now, w: 0.018 * U * d }; return; }
     const dist = Math.hypot(x - inkLast.x, y - inkLast.y); if (dist < 2) return;
     const sp = dist / d / Math.max(4, now - inkLast.t), wT = clamp(0.064 - sp * 0.026, 0.014, 0.064) * U * d;
     const w = inkLast.w + (wT - inkLast.w) * 0.22, mx = (x + inkLast.x) / 2, my = (y + inkLast.y) / 2;
-    inkX.lineCap = "round"; inkX.lineJoin = "round"; inkX.strokeStyle = INK.cobalt; inkX.lineWidth = w;
-    inkX.beginPath(); inkX.moveTo(inkLast.mx, inkLast.my); inkX.quadraticCurveTo(inkLast.x, inkLast.y, mx, my); inkX.stroke();
-    inkLast = { x, y, mx, my, t: now, w };
-    if (!inkAny) { inkAny = true; inkGone = 0; inkC.classList.add("on"); ACT[5].far = 1; }
+    const nx = -(y - inkLast.y) / dist, ny = (x - inkLast.x) / dist, n0 = inkLast.n || [nx, ny], len = (inkLast.len || 0) + dist / (U * d);
+    inkX.lineCap = "round"; inkX.strokeStyle = INK.cobalt;
+    for (let j = 0; j < 17; j++) {
+      const o = (j / 16 - 0.5) * w, e = Math.abs(j / 8 - 1), o0 = o * (inkLast.w / w);
+      if (Math.sin(len * (9 + (j * 5) % 7) + j * 2.4) > 1.75 - e * 1.35 || len < 0.09 * ((j * 7) % 5) * 0.2) continue;
+      inkX.lineWidth = w / 16 * (1.7 - e * 0.7); inkX.beginPath(); inkX.moveTo(inkLast.mx + n0[0] * o0, inkLast.my + n0[1] * o0);
+      inkX.quadraticCurveTo(inkLast.x + n0[0] * o0, inkLast.y + n0[1] * o0, mx + nx * o, my + ny * o); inkX.stroke();
+    }
+    inkLast = { x, y, mx, my, t: now, w, n: [nx, ny], len };
+    if (!inkAny) { inkAny = true; inkGone = 0; inkOver.classList.add("on"); ACT[5].far = 1; }
   }
   function frame(time) {
     if (!running) return;
     const dt = clamp(time - lastTime, 0.001, 0.1); lastTime = time; lifeT = time;
     let skipped = false;
     const jumped0 = direct > 0 || !!override;
-    const tp1 = clamp((scrollY - top1) / len1), tp2 = clamp((scrollY - top2) / len2);
+    const tp1 = t1At(scrollY) / A.T, tp2 = t2At(scrollY) / S.T;
     if (direct > 0 || override) { p1 = tp1; p2 = tp2; if (direct === 2) direct = 0; }
     else if (touch && !filmOn) {
       const a1 = p2 > 0 && tp1 < 1 ? p1 : chase(0, p1, tp1, A.T, 1.25, dt), a2 = p1 < 0.999 && p2 === 0 ? 0 : chase(1, p2, tp2, S.T, 0.9, dt, climbing(p2 * S.T) ? 1.6 : 0);
@@ -1110,16 +1250,19 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
     if (zone === 1) {
       ci1 = camAt(cam1, t1, ci1, stage.cover, true);
       if (t1 >= A.flood) {
-        const c = stage.coverSunCircle(), k = prog(t1, A.flood, A.T);
-        dOn = true; dx = c.x; dy = c.y;
+        const c = stage.coverSunCircle(), k = prog(t1, A.flood, A.T), o = stage.coverToScreen(SUN_IN[0], SUN_IN[1], batA), m = smooth(k, 0.3, 0.8);
+        dOn = true; dx = lerp(o.x, c.x, m); dy = lerp(o.y, c.y, m);
         dr = k >= 1 ? 1e5 : geo(R0 * 0.5, coverR(c.x, c.y), k);
         tone = "orange";
-      }
+      } else if (t1 > 0.02 && !override) {
+        passDot(t1, time);
+        dOn = bat.r > 0.3; dx = bat.x; dy = bat.y; dr = bat.r;
+      } else bat.home = null;
+      setClass("is-passing", t1 > 0.02);
+      setClass("is-rising", t1 > 0.02 && t1 < A.s0 - 0.03);
       const hi = t1 < A.s0 ? -1 : t1 >= A.e + 0.55 ? 5 : Math.min(4, Math.floor((t1 - A.s0) / A.step));
       const onHand = hi >= 0 && hi < 5 && t1 < A.hand(hi) + 1.06 ? hi : -1;
       if (onHand !== last.hand) { last.hand = onHand; if (onHand >= 0) emit("hand", { i: onHand }); }
-      const num = clamp(hi, 0, 4);
-      if (num !== last.num && el.callout) { last.num = num; const b = el.callout.firstElementChild; if (b) b.setAttribute("data-n", vw < 900 ? "" : pad(num + 1)); }
       setClass("is-relay", t1 >= (L && L.phone ? 0.1 : 0.42));
       if (handList && t1 > 0.04) {
         wantHands(clamp(hi, 0, 4) - (hi >= 1 && t1 < A.hand(clamp(hi, 0, 4)) + 0.2 ? 1 : 0));
@@ -1169,7 +1312,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
         last.pk = pk;
         for (let i = 0; i < 15; i++) {
           const s = sprites[i], c = L.cells[i], g = L.grid && L.grid[i], bb3 = (manifest.rooms[i].bbox || [0, 0, 1, 0.88])[3];
-          if (g) { const q = i === 14 ? pk : pk > 0.2 ? 1 : 0; s.w = lerp(c.w, g.w, q); s.h = lerp(c.h, g.h, q); s.x = lerp(c.x, g.x, q); s.y = lerp(c.y, g.y, q); }
+          if (g) { const q = i === 14 ? pk : 1; s.w = lerp(c.w, g.w, q); s.h = lerp(c.h, g.h, q); s.x = lerp(c.x, g.x, q); s.y = lerp(c.y, g.y, q); }
           else { const z = 1 + (L.phone ? 0 : 0.24) * pk; s.w = c.w * z; s.h = c.h * z; s.x = c.cx - s.w / 2; s.y = c.y + bb3 * c.h - bb3 * s.h; }
         }
       }
@@ -1181,21 +1324,21 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
       for (let i = 0; i < 15; i++) {
         const r = S.rooms[i], s = sprites[i], c = L.cells[i];
         r.id = ROOMS[i].id;
-        const nextStart = i < 14 ? S.rooms[i + 1].s : S.roof.s;
         const onStair = r.n === 5 || r.n === 10;
-        const leave = onStair ? S.stairs[r.n / 5 - 1].s + CLIMB.full : nextStart + 0.05;
-        const st = t2 < r.a - 0.02 ? "is-ahead" : t2 < leave ? "is-here" : "is-past";
+        const leave = onStair ? S.stairs[r.n / 5 - 1].s + CLIMB.full : i < 14 ? goes(S.rooms[i + 1]) : S.roof.s + 0.05;
+        const come = comes(r);
+        const st = t2 < come ? "is-ahead" : t2 < leave ? "is-here" : "is-past";
         if (st === "is-here") here = r.n;
-        const nx = st === "is-ahead" && (r.n === 1 ? t2 >= 1.0 : r.n === 6 || r.n === 11 ? t2 >= S.stairs[r.floor - 1].s + FLIP : t2 >= r.s + 0.04);
+        const nx = st === "is-ahead" && (r.n === 1 ? t2 >= 1.0 : r.n === 6 || r.n === 11 ? t2 >= r.s + (L.phone ? -0.1 : 0.16) : t2 >= r.s + 0.04);
         if (nx !== nextState[i]) { nextState[i] = nx; rooms[i].classList.toggle("is-next", nx); }
         const soon = st === "is-ahead" && !nx && i > 0 && r.floor === S.rooms[i - 1].floor && t2 >= S.rooms[i - 1].a + 0.1;
         if (soon !== soonState[i]) { soonState[i] = soon; rooms[i].classList.toggle("is-soon", soon); }
         if (st !== roomState[i]) { if (roomState[i]) rooms[i].classList.remove(roomState[i]); rooms[i].classList.add(st); roomState[i] = st; }
-        const mOn = st === "is-here" && t2 >= r.a + (touch ? 0.06 : 0) && !(onStair && t2 > S.stairs[r.n / 5 - 1].s + 0.1);
+        const mOn = !r.o && st === "is-here" && t2 >= r.a + (touch ? 0.06 : -0.1) && !(onStair && t2 > S.stairs[r.n / 5 - 1].s + 0.1);
         if (mOn !== mastState[i]) { mastState[i] = mOn; masts[i].classList.toggle("is-here", mOn); }
         let b = smooth(t2, r.a - 0.11, r.bEnd + 0.04), lit = smooth(t2, r.a - 0.15, r.a - 0.09);
         if (r.floor === 1) { const pre = 0.5 * smooth(t2, r.a - 0.11, r.a - 0.02); b = pre + (1 - pre) * b; }
-        if (r.n < 15) b *= onStair ? 1 - smooth(t2, leave + 0.02, leave + 0.1) : 1 - smooth(t2, r.e + 0.02, r.e + 0.3);
+        if (r.n < 15) b *= onStair ? 1 - smooth(t2, leave + 0.02, leave + 0.1) : 1 - smooth(t2, r.e + 0.12, r.e + 0.3);
         if (proof > 0) { const f = r.floor, rw = Math.floor(i / 3) * 0.04, back = L.grid ? (i === 14 ? 1 : smooth(rf, 0.9 + rw, 1.04 + rw)) : smooth(rf, 0.86 + (2 - f) * 0.11, 1.04 + (2 - f) * 0.11); b = L.grid && i === 14 ? 1 : b * (1 - proof) + back; lit = 1;
           const tg = posterOn && posterLive && goHover && goHover !== r.n ? 1 : 0;
           if (goInk[i] !== tg) { goInk[i] += (tg - goInk[i]) * 0.14; if (Math.abs(tg - goInk[i]) < 0.004) goInk[i] = tg; }
@@ -1219,10 +1362,9 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
         const lt = st === "is-here" ? shown[i] : 0;
         s.light = proof > 0 ? 0.5 : lt * (0.62 + 0.9 * Math.max(0, 1 - evJ0[i] * 1.6) + 0.1 * Math.sin(time * 0.9 + i));
         evJ0[i] = ev2On ? Math.min(1, evJ0[i] + dt / 1.4) : 0;
-        if (r.id === "patina") s.fx.aged = proof > 0 ? 0 : 1 - io2(evK[i]);
-        else if (r.id === "verdant") s.fx.raw = proof > 0 ? 0 : 1 - io2(evK[i]);
+        if (r.id === "patina") s.fx.aged = proof > 0 ? 0 : 1 - io2(Math.min(1, evK[i] * 1.8));
+        else if (r.id === "verdant") s.fx.raw = proof > 0 ? 0 : 1 - io2(Math.min(1, evK[i] * 2.6));
         else if (r.id === "atmosphere" && proof <= 0) { const ak = io2(ACT[i].k); s.fx.light = 0.8 * Math.min(1, evK[i] * 2.5) + 0.35 * ak; s.fx.sweep = lerp(((time * 0.17) % 1) * 2.9 - 0.6, ACT[i].x * ASP * 0.82 + ACT[i].y * 0.57, ak); }
-        else if (r.id === "common-ground") { if (!jumped && proof <= 0 && st === "is-here" && shown[i] >= 0.6 && ACT[i].n0 < 0.6) { ACT[i].v = 0.04; ACT[i].w = 0; } ACT[i].n0 = shown[i]; }
         const left = (c.x - view.x) * view.unit + vw / 2, right = left + c.w * view.unit, topY = (c.y - view.y) * view.unit + vh / 2, bot = topY + c.h * view.unit;
         const gap = Math.max(0, left - vw, -right, topY - vh, -bot) / view.unit;
         const up = smooth(rf, 0.28, 0.5);
@@ -1232,12 +1374,15 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
           const bb = manifest.rooms[i].bbox || [0, 0, 1, 0.88], rh = (bb[3] - bb[1]) * c.h * view.unit; s.ink *= smooth(topY + bb[1] * c.h * view.unit, L.bar - 0.22 * rh, L.bar + 0.04 * rh);
         }
         if (rf > 0 && i < 14) {
-          if (L.grid) { const rw = Math.floor(i / 3) * 0.035; s.ink = Math.max(rf < 0.55 ? s.ink * (1 - smooth(rf, 0.1, 0.3)) : 0, smooth(rf, 0.62 + rw, 0.8 + rw)); }
+          if (L.grid) { const rw = Math.floor(i / 3) * 0.035; s.ink = Math.max(rf < 0.46 ? s.ink * (1 - smooth(rf, 0.1, 0.3)) : 0, smooth(rf, 0.47 + rw, 0.6 + rw)); }
           else if (r.floor < 2) s.ink *= 1 - smooth((L.floorY(r.floor) - view.y) * view.unit + vh / 2, vh - 84, vh - 16);
         }
         if (proof <= 0 && up < 1) { const mine = st === "is-ahead" ? smooth(t2, r.s + 0.04, r.a - 0.02) : st === "is-past" ? 1 - smooth(t2, r.e, r.e + 0.3) : 1; s.ink *= lerp(lerp(0.82, 1, mine), 1, up); }
         if (st !== "is-here" && proof <= 0 && up <= 0) s.lit *= smooth(clamp((Math.min(right, vw) - Math.max(left, L.rail)) / (c.w * view.unit)), 0.5, 0.85);
       }
+      const sc = scenes.frame(t2, { x: +(vw / 2 - view.x * view.unit).toFixed(2), y: +(vh / 2 - view.y * view.unit).toFixed(2), s: +(view.unit / U).toFixed(5) }, (n) => stage.spriteRect(ROOMS[n - 1].id, rcT), (n) => ACT[n - 1], time);
+      if (sc && sc.umb && sc.umb.k > 0 && D.flood < 0) { const k = io2(sc.umb.k), u = sc.umb; dx = lerp(u.x, dx, k); dy = lerp(u.y, dy, k) - 0.1 * vh * Math.sin(Math.PI * k); dr = lerp(u.r, dr, k); D.rx = D.ry = 0; da = 1; dOn = true; trailOn = 0; }
+      else if (sc && dOn && D.flood < 0 && sc.inside(dx, dy)) { dOn = false; trailOn = 0; }
       if (upQ.length && ((here > 0 && tex[here - 1].lo === 1) || posterOn)) upNext();
       {
         const can = here > 0 && !posterOn && !roofOn && !onStairHere(here, t2) && shown[here - 1] > 0.97 && Math.abs(speed) < 0.05 && !override;
@@ -1268,7 +1413,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
           hk = `translate3d(${(hold.x - 50).toFixed(1)}px,${(hold.y - 50 + sq * hold.r).toFixed(1)}px,0) rotate(${ang.toFixed(3)}rad) scale(${(k0 * (1 + st + sq)).toFixed(4)},${(k0 * (1 - 0.55 * st - sq)).toFixed(4)})`;
         }
         if (hk !== hold.key) { hold.key = hk; heldDot.style.transform = hk; heldDot.style.opacity = hk ? "1" : "0"; }
-        const gk = can && c ? `${Math.round(c.x)}|${Math.round(c.y)}|${Math.round(Math.max(22, c.r + 6))}` : "";
+        const gk = can && c && !S.rooms[here - 1].o && !(touch && /^Drag/.test(CUE[ROOMS[here - 1].id][1])) ? `${Math.round(c.x)}|${Math.round(c.y)}|${Math.round(Math.max(22, c.r + 6))}` : "";
         if (gk !== hold.gkey) { hold.gkey = gk; if (!gk) grab.style.display = "none"; else { const q = gk.split("|"); grab.style.display = "block"; grab.style.width = grab.style.height = 2 * q[2] + "px"; grab.style.transform = `translate3d(${q[0] - q[2]}px,${q[1] - q[2]}px,0)`; } }
         setClass("is-holding", hold.on && !hold.back && !hold.fly);
         {
@@ -1283,7 +1428,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
             if (Math.abs(s.bulge[0]) + Math.abs(s.bulge[1]) < 1e-4) s.bulge[0] = s.bulge[1] = 0; else bulgeAt = here - 1;
           }
         }
-        actFrame(dt, time, can && !hold.on && !filmOn ? here : 0);
+        actFrame(dt, time, can && !hold.on && !filmOn && (!S.rooms[here - 1].o || (sc && sc.live)) ? here : 0);
       }
       if (here !== last.here) { last.here = here; if (here) streamHi(here, false); if (here >= 12) primeStreet(); }
       if (here && here !== last.said && tp2 * S.T >= S.rooms[0].s + 0.1) { last.said = here; emit("room", { n: here, id: ROOMS[here - 1].id, floor: ROOMS[here - 1].floor }); }
@@ -1320,7 +1465,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
       if (onSection || last.lowAny) {
         last.lowAny = false;
         floorEls.forEach((fe, f) => {
-          const sy = (L.floorY(f) - view.y) * view.unit + vh / 2, off = onSection && (sy < L.bar + 16 || sy > vh - (L.phone ? 172 : 84));
+          const sy = (L.floorY(f) - view.y) * view.unit + vh / 2, off = onSection && (sy < L.bar + 16 || sy > vh - (capI >= 0 ? (L.phone ? 214 : 164) : L.phone ? 172 : 84));
           if (off) last.lowAny = true;
           if (fe._off !== off) { fe._off = off; fe.classList.toggle("is-off", off); }
         });
@@ -1341,13 +1486,13 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
         setLine("gr", o.ground, t2 >= 0.98); setLine("grl", o.groundL, t2 >= 0.98); setLine("grr", o.groundR, t2 >= 0.98); setLine("ha", o.hatch, t2 >= 0.98);
         setLine("tl", o.towerL, t2 >= 1.02); setLine("dr", o.door, t2 >= 1.02);
         setLine("tr", o.towerR, t2 >= S.rooms[3].a); setLine("rf", o.roof, t2 >= S.roof.s + 0.2); setLine("rft", o.roofT, t2 >= S.roof.s + 0.2);
-        for (let f = 1; f < 3; f++) { const a = S.stairs[f - 1].s, b = S.rooms[f * 5 + 4].a; setScale("fl" + f, o.floors[f], clamp(0.3 * smooth(t2, a + CLIMB.turn - 0.06, a + CLIMB.top - 0.04) + prog(t2, a + CLIMB.d, b))); }
+        for (let f = 1; f < 3; f++) { const a = S.stairs[f - 1].s; setScale("fl" + f, o.floors[f], t2 >= a + CLIMB.full ? 1 : 0.3 * smooth(t2, a + CLIMB.turn - 0.06, a + CLIMB.top - 0.04)); }
         for (const w of o.walls) { const n = w.f === 1 ? 9 - w.c : w.f * 5 + w.c + 2; setLine("w" + w.f + w.c, w.el, t2 >= S.rooms[n - 1].s + 0.12 && (w.f === camFloor || rf >= 0.3)); }
         for (let i = 0; i < 3; i++) { const s = i < 2 ? S.stairs[i].s : S.roof.s; setDash("st" + i, o.stairs[i], i < 2 ? 0.5 * prog(t2, s + 0.02, s + CLIMB.hop + 0.12) + 0.5 * prog(t2, s + CLIMB.turn - 0.14, s + CLIMB.turn + 0.14) : prog(t2, s + 0.04, s + 0.4)); }
         if (o.clip) {
           const open = smooth(rf, 0.3, 0.6), sc = view.unit / U, ty0 = vh / 2 - view.y * view.unit;
           let capK = 0;
-          if (L.phone) { for (let i = 0; i < 2; i++) { const s = t2 - S.stairs[i].s; if (s > 0.04 && s < CLIMB.shrink) capK = smooth(s, 0.04, 0.12); } if (rf > 0.04 && rf < 0.9) capK = smooth(rf, 0.04, 0.12); }
+          if (L.phone) { for (let i = 0; i < 2; i++) { const s = t2 - S.stairs[i].s; if (s > 0.04 && s < CLIMB.full) capK = smooth(s, 0.04, 0.12); } if (rf > 0.04 && rf < 0.9) capK = smooth(rf, 0.04, 0.12); }
           const cTop = lerp(L.bar + 4, -40, smooth(rf, 0.92, 1.0)), cBot = lerp(lerp(vh - (L.phone ? 46 : 50), vh + 40, L.phone ? 0 : open), vh - 124, capK);
           const key = ((cTop - ty0) / sc).toFixed(1) + "|" + ((cBot - cTop) / sc).toFixed(1);
           if (key !== last.clipLn) { last.clipLn = key; const p = key.split("|"); o.clip.setAttribute("y", p[0]); o.clip.setAttribute("height", p[1]); }
@@ -1356,17 +1501,29 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
     } else {
       tone = "paper";
     }
-    if (zone !== 1 && last.zone === 1) setClass("is-relay", false);
-    if (zone !== 2 && last.zone === 2) { actFrame(dt, time, 0); hold.fly = null; hold.on = false; hold.k = 0; hold.back = false; stage.lamp.hold = 0; heldDot.style.opacity = "0"; hold.key = ""; grab.style.display = "none"; hold.gkey = ""; setClass("is-holding", false); setClass("is-sheet", false); setClass("street-live", false); stage.life.gain = 1; setClass("here-15", false); setClass("is-rooms", false); setClass("is-stair", false); setClass("is-roof", false); setClass("is-poster", false); setClass("is-street", false); setClass("is-wiping", false); setClass("is-flooded", false); last.stairCap = -1; stairCap.classList.remove("on"); setClass("cap-stair", false); }
+    if (zone !== 1 && last.zone === 1) { setClass("is-relay", false); setClass("is-passing", false); setClass("is-rising", false); }
+    if (zone !== 2 && last.zone === 2) { last.said = 0; actFrame(dt, time, 0); hold.fly = null; hold.on = false; hold.k = 0; hold.back = false; stage.lamp.hold = 0; heldDot.style.opacity = "0"; hold.key = ""; grab.style.display = "none"; hold.gkey = ""; setClass("is-holding", false); setClass("is-sheet", false); setClass("street-live", false); stage.life.gain = 1; setClass("here-15", false); setClass("is-rooms", false); setClass("is-stair", false); setClass("is-roof", false); setClass("is-poster", false); setClass("is-street", false); setClass("is-wiping", false); setClass("is-flooded", false); last.stairCap = -1; stairCap.classList.remove("on"); setClass("cap-stair", false); }
     if (override) { dOn = true; dx = override.x; dy = override.y; dr = override.r; dc = override.c; da = 1; tone = override.tone || "orange"; }
     let railTone = tone;
     if (tone !== "paper" && L && L.rail) {
       const rc = (x, y, r) => Math.max(Math.hypot(x, y), Math.hypot(L.rail - x, y), Math.hypot(x, vh - y), Math.hypot(L.rail - x, vh - y)) <= r;
       if (!((dOn && da >= 0.99 && rc(dx, dy, dr)) || (zone === 2 && !override && SUN.on && rc(SUN.x, SUN.y, SUN.r)))) railTone = "paper";
     }
+    const under = tone;
     if (tone !== "paper") {
       const bx = L ? L.rail + 18 : 18, covers = (x, y, r) => Math.max(Math.hypot(x - bx, y - 10), Math.hypot(vw - 18 - x, y - 10)) <= r;
       if (!((dOn && da >= 0.99 && covers(dx, dy, dr)) || (zone === 2 && !override && SUN.on && covers(SUN.x, SUN.y, SUN.r)))) tone = "paper";
+    }
+    const pic = zone === 2 && !override ? scenes.now : null, dark = pic && pic.tone !== "paper";
+    if (dark && pic.full) tone = railTone = pic.tone;
+    if (!probing) {
+      const two = zone === 2 && !override && D.wipe > 0 && D.wipe < 0.9;
+      if (two || (dark && !pic.full) || (tone === "paper" && under !== "paper" && under !== "orange" && dOn && da >= 0.99)) {
+        if (!barAt) barAt = (dark && el.hudLevel ? barEls.concat(el.hudLevel) : barEls).map((e) => { const b = e.getBoundingClientRect(); return { e, x: b.left + b.width / 2, y: b.top + b.height / 2, on: false }; });
+        const x = two ? vw / 2 : dx, y = two ? vh / 2 : dy, r = two ? D.wipe * (Math.hypot(vw, vh) / 2 + 2) : dr;
+        for (const p of barAt) { const on = dark ? pic.inside(p.x, p.y) : Math.hypot(p.x - x, p.y - y) <= r; if (on !== p.on) { p.on = on; if (on) p.e.setAttribute("data-tone", dark ? pic.tone : two ? "indigo" : under); else p.e.removeAttribute("data-tone"); } }
+      } else if (barAt) { barAt.forEach((p) => p.e.removeAttribute("data-tone")); barAt = null; }
+      setClass("scene-foot", !!pic);
     }
     if (zone !== 2 || override) trailOn = 0;
     const blend = zone === 2 && !override && D.blend ? "darken" : "";
@@ -1411,7 +1568,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
       const k8 = 1 - Math.pow(0.92, dt * 60);
       par.x += (stage.mouse.x + stage.drift.x - par.x) * k8; par.y += (stage.mouse.y + stage.drift.y - par.y) * k8;
       const tfu = `translate3d(${(tx - par.x * 26).toFixed(1)}px,${(ty - par.y * 12).toFixed(1)}px,0) scale(${s.toFixed(5)})`;
-      if (tf !== last.over) { last.over = tf; el.over.style.transform = tf; }
+      if (tf !== last.over) { last.over = tf; el.over.style.transform = tf; inkIn.style.transform = tf; }
       if (tfu !== last.underT) { last.underT = tfu; underWorld.style.transform = tfu; }
       const sr = s.toFixed(3);
       if (sr !== last.s) { last.s = sr; el.over.style.setProperty("--s", sr); }
@@ -1434,8 +1591,10 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
     }
     if (!tilt) { const amp = touch ? 0.2 : 0.05; stage.drift.x = Math.sin(time * 0.23) * amp; stage.drift.y = Math.cos(time * 0.17) * amp * 0.7; }
     if (zone !== 2) { stage.life.vx = stage.life.vy = 0; lastTx = null; }
+    if (vw < 600 && (window.devicePixelRatio || 1) > 1.5) crispDraw(time, zone === 1 && !override && !jumping && !filmOn && stage.cover.reveal >= 1.59, last.hand == null ? -1 : last.hand);
     stage.render(time);
   }
+  let sureT = 0;
   let glide = null, glideTo = -1, jumping = null, jumpTo = -1, jumpWait = null, probing = false;
   let snapping = false, armIdle = null;
   const snapOff = () => {};
@@ -1444,14 +1603,17 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
     killGlide();
     if (!(seconds > 0)) { window.scrollTo(0, y); scrollY = y; dirty = true; return null; }
     const o = { y: window.scrollY };
+    const even = ease === "none" && y <= top2 + len2 && o.y <= top2 + len2, tOf = (v) => (v < top2 ? t1At(v) : A.T + t2At(v)), t0 = even ? tOf(o.y) : 0, t1 = even ? tOf(y) : 0, w = { k: 0 };
+    const yOf = (t) => (t < A.T ? y1At(t) : y2At(t - A.T));
     direct = ease === "none" || walk ? 0 : 1;
     snapOff(true);
     let putY = window.scrollY;
     const put = () => {
-      if (!touch && Math.abs(window.scrollY - putY) > 3) { const yy = window.scrollY; killGlide(); scrollY = yy; dirty = true; if (armIdle) armIdle(); return; }
-      window.scrollTo(0, o.y); putY = window.scrollY;
+      const sure = performance.now() < sureT;
+      if (!touch && !sure && Math.abs(window.scrollY - putY) > 3) { const yy = window.scrollY; killGlide(); scrollY = yy; dirty = true; if (armIdle) armIdle(); return; }
+      window.scrollTo(0, even ? yOf(lerp(t0, t1, w.k)) : o.y); putY = window.scrollY; if (sure) scrollY = putY;
     };
-    glide = gsap.to(o, { y, duration: seconds, ease, onUpdate: put, onComplete: () => { glide = null; glideTo = -1; snapOff(false); if (direct === 1) direct = 0; } });
+    glide = gsap.to(even ? w : o, { ...(even ? { k: 1 } : { y }), duration: seconds, ease, onUpdate: put, onComplete: () => { glide = null; glideTo = -1; snapOff(false); if (direct === 1) direct = 0; } });
     return glide;
   }
   const indexOf = (name) => stops.findIndex((s) => s.name === name);
@@ -1471,6 +1633,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
   function jumpNow(y) { killGlide(); window.scrollTo(0, y); scrollY = y; dirty = true; direct = 2; frame(lastTime + 0.016); if (ScrollTrigger) ScrollTrigger.update(); }
   function goTo(name, opts = {}) {
     const i = indexOf(name); if (i < 0) return Promise.resolve(false);
+    sureT = opts.sure ? performance.now() + 250 : 0;
     if (name === "sample" && sample) sample.want();
     const at = name === "sample" && opts.at > 0 ? opts.at : 0, y = stops[i].y + Math.round(at * sampleLen) + (name === "join" && opts.down || 0), m = /^r(\d\d)$/.exec(name), n = m ? +m[1] : name === "f0" || name === "enter" ? 1 : name === "f1" ? 6 : name === "f2" ? 11 : 0;
     if (opts.instant) {
@@ -1514,6 +1677,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
           if (last.zone === 2 && D.on && D.flood >= 0.999) floodTo = D.c.slice();
           else if (last.zone === 2 && D.on) { tg.x = D.sx; tg.y = D.sy; tg.r = D.r; }
           else if (last.zone === 2 && SUN.on) { tg.x = SUN.x; tg.y = SUN.y; tg.r = SUN.r; }
+          else if (last.zone === 2 && scenes.now) { const c = scenes.now.sun; if (c) { tg.x = c.x; tg.y = c.y; tg.r = c.r; } else { tg.x = vw / 2; tg.y = vh / 2; } }
           else if (last.zone === 2 && n && !last.street) { const c = stage.spriteSun(ROOMS[n - 1].id); if (c) { tg.x = c.x; tg.y = c.y; tg.r = c.r; } }
           else if (last.zone === 0 && (name === "join" || name === "sample") && y === stops[i].y) { const s = name === "join" ? $("#tpTabs [aria-selected=true] .stop") : $("h2 .stop", el.sample), c = s && fullStop(s); if (c) { tg.x = c.x; tg.y = c.y; tg.r = c.r; } }
           else if (name === "street") { tg.x = streetCircle.x; tg.y = streetCircle.y; tg.r = streetCircle.r; }
@@ -1553,7 +1717,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
   }, { passive: true });
   listen(document.documentElement, "pointerleave", () => { stage.lens.r = 0; setNear(0); ptr.on = false; });
   function roomUnder(x, y) {
-    if (last.zone !== 2 || last.poster || last.street || !last.here || override || filmOn || x <= L.rail || y <= L.bar) return 0;
+    if (last.zone !== 2 || last.poster || last.street || !last.here || override || filmOn || scenes.now || x <= L.rail || y <= L.bar) return 0;
     const f = ROOMS[last.here - 1].floor;
     for (let i = 0; i < 15; i++) {
       if (i + 1 === last.here || ROOMS[i].floor !== f || Math.abs(i + 1 - last.here) > 1) continue;
@@ -1583,7 +1747,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
   let pend = null;
   const lift = (e, sx) => {
     const b = el.stage2.getBoundingClientRect();
-    hold.on = true; hold.back = false; hold.n = last.here; picked[ROOMS[hold.n - 1].id === "keystone" ? "keystone" : "sun"] = true; hold.x = hold.hx || e.clientX - b.left; hold.y = hold.hy || e.clientY - b.top;
+    hold.on = true; hold.back = false; hold.rest = null; hold.n = last.here; picked[ROOMS[hold.n - 1].id === "keystone" ? "keystone" : "sun"] = true; hold.x = hold.hx || e.clientX - b.left; hold.y = hold.hy || e.clientY - b.top;
     hold.tx = e.clientX - b.left; hold.ty = e.clientY - b.top; hold.x0 = hold.tx; hold.ox = b.left; hold.oy = b.top;
     if (!hold.hx) { const c = stage.spriteSun(ROOMS[hold.n - 1].id, sunPt); if (c) { hold.x = c.x; hold.y = c.y; } }
     if (sx != null) hold.x0 = sx - b.left;
@@ -1594,18 +1758,20 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
     hold.pvx = hold.pvy = 0; hold.px = e.clientX; hold.py = e.clientY; hold.pt = performance.now();
     if (e.pointerType === "touch") {
       const p = (pend = { id: e.pointerId, x: e.clientX, y: e.clientY });
-      setTimeout(() => { if (pend === p && !hold.on && last.here) { pend = null; lift({ clientX: p.x, clientY: p.y, pointerId: p.id }); } }, 170);
+      setTimeout(() => { if (pend === p && !hold.on && last.here) { pend = null; lift({ clientX: p.x, clientY: p.y, pointerId: p.id }); hold.rest = p; } }, 170);
       return;
     }
     lift(e); e.preventDefault();
   });
-  listen(grab, "touchmove", (e) => { if (hold.on && !hold.back && !hold.fly && e.cancelable) e.preventDefault(); }, { passive: false });
+  const sunSays = (x, y) => { const up = hold.on && hold.rest ? upOrDown(hold.rest, x, y) : null; if (up == null) return; hold.rest = null; if (up) hold.back = true; };
+  listen(grab, "touchmove", (e) => { const t = e.touches[0]; if (t) sunSays(t.clientX, t.clientY); if (hold.on && !hold.rest && !hold.back && !hold.fly && e.cancelable) e.preventDefault(); }, { passive: false });
   listen(grab, "pointermove", (e) => {
     if (pend && e.pointerId === pend.id && !hold.on) {
       const dx = e.clientX - pend.x, dy = e.clientY - pend.y;
       if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) pend = null;
       else if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2 && last.here) { const p = pend; pend = null; lift(e, p.x); }
     }
+    sunSays(e.clientX, e.clientY);
     if (hold.on && !hold.back && !hold.fly) {
       hold.tx = clamp(e.clientX - hold.ox, 8, vw - 8); hold.ty = clamp(e.clientY - hold.oy, L.bar + 8, vh - 8);
       const now = performance.now(), ms = Math.max(4, now - hold.pt);
@@ -1631,12 +1797,14 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
   const padUV = (e) => {
     const b = el.stage2.getBoundingClientRect(), rc = stage.spriteRect(ROOMS[actP.n - 1].id, rcT);
     actP.mx = Math.round(e.clientX - b.left); actP.my = Math.round(e.clientY - b.top);
+    if (scenes.now) { rc.x = rc.y = 0; rc.w = vw; rc.h = vh; }
     uvT[0] = (actP.mx - rc.x) / rc.w; uvT[1] = (actP.my - rc.y) / rc.h; return uvT;
   };
   const padMove = (e, first) => {
     if (!actP.n) return;
     const A = ACT[actP.n - 1], id = ROOMS[actP.n - 1].id, uv = padUV(e), du = uv[0] - A.tx, dv = uv[1] - A.ty;
     A.tx = uv[0]; A.ty = uv[1]; A.at = lifeT;
+    const cur = id === "school" && scenes.now && scenes.chalk.at(actP.mx, actP.my) >= 0 ? "pointer" : ""; if (actPad.style.cursor !== cur) actPad.style.cursor = cur;
     if (!A.in) { A.in = true; if (A.k <= 0) { A.x = A.tx; A.y = A.ty; } }
     else if (!first) {
       if (id === "verdant") { A.lvx += clamp(du, -0.08, 0.08) * 16; A.lvy += clamp(dv, -0.08, 0.08) * 11; A.v = Math.min(1, A.v + (Math.abs(du) + Math.abs(dv)) * 0.8); }
@@ -1644,8 +1812,8 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
       if (A.acc > 0.15 && !PRESS[id] && id !== "tectonics" && id !== "keystone") A.used = true;
     }
     if (A.down) {
-      if (id === "common-ground") { A.far = clamp((Math.abs(e.clientX - actP.x0) / rcT.w) * 0.5, 0, 0.085); if (A.far > 0.02) A.used = true; }
-      else if (id === "atelier") { inkTo(actP.mx, actP.my, false); A.used = true; }
+      if (id === "atelier") { inkTo(actP.mx, actP.my, false); A.used = true; }
+      else if (id === "school" && !actP.rest && scenes.chalk.to(actP.mx, actP.my, false) > 24) A.used = true;
     }
     if (id === "keystone" && threads && e.pointerType === "mouse") {
       const o = manifest.rooms[12].origin;
@@ -1655,10 +1823,16 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
   const padPress = (e) => {
     const A = ACT[actP.n - 1], id = ROOMS[actP.n - 1].id;
     A.down = true;
-    if (id === "common-ground") { A.far = 0; actP.x0 = e.clientX; }
-    else if (id === "atelier") inkTo(actP.mx, actP.my, true);
+    if (id === "atelier") inkTo(actP.mx, actP.my, true);
+    else if (id === "verdant") A.sx = A.tx - A.px / 3;
+    else if (id === "school" && e.pointerType === "mouse") { if (!scenes.chalk.pick(actP.mx, actP.my)) scenes.chalk.to(actP.mx, actP.my, true); }
   };
   const padOwn = (e) => { actP.own = true; padMove(e, true); padPress(e); };
+  const upOrDown = (p, x, y) => { const dx = Math.abs(x - p.x), dy = Math.abs(y - p.y); return Math.max(dx, dy) < 8 ? null : dy >= dx; };
+  const padSays = (x, y) => {
+    const up = actP.rest ? upOrDown({ x: actP.x0, y: actP.y0 }, x, y) : null; if (up == null) return;
+    actP.rest = false; if (up) { actP.own = false; if (actP.n) ACT[actP.n - 1].down = false; }
+  };
   const padWake = (e) => {
     if (actP.n !== actP.armN) { actP.armN = actP.n; actP.armX = e.clientX; actP.armY = e.clientY; actP.awake = false; }
     if (!actP.awake && Math.hypot(e.clientX - actP.armX, e.clientY - actP.armY) > 14) actP.awake = true;
@@ -1668,6 +1842,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
   listen(actPad, "pointermove", (e) => {
     if (e.pointerType === "mouse") { if (padWake(e)) padMove(e, false); return; }
     if (e.pointerId !== actP.id || !actP.n) return;
+    padSays(e.clientX, e.clientY);
     if (!actP.own) { const dx = e.clientX - actP.x0, dy = e.clientY - actP.y0; if (Math.abs(dx) > 7 && Math.abs(dx) > Math.abs(dy)) padOwn(e); else return; }
     padMove(e, false);
   });
@@ -1675,19 +1850,20 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
   listen(actPad, "pointerdown", (e) => {
     if (!actP.n || e.button) return;
     const id = ROOMS[actP.n - 1].id;
-    actP.id = e.pointerId; actP.x0 = e.clientX; actP.y0 = e.clientY; actP.t0 = performance.now(); actP.own = false;
+    actP.id = e.pointerId; actP.x0 = e.clientX; actP.y0 = e.clientY; actP.t0 = performance.now(); actP.own = actP.rest = false;
     if (e.pointerType === "mouse") {
       actP.armN = actP.n; actP.awake = true;
       padMove(e, true); padPress(e);
       if (PRESS[id]) { e.preventDefault(); try { actPad.setPointerCapture(e.pointerId); } catch (err) {   } }
     } else {
       const ev = { clientX: e.clientX, clientY: e.clientY, pointerId: e.pointerId, pointerType: e.pointerType };
-      clearTimeout(actP.timer); actP.timer = setTimeout(() => { if (actP.id === ev.pointerId && !actP.own && actP.n) padOwn(ev); }, 160);
+      clearTimeout(actP.timer); actP.timer = setTimeout(() => { if (actP.id === ev.pointerId && !actP.own && actP.n) { padOwn(ev); actP.rest = id !== "atelier"; } }, 160);
     }
   });
   const padTap = (e) => {
     const i = actP.n - 1, A = ACT[i], id = ROOMS[i].id;
-    if (id === "tectonics") { evJ[i] = Math.min(evJ[i], touch ? 0.42 : 0.5); A.set = true; A.used = true; }
+    if (id === "school") { if (e.pointerType !== "mouse") scenes.chalk.pick(actP.mx, actP.my); }
+    else if (id === "tectonics") { evJ[i] = Math.min(evJ[i], touch ? 0.42 : 0.5); A.set = true; A.used = true; }
     else if (id === "keystone" && threads) {
       const o = manifest.rooms[i].origin, ln = threads.children[1 + (threadI++ % 6)], uv = padUV(e);
       ln.setAttribute("d", `M${(uv[0] * 400).toFixed(1)} ${(uv[1] * 300).toFixed(1)}L${(o[0] * 400).toFixed(1)} ${(o[1] * 300).toFixed(1)}`);
@@ -1703,20 +1879,21 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
     if (tap && e.pointerType !== "mouse" && !actP.own) padMove(e, true);
     if (tap) padTap(e);
     if (e.pointerType !== "mouse" && A.k > 0.6 && !PRESS[ROOMS[actP.n - 1].id]) A.used = true;
-    A.down = false; A.at = lifeT; actP.own = false; actP.id = -1; inkLast = null;
+    A.down = false; A.at = lifeT; actP.own = false; actP.id = -1; inkLast = null; scenes.chalk.end();
     if (e.pointerType === "mouse") { try { actPad.releasePointerCapture(e.pointerId); } catch (err) {   } }
   };
   listen(actPad, "pointerup", padUp); listen(actPad, "pointercancel", padUp);
-  listen(actPad, "touchmove", (e) => { if (actP.own && e.cancelable) e.preventDefault(); }, { passive: false });
+  listen(actPad, "touchmove", (e) => { const t = e.touches[0]; if (t) padSays(t.clientX, t.clientY); if (actP.own && !actP.rest && e.cancelable) e.preventDefault(); }, { passive: false });
   pinEls.forEach((pin, j) => {
     listen(pin, "pointerenter", (e) => { if (e.pointerType === "mouse") pinHot = j; }); listen(pin, "pointerleave", () => { if (pinHot === j) pinHot = -1; });
     listen(pin, "focus", () => { try { if (pin.matches(":focus-visible")) pinHot = j; } catch (err) {   } }); listen(pin, "blur", () => { if (pinHot === j) pinHot = -1; });
   });
   listen(el.stage2, "scroll", () => { if (el.stage2.scrollLeft) el.stage2.scrollLeft = 0; if (el.stage2.scrollTop) el.stage2.scrollTop = 0; });
+  const EDGE = 0.005;
   const REST = (() => {
     const R = [[0.24, 0.08, 0.42], [0.8, 0.62, 0.96]];
     for (const r of S.rooms) {
-      R.push([r.stop, r.bEnd - 0.03, r.n % 5 === 0 ? r.e + 0.01 : r.e - 0.12]);
+      R.push(r.o ? [r.stop, r.o.o1 + EDGE, r.o.c0 - EDGE] : [r.stop, r.bEnd - 0.03, r.n % 5 === 0 ? r.e + 0.01 : r.e + 0.035]);
       if (r.n === 5 || r.n === 10) { const s = S.stairs[r.n / 5 - 1].s; R.push([s + CLIMB.turn, s + CLIMB.turn - 0.1, s + CLIMB.turn + 0.1, 1], [s + CLIMB.stop, s + CLIMB.full + 0.06, s + CLIMB.shrink - 0.04]); }
     }
     const rf = S.roof.s, ss = S.street.s;
@@ -1724,19 +1901,22 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
     return R;
   })();
   const REST1 = [0, 1, 2, 3, 4].map((i) => [A.hand(i) + 0.6, A.hand(i) + 0.3, A.hand(i) + 0.96]).concat([[A.e + 1.3, A.e + 0.8, A.flood - 0.02]]);
-  const y1Of = (t) => Math.round(top1 + (t / A.T) * len1), y2Of = (t) => Math.round(top2 + (t / S.T) * len2);
+  const y1Of = (t) => Math.round(y1At(t)), y2Of = (t) => Math.round(y2At(t));
   const restList = (turns) => REST1.map((r) => ({ y: y1Of(r[0]), a: y1Of(r[1]), b: y1Of(r[2]) })).concat(REST.filter((r) => turns || !r[3]).map((r) => ({ y: y2Of(r[0]), a: y2Of(r[1]), b: y2Of(r[2]) })));
   const NEAR = 0.25, REACH = 150;
+  const holdOn = (r) => touch ? 0.04 : clamp((100 - y2At(r.s) + y2At(S.rooms[r.n - 2].stop)) / (vh * SVH_PER_UNIT / 100) + 0.005, 0.055, 0.12);
   const wipes = () => {
-    const ss = S.street.s, R = [[y1Of(A.flood - 0.02), y2Of(0.08)], [y2Of(0.42), y2Of(0.62)], [y2Of(0.96), y2Of(1.32)], [y2Of(ss + 0.01), y2Of(ss + 0.84)]];
-    for (const st of S.stairs) R.push([y2Of(st.s + CLIMB.top - 0.02), y2Of(st.s + CLIMB.full + 0.06)], [y2Of(st.s + CLIMB.shrink - 0.04), y2Of(st.s + CLIMB.small + 0.04)]);
+    const ss = S.street.s, R = [[y1Of(A.flood - 0.02), y2Of(0.08)], [y2Of(0.42), y2Of(0.62)], [y2Of(0.96), y2Of(1.32)], [y2Of(1.52), y2Of(S.rooms[0].a - 0.08)],
+      [y2Of(ss + 0.06), y2Of(ss + 0.24)], [y2Of(ss + 0.245), y2Of(ss + 0.84)]];
+    if (!L.phone) R.push([y1Of(0.49), y1Of(1.03)]);
+    for (const st of S.stairs) R.push([y2Of(st.s + CLIMB.top - 0.02), y2Of(st.s + CLIMB.full + 0.06)], [y2Of(st.s + CLIMB.shrink - 0.04), y2Of(S.rooms[5 * (st.f + 1)].a - 0.08)]);
+    for (const r of S.rooms) if (r.o) R.push([y2Of(r.s + holdOn(r)), y2Of(r.o.o1 + EDGE), false, y2Of(r.s - 0.01)], [y2Of(r.o.c0 - EDGE), y2Of(S.rooms[r.n].a - 0.08)]);
     const rests = restList(true).map((r) => r.y);
-    return R.map(([a, b]) => ({ a, b, back: rests.filter((y) => y < a).pop(), on: rests.find((y) => y > b) }));
+    return R.map(([a, b, , up]) => ({ a, b, up, back: rests.filter((y) => y < a).pop(), on: rests.find((y) => y > b) }));
   };
   function wipeEnd(y, dir) {
     const w = wipes().find((q) => y > q.a && y < q.b); if (!w) return null;
-    if (w.back == null || w.on == null) return w.on == null ? w.back : w.on;
-    return dir > 0 ? w.on : dir < 0 ? w.back : w.on - y < y - w.back ? w.on : w.back;
+    return (dir ? dir > 0 : w.b - y < y - w.a) ? w.b + 1 : w.up || w.a - 1;
   }
   function nearRest(y) {
     if (y <= top1 + 2 || y >= top2 + len2) return null;
@@ -1765,7 +1945,7 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
     }
     const from = handY, end = wipeEnd(y, userDir), to = end != null ? end : nearRest(y); handY = -1;
     if (to == null || Math.abs(to - y) < 2) return;
-    if ((!touch || performance.now() - wheelAt < 1500) && end == null && from >= 0 && (to - y) * userDir < 0 && (to - from) * userDir <= 2) return;
+    if ((!touch || performance.now() - wheelAt < 1500) && end == null && from >= 0 && (to - y) * userDir < 0) return;
     const tw = scrollToY(to, clamp(0.3 + Math.abs(to - y) / 500, 0.35, end != null ? 0.95 : 0.6), "power2.inOut", true);
     if (tw) { settling = true; tw.eventCallback("onComplete", () => { glide = null; glideTo = -1; settling = false; }); }
   };
@@ -1794,9 +1974,12 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
       if (from && tv.length > 1) { const lastS = tv[tv.length - 1]; if (lastS[0] - from[0] > 8) v = Math.abs(lastS[1] - from[1]) / (lastS[0] - from[0]); }
       const ys = restList(false).map((r) => r.y), ahead = capDir > 0 ? ys.filter((y) => y > y0 + 14) : ys.filter((y) => y < y0 - 14).reverse();
       if (!ahead.length) return;
-      let i = 0; while (i < ahead.length - 1 && (capDir > 0 ? y1 > ahead[i] + 24 : y1 < ahead[i] - 24)) i++;
-      i = Math.min(ahead.length - 1, Math.max(i, Math.min(2, i + (v > VERY ? 2 : v > FAST ? 1 : 0))));
+      const at = p2 > 0 ? y2At(p2 * S.T) : y1At(p1 * A.T), over = (y) => (capDir > 0 ? y1 > y + 24 : y1 < y - 24), seen = (y) => (capDir > 0 ? at > y - 12 : at < y + 12);
+      let i = 0; while (i < ahead.length - 1 && over(ahead[i]) && seen(ahead[i])) i++;
+      const hands = ahead[i] <= y1Of(A.e + 1.3);
+      i = Math.min(ahead.length - 1, Math.max(i, Math.min(2, i + (hands ? 0 : v > VERY ? 2 : v > FAST ? 1 : 0))));
       capY = ahead[i]; capT = performance.now();
+      if (over(capY) && !seen(capY) && y1 < top2 + len2) { const to = capY; capY = null; swiped = false; stopFling(to, 12); return; }
       if (capDir > 0 ? y1 >= capY : y1 <= capY) { capY = null; stopFling(y1, 12); clearTimeout(idleT); idleT = setTimeout(settle, 260); }
     }, { passive: true }));
     listen(window, "scroll", () => {
@@ -1864,27 +2047,28 @@ export function initMotion({ stage, manifest, data, bus, sample = null, onFatal 
       offs.forEach((f) => f());
       gsap.set($$("#cover *, #dot, #dot *, #poster, #poster *, #street, #street *, #over, #hud *").filter((e) => e._gsap || e.style.length), { clearProps: "all" });
       [el.cover, el.building].forEach((s) => { s.style.height = ""; });
-      rooms.forEach((r) => r.classList.remove("is-ahead", "is-here", "is-past", "is-next", "is-soon"));
+      rooms.forEach((r) => { r.classList.remove("is-ahead", "is-here", "is-past", "is-next", "is-soon"); r.style.removeProperty("--cap-w"); });
       cardRows.forEach((row) => { if (row && row.parentNode) row.parentNode.removeChild(row); });
       $$(".pin", el.over).forEach((p) => { p.style.left = ""; p.style.top = ""; });
       rooms.concat(figs, pinBoxes).forEach((e) => { if (e) { ["left", "top", "width", "height"].forEach((p) => { e.style[p] = ""; }); } });
-      stairCap.remove(); actPad.remove(); cue.remove(); ghost.remove(); grab.remove(); heldDot.remove(); ink1.remove(); clearTimeout(actP.timer); evBoxes.forEach((b) => b && b.remove()); masts.forEach((m) => m.style.removeProperty("--gap"));
+      if (barAt) barAt.forEach((p) => p.e.removeAttribute("data-tone"));
+      scenes.destroy();
+      stairCap.remove(); actPad.remove(); cue.remove(); ghost.remove(); grab.remove(); heldDot.remove(); ink1.remove(); inkOver.remove(); clearTimeout(actP.timer); evBoxes.forEach((b) => b && b.remove());
       cards.forEach((c) => c.classList.remove("on", "is-mute"));
       goNav.remove(); roomLinks.forEach((a) => a.removeAttribute("tabindex")); datums.forEach((d) => d.remove());
       el.under.textContent = ""; if (el.lines) el.lines.textContent = "";
       el.dot.removeAttribute("style"); el.canvas.style.visibility = "hidden"; el.under.removeAttribute("style"); el.over.removeAttribute("style");
       if (el.hudLevel) el.hudLevel.removeAttribute("style");
-      if (el.callout) el.callout.removeAttribute("style");
       ["--poster-word", "--bubble", "--k", "--poster-l", "--poster-r", "--poster-top", "--poster-bottom", "--poster-base", "--lab"].forEach((v) => root.style.removeProperty(v));
       root.style.backgroundColor = ""; root.style.overflow = ""; holdY = -1;
-      ["is-wiping", "is-flooded", "is-sheet", "is-set", "poster-narrow", "near-room", "poster-tight", "is-holding", "here-15", "street-live", "poster-live", "world-on", "is-poster", "is-roof", "is-street", "is-rooms", "is-stair", "cap-stair", "lift-on", "is-relay", "in-building", "in-cover"].forEach((c) => root.classList.remove(c));
+      ["is-wiping", "is-flooded", "is-sheet", "is-set", "poster-narrow", "near-room", "poster-tight", "is-holding", "here-15", "street-live", "poster-live", "world-on", "is-poster", "is-roof", "is-street", "is-rooms", "is-stair", "cap-stair", "lift-on", "is-relay", "is-passing", "is-rising", "in-building", "in-cover"].forEach((c) => root.classList.remove(c));
       stage.mode = "off";
     },
     get room() { return last.here; },
     act: (n) => ACT[n - 1],
     get free() { return qaFree; }, set free(v) { qaFree = !!v; },
   };
-  function relayout() { layoutDOM(); buildCameras(); buildPieces(); layoutPoster(); dirty = true; }
+  function relayout() { layoutDOM(); buildCameras(); buildPieces(); layoutCards(); layoutPoster(); dirty = true; }
   measure();
   nav.stops = stops;
   gsap.ticker.add(frame);

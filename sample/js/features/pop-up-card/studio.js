@@ -1,6 +1,6 @@
 
 import { SHAPES, PAPERS, LOOKS, compose, renderFlat, pieceOf } from "./compose.js";
-import { ALWAYS, know, shownAs, loadArt, picture, withPhoto, withLines, ownPicture } from "./pictures.js";
+import { ALWAYS, know, letters, loadArt, picture, withPhoto, withLines, ownPicture } from "./pictures.js";
 import { Stage, WRITE, rhythm } from "./stage.js";
 import { FlatStage } from "./flat-stage.js";
 import { filmType, makeFilm } from "./film.js";
@@ -33,14 +33,32 @@ export function init(ctx) {
   const kind = (s = state, p = pic) => p?.cut && (s.look === "pop" || s.look === "drawing") ? "cut" : "win";
   const calm = (text = "") => text.replace(/^Loop: (.)/, (all, c) => c.toUpperCase());
   const wordsOf = (id) => { const p = ctx.picture(id), made = p.product && ctx.product(p.product); return { title: made?.name || calm(p.label), studio: made?.brand || FIRST.words.studio, line: "" }; };
-  const isIssue = (s) => s.pic !== "own" && same(s.words, wordsOf(s.pic));
+  let typedHere = false;
+  const came = () => typedHere ? "" : ctx.studio;
+  let typedBrand = "";
+  const signed = (s) => !!came() && !sold(s.pic) && s.words.studio === came();
+  const isIssue = (s) => s.pic !== "own" && same(signed(s) ? { ...s.words, studio: FIRST.words.studio } : s.words, wordsOf(s.pic));
   function wordsWith(id, named) {
+    const lent = lend(state.pic, state.words), was = lent && lent !== typedBrand && state.words.studio === lent ? { ...state, words: { ...state.words, studio: state.pic === "own" ? FIRST.words.studio : wordsOf(state.pic).studio } } : state;
+    return withName(id, wordsFrom(was, id, named));
+  }
+  const withName = (id, w) => { const name = lend(id, w); return name && EXAMPLES.has(w.studio) ? { ...w, studio: name } : w; };
+  const sold = (id) => id !== "own" && (/^(ad-|facade$)/.test(id) || !!ctx.picture(id).product);
+  const brandOf = (id) => sold(id) ? whole("studio", ctx.brand) : "";
+  const lend = (id, words) => sold(id) ? brandOf(id) : came() || (words.title === FIRST.words.title ? whole("studio", ctx.brand) : "");
+  let borrowed = "";
+  function borrow() {
+    const name = lend(state.pic, state.words), now = state.words.studio;
+    if (name && now !== name && (EXAMPLES.has(now) || now === borrowed)) change({ words: { ...state.words, studio: name } }, { keep: false, still: true, link: true });
+    borrowed = name;
+  }
+  function wordsFrom(state, id, named) {
     if (same(state.words, FIRST.words) || isIssue(state)) return id === "own" ? FIRST.words : named || isIssue(state) ? wordsOf(id) : state.words;
     const w = { ...state.words }, old = state.pic === "own" || state.pic === id ? {} : wordsOf(state.pic);
     if (w.title === old.title) w.title = FIRST.words.title; if (w.line === old.line) w.line = "";
     return w;
   }
-  const address = (s) => ctx.publicURL(ctx.markup.path.pic(shownAs(s.pic, s.look)));
+  const address = (s) => ctx.publicURL(ctx.markup.path.pic(s.pic));
   const small = (s) => isIssue(s) ? [`${ctx.picture(s.pic).credit || ctx.issue.credit} · ${ctx.issue.edition}`, address(s).replace(/^https?:\/\//, "")] : null;
   const composed = (s, p) => compose({ ...s, frame: s.frame[kind(s, p)], mark: small(s) }, p);
   async function load(id, look) {
@@ -52,7 +70,7 @@ export function init(ctx) {
   function remember(s, photo = own) { history.push({ ...copy(s), photo }); if (history.length > 60 || new Set(history.map((h) => h.photo)).size > 4) history.shift(); }
   async function change(part, { keep = true, from = 1, quiet = false, still = false, photo = own, link = false } = {}) {
     if (gliding) { state.frame = copy(gliding); gliding = null; }
-    const old = state, next = { ...copy(state), ...copy(part) }; atWork = true;
+    const old = state, next = { ...copy(state), ...copy(part) };
     if (ORDER.every((k) => same(old[k], next[k])) && !part.fresh) return;
     delete next.fresh;
     if (keep) remember(old, photo);
@@ -61,7 +79,7 @@ export function init(ctx) {
     const my = ++turn; let p;
     if (!shown) return;
     const slow = shown.pic !== state.pic || shown.look !== state.look ? setTimeout(() => { if (my === turn) stage.clear(); }, 70) : 0;
-    try { p = await load(state.pic, state.look); clearTimeout(slow); }
+    try { [p] = await Promise.all([load(state.pic, state.look), letters(state.words)]); clearTimeout(slow); }
     catch { clearTimeout(slow); if (my === turn) { state = old; if (keep) history.pop(); mark(); stage.show(scene, "still"); say("That picture did not load. Try another one."); } return; }
     if (my !== turn) return;
     const was = shown; pic = p; shown = copy(state); mark(); if (!link) name();
@@ -73,6 +91,7 @@ export function init(ctx) {
   }
   function mark() {
     for (const [key, v] of [["look", state.look], ["paper", state.paper], ["shape", state.shape], ["pic", state.pic]]) for (const b of list(key).children) b.setAttribute("aria-pressed", String(b.dataset.v === v));
+    ctx.bus.emit("card", { pic: state.pic });
     card.dataset.shape = state.shape; list("look").dataset.shape = state.shape;
     for (const k of Object.keys(LIMIT)) {
       const i = word(k); if (whole(k, i.value) !== state.words[k]) i.value = state.words[k];
@@ -148,7 +167,7 @@ export function init(ctx) {
     const cut = text.slice(0, LIMIT[key] + 1), i = cut.lastIndexOf(" "); return i > 0 ? cut.slice(0, i) : text.trim().split(/\s/)[0];
   }
   let typing = null, typed = 0;
-  const given = (k, v) => !!v && (EXAMPLES.has(v) || state.pic !== "own" && v === wordsOf(state.pic)[k]);
+  const given = (k, v) => !!v && (EXAMPLES.has(v) || state.pic !== "own" && v === wordsOf(state.pic)[k] || k === "studio" && v !== typedBrand && v === lend(state.pic, state.words));
   for (const k of Object.keys(LIMIT)) {
     const i = word(k); let came = false;
     i.addEventListener("focus", () => { typing = k; if (given(k, i.value)) i.select(); work(); startWriting(); });
@@ -156,6 +175,10 @@ export function init(ctx) {
     i.addEventListener("click", () => { if (came && i.selectionStart === i.selectionEnd && given(k, i.value)) i.select(); came = false; });
     i.addEventListener("input", () => {
       const now = performance.now(), keep = now - typed > 1200; typed = now; touched();
+      if (k === "studio") {
+        const typed = whole(k, i.value).trim(), name = EXAMPLES.has(typed) ? "" : typed;
+        if (sold(state.pic)) { ctx.sell(name); typedBrand = borrowed = name; } else { typedHere = true; ctx.sign(name); }
+      }
       change({ words: { ...state.words, [k]: whole(k, i.value) } }, { keep }); mark();
     });
     i.addEventListener("blur", () => {
@@ -168,13 +191,20 @@ export function init(ctx) {
     });
   }
   $("[data-panel=words]").addEventListener("submit", (e) => { e.preventDefault(); document.activeElement?.blur(); });
+  const featured = new URL(ctx.href("link", "featured"), document.baseURI).href;
+  addEventListener("click", (e) => {
+    if (e.target.closest?.("a[href]")?.href !== featured) return;
+    const [project, studio] = ["title", "studio"].map((k) => { const v = state.words[k].trim(); return k === "studio" && signed(state) ? v : given(k, v) || v === borrowed ? "" : v; });
+    if (!project && !studio) return;
+    try { sessionStorage.setItem("dot-card-words", JSON.stringify({ project, studio })); } catch {   }
+  }, true);
   $('[data-do="done"]').addEventListener("pointerdown", (e) => e.preventDefault());
   $('[data-do="done"]').addEventListener("click", () => document.activeElement?.blur());
   const view = window.visualViewport, touch = () => navigator.maxTouchPoints > 0 && matchMedia("(pointer: coarse)").matches;
   let writing = false, before = 0, held = 0;
   const topOf = (el) => { let y = 0; for (; el && el !== page; el = el.offsetParent) y += el.offsetTop; return y; };
   function bringUp() {
-    if (beside.matches) { host.scrollIntoView({ block: "start", behavior: "instant" }); return; }
+    if (beside.matches) { page.scrollTop = 0; return; }
     const el = narrow.matches ? app : host; page.scrollTop = topOf(el) - parseFloat(getComputedStyle(page).scrollPaddingTop) - parseFloat(getComputedStyle(el).scrollMarginTop);
   }
   function measure() { if (writing) { host.style.setProperty("--vv-h", (view ? view.height : innerHeight) + "px"); host.style.setProperty("--vv-top", (view ? view.offsetTop : 0) + "px"); } }
@@ -184,8 +214,8 @@ export function init(ctx) {
   }
   function putBack() {
     page.scrollTop = topOf(app) - before; making();
-    const r = page.getBoundingClientRect(), bar = parseFloat(getComputedStyle(root).getPropertyValue("--bar")) || 0;
-    if ($(".popup__acts").getBoundingClientRect().bottom > r.bottom || table.getBoundingClientRect().top < bar - 1) bringUp();
+    const bar = parseFloat(getComputedStyle(root).getPropertyValue("--bar")) || 0, foot = document.getElementById("reach").getBoundingClientRect().top;
+    if ($(".popup__acts").getBoundingClientRect().bottom > foot || table.getBoundingClientRect().top < bar - 1) bringUp();
   }
   function stopWriting() {
     if (writing) { writing = false; root.classList.remove("is-writing"); host.parentElement.style.minHeight = ""; putBack(); held = performance.now() + 1500; }
@@ -194,23 +224,35 @@ export function init(ctx) {
   addEventListener("resize", () => { if (!writing && performance.now() < held) putBack(); });
   for (const t of ["pointerdown", "wheel"]) page.addEventListener(t, () => { held = 0; }, { passive: true });
   view?.addEventListener("resize", measure); view?.addEventListener("scroll", measure);
-  let atWork = false, wide = false, sliding = null;
+  const spread = host.parentElement, back = $(".popup__all");
+  let tools = false, left = 0;
+  const PART = "#feature-15", named9 = () => { const r = ctx.router.current; return r?.kind === "page" && r.page === "09" ? r.hash || "plain" : ""; };
+  function show(yes) {
+    if (yes === tools) return; tools = yes; quietUntil = performance.now() + 700;
+    if (yes && here() && !ctx.guide?.isOpen && named9() && named9() !== PART) ctx.router.openPart(PART);
+    if (yes) left = page.scrollTop;
+    spread.classList.toggle("is-tools", yes); card.toggleAttribute("data-no-turn", yes); card.toggleAttribute("data-swipe", !yes);
+    if (!yes) { document.activeElement?.closest?.(".popup__desk")?.querySelector(":focus")?.blur(); making(false); page.scrollTop = left; }
+    hint.classList.remove("is-on"); dot(); thumbFor = ""; thumbs(); room(); refit(!beside.matches); if (here()) ctx.chrome?.ground();
+  }
+  let wide = false, sliding = null;
+  const reach = () => { const P = getComputedStyle(spread), gap = parseFloat(P.columnGap) || 0, half = (spread.clientWidth - gap) / 2; return Math.max(0, Math.round(half + gap - Math.min(half, $(".popup__desk").offsetWidth || half) - gap * 0.75)); };
   function room() {
     if (ctx.turn?.busy) return;
-    const want = atWork && here() && beside.matches && !root.classList.contains("large") && (shown || state).shape !== "story";
+    const want = tools && here() && beside.matches && !root.classList.contains("large") && (shown || state).shape !== "story";
     if (want === wide) return;
-    const out = Math.round(host.getBoundingClientRect().left - page.getBoundingClientRect().left), from = sliding && getComputedStyle(table).clipPath, all = $(".popup__all");
+    const out = want ? reach() : parseFloat(host.style.getPropertyValue("--out")) || 0, from = sliding && getComputedStyle(table).clipPath;
     wide = want; quietUntil = performance.now() + 700; sliding?.cancel();
-    if (!wide && all === document.activeElement) page.querySelector(".index__chip").focus({ preventScroll: true });
-    for (const el of host.parentElement.children) if (el !== host) el.inert = wide;
-    host.style.setProperty("--out", out + "px"); host.classList.add("is-wide"); host.classList.toggle("is-going", !wide); all.disabled = !wide;
+    host.style.setProperty("--out", out + "px"); host.classList.add("is-wide"); host.classList.toggle("is-going", !wide);
     const cut = (x) => `inset(0 0 0 ${x}px)`, done = () => { sliding = null; host.classList.toggle("is-wide", wide); host.classList.remove("is-going"); refit(); };
     if (reduced() || !greeted || !table.offsetWidth) return done();
     sliding = table.animate([{ clipPath: from || cut(wide ? out : 0) }, { clipPath: cut(wide ? 0 : out) }], wide ? { duration: 560, easing: "cubic-bezier(.16,1,.3,1)", fill: "forwards" } : { duration: 460, easing: "cubic-bezier(.65,0,.35,1)", fill: "forwards" });
     const mine = sliding; mine.onfinish = () => { if (sliding === mine) { done(); mine.cancel(); } };
   }
-  const work = () => { atWork = true; room(); refit(); };
-  $(".popup__all").addEventListener("click", () => { atWork = false; room(); refit(); });
+  const work = () => { if (tools) { room(); refit(); return; } show(true); making(); if (!beside.matches) bringUp(); refit(!beside.matches); ctx.feature?.("15"); };
+  function calmly() { show(false); ctx.feature?.("14"); page.querySelector(".pictures__jump").focus({ preventScroll: true }); }
+  function putAway() { calmly(); if (named9() === PART) ctx.router.closePart(); }
+  back.addEventListener("click", putAway);
   let place = null, seenSize = "", quietUntil = 0;
   function refit(jump = false) {
     if (!deep || stage !== deep || !scene || !card.clientWidth) return;
@@ -223,14 +265,14 @@ export function init(ctx) {
   }
   new ResizeObserver(() => {
     const k = card.clientWidth + "x" + card.clientHeight; if (k === seenSize || !card.clientWidth) return; const first = !seenSize; seenSize = k;
-    if (wide && !sliding) { host.style.setProperty("--out", Math.round(host.getBoundingClientRect().left - page.getBoundingClientRect().left) + "px"); room(); }
+    if (wide && !sliding) { host.style.setProperty("--out", reach() + "px"); room(); }
     refit(first || (!writing && performance.now() > quietUntil)); if (stage === flat && flat.scene) flat.reframe(); dot(); thumbFor = ""; thumbs();
   }).observe(card);
   new MutationObserver(() => { quietUntil = performance.now() + 700; }).observe(root, { attributes: true, attributeFilter: ["class"] });
   still.addEventListener("change", () => { folded = false; if (scene) stage.show(scene, "still"); });
   let loading = null, near = false, greeted = false, flatOnly = false, asked = 0;
   const ready = () => loading ||= (async () => {
-    const [a, p] = await Promise.all([loadArt(), load(state.pic, state.look)]);
+    const [a, p] = await Promise.all([loadArt(), load(state.pic, state.look), letters(state.words)]);
     art = flat.art = a; pic = p;
     while (pic.id !== state.pic) pic = await load(state.pic, state.look);
     stage = flat; scene = composed(state, pic); shown = copy(state); mark();
@@ -274,16 +316,17 @@ export function init(ctx) {
   }
   new IntersectionObserver(([e]) => { near = e.isIntersecting; if (near) wake(); }, { root: page, rootMargin: "400px 0px" }).observe(table);
   const making = (yes) => {
-    const was = root.classList.contains("is-making"), now = yes ?? (narrow.matches && here() && table.getBoundingClientRect().top < innerHeight * 0.55);
+    const was = root.classList.contains("is-making"), now = yes ?? (tools && narrow.matches && here() && table.getBoundingClientRect().top < innerHeight * 0.55);
     if (now !== was) { root.classList.toggle("is-making", now); ctx.chrome?.fitRails(); }
   };
   page.addEventListener("scroll", () => { making(); greet(); }, { passive: true });
   const steps = () => Math.abs(ctx.turn.views().findIndex((v) => v.includes("09")) - ctx.turn.current.index);
   ctx.bus.on("turned", () => {
-    if (here()) { swayed = false; room(); refit(true); if (deep) greet(); else setTimeout(wake, 40); return; }
+    if (here()) { swayed = false; borrow(); room(); refit(true); if (deep) greet(); else setTimeout(wake, 40); return; }
+    show(false);
     if (steps() > 1) rest(); else early();
   });
-  ctx.bus.on("view", () => { if (!here()) { making(false); atWork = false; room(); } filming?.abort(); if (writing) document.activeElement?.blur(); deep?.level(); });
+  ctx.bus.on("view", () => { if (!here()) making(false); filming?.abort(); if (writing) document.activeElement?.blur(); deep?.level(); });
   ctx.bus.on("copy", ({ el }) => { if (el !== page || !scene) return; if (stage === deep && deep) { refit(true); deep.draw(); } else if (flat.scene !== scene) lay(); });
   function early() {
     setTimeout(() => (window.requestIdleCallback || setTimeout)(() => { if (!here() && !deep && !flat.scene) ready().then(() => { if (!here() && !deep) lay(); }).catch(() => {}); }), 700);
@@ -324,7 +367,7 @@ export function init(ctx) {
     const what = on(under(e)), f = state.frame[kind()];
     if (fingers.size === 1) {
       const g = grip = { what, x: e.clientX, y: e.clientY, f: { ...f }, moved: false, kept: false, t: performance.now() };
-      if (e.pointerType !== "mouse" && what === "picture") g.hold = setTimeout(() => { if (grip === g && !g.moved) { g.held = g.moved = true; grab(); stage.nudge(0.4, 0.4); } }, 350);
+      if (tools && e.pointerType !== "mouse" && what === "picture") g.hold = setTimeout(() => { if (grip === g && !g.moved) { g.held = g.moved = true; grab(); stage.nudge(0.4, 0.4); } }, 350);
     } else if (fingers.size === 2 && grip) { clearTimeout(grip.hold); const [a, b] = [...fingers.values()]; grip = { ...grip, what: "picture", pinch: Math.hypot(a.x - b.x, a.y - b.y), f: { ...f }, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, moved: true, held: true }; }
     if (e.pointerType !== "mouse") lean(e, 0.8);
   });
@@ -346,6 +389,7 @@ export function init(ctx) {
     if (!grip.moved && Math.hypot(dx, dy) < 6) return;
     if (!grip.moved) {
       grip.moved = true; clearTimeout(grip.hold);
+      if (!tools && e.pointerType !== "mouse") grip.what = null;
       if (e.pointerType !== "mouse" && Math.abs(dy) >= Math.abs(dx)) grip.what = null;
       if (grip.what === "picture") grab();
     }
@@ -429,11 +473,12 @@ export function init(ctx) {
   });
   addEventListener("keydown", (e) => {
     if (e.key === "Escape" && filming) { e.stopPropagation(); filming.abort(); }
+    else if (e.key === "Escape" && tools && active() && !e.isComposing && !ctx.fullscreen?.active) { e.preventDefault(); putAway(); }
     if (active() && (e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "z" && !e.target.matches?.("input[type=text]")) { e.preventDefault(); undo(); }
   }, true);
   const SIZE = { story: "story", square: "square", portrait: "4x5", landscape: "landscape" };
   const plain = (s) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").replace(/^(.{1,48})(-.*)?$/, (all, start) => start).slice(0, 48);
-  const named = (ext) => (isIssue(state) ? "dot-issue-01-" + shownAs(state.pic, state.look) : plain(state.words.title) || "card") + "-" + (ext === "png" ? SIZE[state.shape] : "film") + "." + ext;
+  const named = (ext) => (isIssue(state) ? "dot-issue-01-" + state.pic : plain(state.words.title) || "card") + "-" + (ext === "png" ? SIZE[state.shape] : "film") + "." + ext;
   const brief = (name) => name.length > 30 ? `${name.slice(0, 15)}…${name.slice(-14)}` : name;
   const chosen = () => gliding ? { ...state, frame: copy(gliding) } : state;
   async function png() {
@@ -471,7 +516,7 @@ export function init(ctx) {
   });
   $("[data-copy]").addEventListener("click", async () => { const url = new URL(address(state), ctx.base).href; if (await ctx.share.copy(url)) { say("Link copied."); tick($("[data-copy]"), "Link copied"); } else say("Copy this link: " + url); });
   function focus() {
-    atWork = true; room(); making(narrow.matches); bringUp();
+    show(true); room(); making(narrow.matches); bringUp();
     refit(!beside.matches);
     if (!ctx.guide?.isOpen) { host.querySelector("h2").focus({ preventScroll: true }); ctx.feature?.("15"); }
     if (coming && stage && !folded) fly(coming); coming = null;
@@ -488,6 +533,7 @@ export function init(ctx) {
     ctx.router.nameCard(state.pic); asking = asks(state.pic, link.shape);
   }
   async function bringLink({ pic: id, shape }, cause) {
+    if (!here()) show(true);
     const ask = asks(id, shape), seen = here(); if (cause === "pop" && ask === asking) return; asking = ask;
     if (id) shelve(id);
     const set = change({ ...(id && { pic: id, words: wordsWith(id, true), frame: FRAME() }), ...(shape && { shape }) }, { keep: greeted, still: !seen, link: true });
@@ -502,16 +548,25 @@ export function init(ctx) {
     try { await change({ pic: id, words: wordsWith(id, true), frame: FRAME() }); } finally { bringing = false; }
     greet();
   }
-  function fly({ src, rect: a }) {
-    if (reduced() || !stage?.scene) return;
-    const V = stage.view, r = card.getBoundingClientRect(), o = stage === deep ? { x: r.left + V.cx - scene.W * V.s / 2, y: r.top + V.cy - scene.H * V.s / 2 } : flat.el.getBoundingClientRect(), p = pieceOf(scene), size = Math.min(p.w, p.h) * V.s;
-    const x = o.x + (p.x + p.w / 2) * V.s - size / 2, y = o.y + (p.y + p.h) * V.s - size, i = new Image();
-    i.src = src; i.alt = ""; i.className = "popup__fly"; Object.assign(i.style, { left: x + "px", top: y + "px", width: size + "px", height: size + "px" }); document.body.append(i);
-    i.animate([{ transform: `translate(${a.left - x}px,${a.top - y}px) scale(${a.width / size})`, opacity: 1, easing: "cubic-bezier(.65,0,.35,1)" }, { offset: 0.7, transform: "none", opacity: 1 }, { transform: "none", opacity: 0 }], { duration: 380 }).finished.catch(() => {}).finally(() => i.remove());
+  async function placeOne(id, img) {
+    const from = id && img?.naturalWidth && { src: img.currentSrc, rect: img.getBoundingClientRect(), whole: img.naturalWidth / img.naturalHeight };
+    if (page.scrollTop > 40) page.scrollTo({ top: 0, behavior: reduced() ? "instant" : "smooth" });
+    if (id) shelve(id);
+    if (stage && from && !folded) fly(from);
+    await change(id ? { pic: id, words: wordsWith(id, true), frame: FRAME() } : { pic: FIRST.pic, words: isIssue(state) ? withName(FIRST.pic, FIRST.words) : wordsWith(FIRST.pic), frame: FRAME() });
   }
-  const announce = () => { if (active()) ctx.feature?.("15"); };
+  function fly({ src, rect: a, whole }) {
+    if (reduced() || !stage?.scene) return;
+    const V = stage.view, r = card.getBoundingClientRect(), o = stage === deep ? { x: r.left + V.cx - scene.W * V.s / 2, y: r.top + V.cy - scene.H * V.s / 2 } : flat.el.getBoundingClientRect(), p = pieceOf(scene);
+    const wide = whole ? p.w * V.s * 1.12 : Math.min(p.w, p.h) * V.s, high = whole ? wide / whole : wide, from = whole ? Math.min(a.width, a.height * whole) : a.width;
+    const x = o.x + (p.x + p.w / 2) * V.s - wide / 2, y = o.y + (p.y + p.h) * V.s - high, i = new Image();
+    i.src = src; i.alt = ""; i.className = "popup__fly"; Object.assign(i.style, { left: x + "px", top: y + "px", width: wide + "px", height: high + "px" }); document.body.append(i);
+    i.animate([{ transform: `translate(${a.left + (a.width - from) / 2 - x}px,${(whole ? a.bottom - from / whole : a.top) - y}px) scale(${from / wide})`, opacity: 1, easing: "cubic-bezier(.65,0,.35,1)" }, { offset: 0.72, transform: "none", opacity: 1 }, whole ? { transform: `translateY(${high * 0.94}px) scaleY(.06)`, opacity: 0.6 } : { transform: "none", opacity: 0 }], { duration: 380 }).finished.catch(() => {}).finally(() => i.remove());
+  }
+  const announce = () => { if (active() && tools) ctx.feature?.("15"); };
   app.addEventListener("focusin", announce); app.addEventListener("pointerdown", announce);
-  tab("words"); mark(); document.fonts.ready.then(dot);
+  tab("words"); mark(); if (here()) borrow(); document.fonts.ready.then(dot);
   early();
-  ctx.cardStudio = { open: bringLink, focus, picture: bringIssue, bring, change, png, get state() { return state; }, get scene() { return scene; }, get stage() { return stage; } };
+  ctx.bus.on("route", () => { if (tools && here() && named9() && named9() !== PART) calmly(); });
+  ctx.cardStudio = { open: bringLink, focus, picture: bringIssue, place: placeOne, bring, change, png, get tools() { return tools; }, putAway, get state() { return state; }, get scene() { return scene; }, get stage() { return stage; } };
 }

@@ -1,7 +1,7 @@
 
 export function cropArea(source, item) {
   const [x, y, w, h] = source.crop || [0, 0, 1, 1];
-  const [a, b, c, d] = item.crop;
+  const [a, b, c, d] = item.onPalette || item.crop;
   return [(a-x)/w, (b-y)/h, c/w, d/h];
 }
 export function bracket(frame, area) {
@@ -29,45 +29,18 @@ export function init(ctx) {
   for (const type of ["pointerleave","focusout"]) page.addEventListener(type, () => {
     for (const link of rows) link.classList.remove("is-lit");
   });
-  const place = ctx.pageEl("05");
-  const image = place.querySelector(".courtyard__art .pic__frame");
-  const buttons = [...place.querySelectorAll("[data-find]")];
-  const labels = { kite:"Kite, against the blue wall", steps:"Steps, lower left", screen:"Screen, on the right" };
-  function area(name) {
-    if (name === "kite") return [.367, .557, .079, .104];
-    return cropArea(ctx.picture("courtyard"), ctx.picture("courtyard-"+name));
-  }
-  let timer, selected;
-  function locate(name) {
-    clearTimeout(timer);
-    if (name && image.closest(".is-tagging")) ctx.tags?.clear();
-    bracket(image, name && area(name));
-    place.querySelector(".locator [role=status]").textContent = labels[name] || "";
-  }
-  function choose(name) {
-    selected = name;
-    for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.find === name));
-    locate(name);
-  }
-  function track(el, name, condition) {
-    el.addEventListener("pointerenter", e => {
-      if (e.pointerType !== "touch" && condition()) timer = setTimeout(() => locate(name), 80);
-    });
-    el.addEventListener("pointerleave", e => {
-      if (e.pointerType !== "touch" && condition()) locate(selected);
-    });
-    el.addEventListener("focusin", e => { if (e.target.matches(":focus-visible") && condition()) locate(name); });
-    el.addEventListener("focusout", () => { if (condition()) locate(selected); });
-  }
-  for (const b of buttons) {
-    track(b,b.dataset.find,()=>true);
-    b.addEventListener("click", () => {
-      choose(selected === b.dataset.find ? null : b.dataset.find);
-      const r = image.getBoundingClientRect();
-      if (selected && r.top < 60) image.scrollIntoView({block:"center",behavior:"instant"});
-    });
-  }
-  for (const key of ["steps","screen"]) track(ctx.pageEl("06").querySelector(".courtyard__"+key),key,ctx.isSpread);
+  const board = page.querySelector(".board__art"), dot = document.createElement("button");
+  dot.type = "button"; dot.className = "board__dot";
+  dot.setAttribute("aria-label", "The dot: show the four products");
+  dot.addEventListener("click", e => {
+    ctx.chrome.setBrands(true, {quiet:true});
+    ctx.tags.preview(page);
+    ctx.chrome.toast(`Now ${ctx.canHover() ? "click" : "tap"} a number.`);
+    if (!e.detail) board.querySelector(".tag").focus({preventScroll:true});
+  });
+  board.querySelector(".pic__frame").append(dot);
+  const labels = { steps:"Steps, lower left", screen:"Screen, on the right" };
+  const area = name => cropArea(ctx.picture("courtyard"), ctx.picture("courtyard-"+name));
   function loupe(el, id) {
     const trigger = el.querySelector("[data-locate]");
     if (!trigger) return;
@@ -87,49 +60,13 @@ export function init(ctx) {
       bracket(dialog.querySelector(".origin"), area(name));
     };
   }
-  const room = ctx.pageEl("08");
-  const film = room.querySelector(".room__loop");
-  const play = room.querySelector(".room__play"), card = room.querySelector(".room__controls .make-card");
-  film.dataset.manual = "";
-  film.setAttribute("aria-hidden","true");
-  function syncFilm(playing) {
-    film.classList.toggle("is-active",playing);
-    play.setAttribute("aria-pressed", String(playing));
-    ctx.markup.pointCard(card, playing ? "room-loop" : "room");
-    play.textContent = playing ? "Pause room film" : "Play room film";
-  }
-  function stopFilm() {
-    ctx.media?.pause(film);
-    syncFilm(false);
-  }
-  play.addEventListener("click", () => {
-    if (film.classList.contains("is-active")) return stopFilm();
-    ctx.tags?.clear();
-    syncFilm(true);
-    ctx.media?.play(film,true);
-  });
-  for (const type of ["pause", "error"]) film.addEventListener(type, () => syncFilm(false), true);
-  function goTo(target) {
-    target.scrollIntoView({block:"start",behavior:"instant"});
-    target.focus({preventScroll:true});
-  }
-  room.addEventListener("click", e => {
-    const link = e.target.closest('a[href^="#"]');
-    if (!link) return;
-    e.preventDefault();
-    stopFilm();
-    goTo(room.querySelector(link.hash));
-  });
-  ctx.bus.on("view", () => { choose(null); stopFilm(); });
-  ctx.bus.on("route", ({route,cause}) => {
+  ctx.bus.on("route", ({route}) => {
     document.querySelector(".locate-dialog[open]")?.close();
     const n = route.hash?.match(/^#feature-(11|12|13)$/)?.[1];
     if (n) {
       ctx.feature?.(n);
       ctx.pageEl(route.page).scrollTop = 0;
     }
-    if (cause !== "pop" && route.page === "08" && ["#room-title","#window-title"].includes(route.hash)) goTo(room.querySelector(route.hash));
-    if (route.page !== "08" || route.kind !== "page") stopFilm();
   });
-  ctx.places = { loupe, stopFilm, clear:()=>choose(null) };
+  ctx.places = { loupe };
 }

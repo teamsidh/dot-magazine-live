@@ -4,7 +4,8 @@ export function init(ctx) {
   const entries = ctx.page("04").stack, frames = [...list.children], total = entries.length;
   let index = 0;
   const pad = n => String(n).padStart(2, "0");
-  const label = (e, i) => pad(i+1) + " · " + (e.pic ? ctx.picture(e.pic).label : e.label);
+  const views = entries.filter(e => e.pic).length;
+  const label = (e, i) => e.pic ? pad(i+1) + " · " + ctx.picture(e.pic).label : e.label;
   list.tabIndex = 0;
   list.setAttribute("aria-label","Project views");
   frames.forEach((item, i) => {
@@ -22,7 +23,7 @@ export function init(ctx) {
     </div><div class="stack-caption" aria-live="polite" aria-atomic="true"></div>${ctx.markup.card(entries[0].pic)}
     <div class="drawing-tools" hidden>
       <div class="drawing-tools__actions"><button type="button" data-set="0">Line study</button><button type="button" data-set="50">Compare</button><button type="button" data-set="100">Picture</button></div>
-      <details><summary>Five points on the drawing</summary></details>
+      <details><summary>Five points<span class="vh"> on the drawing</span></summary></details>
     </div>`;
   list.parentElement.after(controls);
   const bar = controls.querySelector(".stack-bar"), count = bar.querySelector(".stack-bar__count");
@@ -31,14 +32,48 @@ export function init(ctx) {
   const [prev,next] = bar.querySelectorAll("[data-dir]"), tools = controls.querySelector(".drawing-tools");
   const detail = tools.querySelector("details");
   detail.append(list.querySelector(".drawing-note"), list.querySelector(".hotspots-list"));
+  detail.addEventListener("toggle", () => {
+    const under = detail.getBoundingClientRect().bottom + 12 - document.getElementById("reach").getBoundingClientRect().top;
+    if (detail.open && under > 0) el.scrollBy({top:under, behavior:ctx.reducedMotion() ? "instant" : "smooth"});
+  });
   const find = el.querySelector('[data-action="find"]');
   const strip = el.querySelector('[data-ui="stack-strip"]');
   strip.innerHTML = '<ol class="strip" aria-label="Views">' + entries.map((entry, i) => {
-    const thumb = entry.pic ? ctx.markup.thumb(entry.pic, {sizes:"104px"}) : '<span aria-hidden="true">↗</span>';
+    const m = entry.pic && ctx.manifest[entry.pic];
+    const view = m ? `<img src="${ctx.url(`assets/pics/${entry.pic}-film.webp`)}" width="${m.w}" height="${m.h}" alt="" loading="lazy" decoding="async">${ctx.picture(entry.pic).kind === "loop" ? "<i></i>" : ""}` : '<span aria-hidden="true">↗</span>';
     const variant = !entry.pic ? " strip__item--cta" : ctx.picture(entry.pic).kind === "loop" ? " strip__item--loop" : "";
-    return `<li><button class="strip__item${variant}" data-i="${i}" type="button" aria-label="${ctx.markup.esc(label(entry, i))}">${thumb}</button></li>`;
+    return `<li><button class="strip__item${variant}" data-i="${i}" data-view="${entry.pic || "cta"}" type="button" aria-label="${ctx.markup.esc(label(entry, i))}">${view}</button></li>`;
   }).join("") + "</ol>";
   const choices = [...strip.querySelectorAll("button")];
+  const film = strip.firstElementChild;
+  const edges = () => {
+    film.toggleAttribute("data-before", film.scrollLeft > 2);
+    film.toggleAttribute("data-after", film.scrollLeft + film.clientWidth < film.scrollWidth - 2);
+  };
+  const follow = (instant) => {
+    const a = film.getBoundingClientRect(), b = choices[index].getBoundingClientRect();
+    if (a.width) film.scrollBy({left:b.left + b.width/2 - a.left - a.width/2, behavior:instant || ctx.reducedMotion() ? "instant" : "smooth"});
+    edges();
+  };
+  film.addEventListener("scroll", edges, {passive:true});
+  film.addEventListener("wheel", e => { if (!e.ctrlKey && Math.abs(e.deltaX) > Math.abs(e.deltaY)) e.stopPropagation(); }, {passive:true});
+  film.addEventListener("load", () => { for (const img of film.querySelectorAll("img")) img.loading = "eager"; }, {capture:true, once:true});
+  film.addEventListener("focusin", e => { if (e.target.matches(":focus-visible")) e.target.scrollIntoView({block:"nearest", inline:"nearest", behavior:"instant"}); });
+  new ResizeObserver(() => follow(true)).observe(film);
+  let pull = null;
+  film.addEventListener("pointerdown", e => { if (e.pointerType === "mouse" && !e.button && film.scrollWidth > film.clientWidth + 2) pull = {x:e.clientX, at:film.scrollLeft}; });
+  addEventListener("pointermove", e => {
+    if (!pull || e.pointerType !== "mouse") return;
+    if (!(e.buttons & 1)) return drop();
+    const dx = e.clientX - pull.x;
+    if (!pull.moved && Math.abs(dx) < 6) return;
+    if (!pull.moved) { pull.moved = true; film.classList.add("is-pulled"); film.setPointerCapture(e.pointerId); }
+    film.scrollLeft = pull.at - dx;
+  });
+  const drop = () => { pull = null; film.classList.remove("is-pulled"); };
+  addEventListener("pointerup", () => { if (pull) setTimeout(drop); });
+  addEventListener("pointercancel", drop);
+  film.addEventListener("click", e => { if (pull?.moved) { e.preventDefault(); e.stopPropagation(); } }, true);
   function select(id, { instant = false, feature:requested } = {}) {
     const i = typeof id === "number" ? id : frames.findIndex(li => li.dataset.frame === id);
     if (!entries[i]) return;
@@ -54,16 +89,18 @@ export function init(ctx) {
       if (i !== k) ctx.media?.pauseAll(li);
       choices[k].setAttribute("aria-current", i === k ? "true" : "false");
     });
-    count.textContent = "View "+ pad(i+1) + " / " + pad(total);
+    follow(instant);
+    count.textContent = item.pic ? "View "+ pad(i+1) + " / " + pad(views) : "";
     caption.innerHTML = `<span class="vh">${ctx.markup.esc(label(item,i))}. </span>` + (current.querySelector(".pic__cap")?.innerHTML || "");
     caption.querySelector(".pic__play")?.remove();
-    share.hidden = card.hidden = !item.pic;
+    card.hidden = !item.pic;
+    share.style.visibility = item.pic ? "" : "hidden";
     pointCard();
-    tools.hidden = !item.reveal;
+    tools.hidden = !item.reveal; whole();
     prev.disabled = !i;
     next.disabled = i === total-1;
     if (focusLost) list.focus({preventScroll:true});
-    else if ((focused === next && next.disabled) || (focused === share && share.hidden)) prev.focus({preventScroll:true});
+    else if ((focused === next && next.disabled) || (focused === share && !item.pic)) prev.focus({preventScroll:true});
     else if (focused === prev && prev.disabled) next.focus({preventScroll:true});
     if (!instant && !ctx.reducedMotion()) {
       current.getAnimations().forEach(a => a.cancel());
@@ -75,6 +112,13 @@ export function init(ctx) {
     if (el.dataset.state === "current") ctx.feature?.(nn);
     ctx.bus.emit("stack", { index:i, entry:item, feature:nn, instant });
   }
+  function whole() {
+    tools.style.marginTop = "";
+    if (tools.hidden || !matchMedia("(max-width:699px)").matches) return;
+    const row = tools.firstElementChild.getBoundingClientRect(), shows = document.getElementById("reach").getBoundingClientRect().top - row.top - el.scrollTop;
+    if (shows > 0 && shows < row.height * .6) tools.style.marginTop = `calc(var(--s1) + ${Math.ceil(shows) + 2}px)`;
+  }
+  addEventListener("resize", whole); ctx.bus.on("turned", ({ pages }) => { if (pages.includes("04")) whole(); });
   function feature(nn) {
     const frame = nn === "07" ? "tower-lines" : entries.find(s => s.feature === nn)?.pic;
     select(frame || "tower", {instant:true, feature:nn});
@@ -93,6 +137,10 @@ export function init(ctx) {
     const first = list.querySelector(".hotspot");
     list.querySelectorAll(".hotspot").forEach(a => a.classList.toggle("is-active",a===first));
     first.focus({preventScroll:true});
+    tools.style.marginTop = "";
+    const box = (q) => document.querySelector(q).getBoundingClientRect(), bar = box("#bar").bottom, own = box("#p04 .gallery__actions");
+    const title = own.top - 12 - bar, room = own.bottom - bar, under = box("#p04 .drawing-tools__actions").bottom + 12 - box("#reach").top;
+    if (under > 0 && under <= room && room <= box("#p04 [data-active] .pic__frame").top - bar) el.scrollBy(0, Math.ceil(under <= title ? title : room));
     first.scrollIntoView({block:"nearest"});
   });
   strip.addEventListener("click", e => {
@@ -128,7 +176,7 @@ export function init(ctx) {
   }, {passive:false});
   let drag;
   list.addEventListener("pointerdown", e => {
-    if (e.pointerType === "touch" || !e.isPrimary || e.button || e.target.closest("button,.hotspot,.reveal__handle,.btn,input")) return;
+    if (e.pointerType === "touch" || !e.isPrimary || e.button || e.target.closest("button,.hotspot,[data-no-swipe],.btn,input")) return;
     drag = {x:e.clientX,y:e.clientY,id:e.pointerId};
   });
   list.addEventListener("pointermove", e => {

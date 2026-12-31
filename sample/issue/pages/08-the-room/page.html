@@ -1,43 +1,29 @@
-<div class="room" data-cues="ring .room__play; sweep .room__jumps a; chip .tags-badge; ring ^html:not([data-brands=on]) #bar .brands; zoom .room__art">
-  <section class="room__place" aria-labelledby="room-title">
-    <nav class="room__jumps" aria-label="Two brand places">
-      <a href="#room-title"><span>The Room</span>Full page</a>
-      <a href="#window-title"><span>The Window</span>Half page ↓</a>
-    </nav>
-    <header class="room__head">
-      <p class="kicker">Full page {{sample}}</p>
-      <h1 class="display" id="room-title" tabindex="-1">The Room<span class="stop">.</span></h1>
-      <p class="room__brand"><span class="ph">Your brand</span>{{ask:room}}</p>
-    </header>
-    <div class="room__media">
-      {{pic:room|class=room__art pic--quiet;sizes=(min-width: 1100px) 40vw, 100vw}}
-      {{pic:room-loop|class=room__loop;nolink;nocap;sizes=(min-width: 1100px) 40vw, 100vw}}
-    </div>
-    <div class="room__controls">
-      <button class="btn room__play" type="button" aria-pressed="false" aria-describedby="film-label">Play room film</button>
-      <a class="room__film" href="{{href:pic:room-loop}}" id="film-label">Light in the room ↗</a>
-      {{card:room}}
-    </div>
-    {{feature:13}}
+<div class="places" data-bar="light" data-foot="light" data-cues="sweep .places__switch button; ring .half__more; ring+nudge .ask-place; ring .ad__write">
+  <section class="ad ad--room" data-place="room" aria-labelledby="room-title">
+    {{pic:ad-room|class=ad__art;quiet;sizes=(min-width: 700px) 150vw, 140vw}}
+    <h1 class="ad__label" id="room-title" tabindex="-1"><b>Sample</b> The Room, full page</h1>
+    <p class="ad__name"><span class="ad__write" data-brand-name>Your brand</span></p>
+    <p class="ad__line"><span>Your product,</span> <span>in one line.</span></p>
+    <p class="ad__act">{{ask:room|solid}}{{card:ad-room}}</p>
   </section>
-  <section class="room__editorial tone-paper" aria-label="Editorial, with a half-page place">
-    <p class="kicker room__ed-kicker">Editorial</p>
-    {{pic:terrain|class=room__terrain;card=credit;sizes=(min-width: 1100px) 36vw, 100vw}}
-    <aside class="window" aria-labelledby="window-title">
-      <div class="window__text">
-        <p class="kicker">Half page {{sample}}</p>
-        <h2 class="h2" id="window-title" tabindex="-1">The Window<span class="stop">.</span></h2>
-        <p class="window__brand"><span class="ph">Your brand</span>{{ask:window}}</p>
-      </div>
-      {{pic:window|class=window__art pic--quiet;card;sizes=(min-width: 1100px) 24vw, 100vw}}
-    </aside>
-    <nav class="placements" aria-label="Five sample brand places">
-      <p class="label">Five brand places</p>
-      <a href="{{href:page:05}}">The Courtyard</a>
-      <a href="#room-title">The Room</a>
-      <a href="#window-title">The Window</a>
-      <a href="{{href:page:10}}">The Façade</a>
-      <a href="{{href:page:07}}">The Dot</a>
-    </nav>
+  <section class="half" data-place="window" aria-label="A page of the magazine with a half-page place">
+    <div class="half__story">
+      {{pic:matter|class=half__art;quiet;page=42vw;sizes=(min-width: 700px) 42vw, 90vw}}
+      <p class="ad__label"><b>Sample</b> A story of the magazine</p>
+      <a class="half__read" data-action="story" href="{{href:story:08}}"><span class="half__line">What does a material know that a drawing does not?</span> <span class="half__more">Read the story</span></a>
+      {{card:matter}}
+    </div>
+    <div class="ad ad--window" role="group" aria-labelledby="window-title">
+      {{pic:ad-window|class=ad__art pic--fill;quiet;sizes=(min-width: 700px) 110vw, 100vw}}
+      <h2 class="ad__label" id="window-title" tabindex="-1"><b>Sample</b> The Window, half page</h2>
+      <p class="ad__name"><span class="ad__write" data-brand-name>Your brand</span></p>
+      <p class="ad__line"><span>Your product,</span> <span>in one line.</span></p>
+      <p class="ad__act">{{ask:window|solid}}{{card:ad-window}}</p>
+    </div>
   </section>
+  <div class="places__switch" role="group" aria-label="Two brand places">
+    <button type="button" data-show="room" aria-pressed="true">Full page</button>
+    <button type="button" data-show="window" aria-pressed="false">Half page</button>
+  </div>
+  {{feature:13}}
 </div>

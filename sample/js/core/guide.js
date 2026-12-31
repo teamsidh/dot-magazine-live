@@ -1,11 +1,11 @@
 export function init(ctx) {
   const fine = () => ctx.canHover();
   const steps = [
-    {target:"turn",text:()=> ctx.turn.current.pages.includes("10") ? "This is the sample. Finish shows what Issue 01 will have." : fine() ? "This is the sample. Click Next to turn the page." : "This is the sample. Swipe or tap Next to turn the page."},
-    {target:"contents",text:()=>"Open Contents to find all ten pages and sixteen features."},
-    {target:"brands",page:"07",text:()=>`Turn Brands on. ${fine() ? "Hover over" : "Tap"} the picture once to see every product name.`},
-    {target:"picture",page:"03",text:()=>`${fine() ? "Click" : "Tap"} the reader to zoom in or share just this picture.`},
-    {target:"studio",page:"09",text:()=>"Make a card your own. Change its words, picture, look, paper and shape, then save it."}
+    {target:"turn",text:()=> ctx.turn.current.pages.includes("10") ? "This is a sample. Finish shows what Issue 01 will have." : fine() ? "This is a sample. Click Next to turn the page." : "This is a sample. Swipe, or tap Next, to turn the page."},
+    {target:"contents",text:()=>"Contents opens all ten pages. Page 02 explains all sixteen features."},
+    {target:"picture",page:"03",text:()=>`${fine() ? "Click" : "Tap"} any picture to look closer. The line at the foot of a page says what the page can do.`},
+    {target:"brands",page:"07",text:()=>`Turn Brands on. ${fine() ? "Point at" : "Tap"} the picture to see the name of every product.`},
+    {target:"studio",page:"09",text:()=>"Make your own card. Change its words, picture, look, paper and shape, then save it."}
   ];
   let origin, serial = 0;
   const background = ["issue","bar","reach"].map(id=>document.getElementById(id));
@@ -21,7 +21,7 @@ export function init(ctx) {
       <p class="guide__text" id="guide-text" aria-live="polite"></p>
       <div class="guide__actions">
         <button class="btn btn--ghost guide__skip" type="button">Skip</button>
-        <button class="guide__reset" type="button" hidden>Reset trail</button>
+        <button class="guide__reset" type="button" hidden>Start afresh</button>
         <button class="btn btn--solid guide__next" type="button">Next tip</button>
       </div>
     </div>`;
@@ -31,7 +31,7 @@ export function init(ctx) {
   const nextBtn = root.querySelector(".guide__next"), skipBtn = root.querySelector(".guide__skip");
   const pips = [...root.querySelectorAll(".guide__pips li")];
   const resetBtn = root.querySelector(".guide__reset");
-  resetBtn.onclick = () => { ctx.resetTrail(); resetBtn.textContent="Trail reset"; };
+  resetBtn.onclick = () => { ctx.resetTrail(); resetBtn.textContent="Done, no feature is marked"; };
   let index = -1, isOpen = false, returnFocus = null;
   const visible = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && getComputedStyle(el).visibility !== "hidden"; };
   function targetOf(name) {
@@ -53,9 +53,10 @@ export function init(ctx) {
     let r;
     if (t) {
       const b = t.getBoundingClientRect();
+      const from = s.target === "picture" ? Math.min(b.left, ...[...t.closest(".page").querySelectorAll(".article__sheet,.article__loupe")].map(e => e.getBoundingClientRect()).filter(e => e.width && e.top < b.bottom).map(e => e.left)) : b.left;
       const floor = s.target === "picture" ? 64 : 4;
       const top = Math.max(b.top, floor), bottom = Math.min(b.bottom, innerHeight - (s.target === "picture" ? document.getElementById("reach").offsetHeight + pad : 4));
-      r = { left: Math.max(b.left - pad, 4), top: Math.max(3,top - pad), width: Math.min(b.width + pad * 2, innerWidth - 8), height: bottom - top + pad * 2 };
+      r = { left: Math.max(from - pad, 4), top: Math.max(3,top - pad), width: Math.min(b.right - from + pad * 2, innerWidth - 8), height: bottom - top + pad * 2 };
       spot.style.opacity = "1";
       spot.style.borderRadius = s.target === "turn" || b.width < 72 && Math.abs(b.width - b.height) < 8 ? "999px" : "14px";
     } else {
@@ -68,7 +69,7 @@ export function init(ctx) {
     const ch = card.offsetHeight;
     const below = r.top + r.height + m, above = r.top - m - ch;
     let y = r.top + r.height / 2 > innerHeight / 2 ? above : below;
-    if (y < m) y = Math.max(m, Math.min(below, innerHeight - ch - m));
+    if (y < m) y = ch + 8 <= r.top ? 4 : Math.max(m, Math.min(below, innerHeight - ch - m));
     if (y + ch > innerHeight - m) y = Math.max(m, above);
     let x = r.left + r.width / 2 - cw / 2;
     x = Math.max(m, Math.min(x, innerWidth - cw - m));
@@ -77,6 +78,7 @@ export function init(ctx) {
     if(s.target==="brands" && innerWidth>=1100) x=m+36;
     if (s.target==="picture" && innerWidth > 899) x = innerWidth - cw - m;
     if (s.target==="turn") y = Math.max(m, r.top - ch - m);
+    if (s.page && innerHeight <= 500 && innerWidth > innerHeight) { x = m; y = innerHeight - ch - m; }
     card.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
   }
   function preview(on) {
@@ -101,7 +103,6 @@ export function init(ctx) {
     pips.forEach((p,k) => p.classList.toggle("is-on",k<=index));
     nextBtn.textContent = index === steps.length-1 ? "Done":"Next tip";
     resetBtn.hidden = !(index===4 && origin.replay);
-    ctx.chrome.wake();
     position();
     requestAnimationFrame(()=>{ if(token===serial) position(); });
   }
@@ -113,7 +114,7 @@ export function init(ctx) {
       page:ctx.router.current.page, brands:ctx.chrome.brands,
       scrolls:ctx.turn.current.pages.map(id=>[id,ctx.pageEl(id).scrollTop]),
       feature:document.querySelector(".reach__line").dataset.feature,
-      replay:!!ctx.store.get("guide")
+      replay:!!ctx.store.get("guide"), tools:!!ctx.cardStudio?.tools
     };
     ctx.media.pauseAll();
     isOpen=true;
@@ -122,7 +123,7 @@ export function init(ctx) {
     document.documentElement.classList.add("has-guide");
     root.classList.add("is-open");
     background.forEach(e=>e.inert=true);
-    resetBtn.textContent="Reset trail";
+    resetBtn.textContent="Start afresh";
     go(step);
     nextBtn.focus({preventScroll:true});
     ctx.store.set("guide","shown");
@@ -137,13 +138,13 @@ export function init(ctx) {
     ctx.tags?.clear();
     preview(origin.brands);
     ctx.turn.show(origin.page,{instant:true,via:"guide"});
+    if(!origin.tools && ctx.cardStudio?.tools) ctx.cardStudio.putAway();
     ctx.feature(origin.feature);
     for (const [id,y] of origin.scrolls) ctx.pageEl(id).scrollTop=y;
     background.forEach(e=>e.inert=false);
     isOpen=false;
     const target=returnFocus?.isConnected && returnFocus!==document.body ? returnFocus : document.querySelector(".bar__help");
     target.focus({preventScroll:true});
-    ctx.chrome.wake();
   }
   nextBtn.addEventListener("click", () => (index >= steps.length - 1 ? close(true) : go(index + 1)));
   skipBtn.addEventListener("click", () => close(true));
@@ -179,17 +180,5 @@ export function init(ctx) {
   });
   addEventListener("resize", () => position());
   ctx.bus.on("view", () => isOpen && setTimeout(position, 60));
-  let timer;
-  function cancel(){ clearTimeout(timer); }
-  for (const type of ["pointerdown","keydown","wheel"]) addEventListener(type,cancel,{once:true,passive:true,capture:true});
-  ctx.bus.on("route", ({route,cause}) => {
-    cancel();
-    if (cause!=="start" || route.kind!=="page" || route.page!=="01" || route.hash || ctx.store.get("guide")) return;
-    const test = key => {try { window[key].setItem("dot-final:storage","1"); window[key].removeItem("dot-final:storage"); return true; } catch {return false;}};
-    if(!test("localStorage") && !test("sessionStorage")) return;
-    timer = setTimeout(()=>{
-      if(!isOpen && !ctx.store.get("guide") && ctx.router.current===route && !document.querySelector("dialog[open]")) open();
-    },900);
-  });
   return { open, close, get isOpen() { return isOpen; } };
 }

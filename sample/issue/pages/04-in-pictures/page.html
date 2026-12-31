@@ -1,17 +1,17 @@
 
 <div class="gallery" data-cues="ring+nudge [data-action=find]; chip .stack-bar__count; nudge .stack-bar__arrow[data-dir='1']; ring .stack-bar__share; ring .strip__item[aria-current=true]">
   <header class="gallery__head">
-    <p class="kicker">The architect's feature</p>
+    <p class="kicker">The architect’s feature</p>
     <h1 class="display gallery__title">One tower, many views<span class="stop">.</span></h1>
   </header>
   <div class="gallery__actions">
     <a class="btn btn--solid" data-action="find" href="#feature-07">Find the reader <span aria-hidden="true" data-cue-arrow>↗</span></a>
-    <a class="opener__story" data-action="story" href="{{href:story:04}}"><span class="opener__story-dot" aria-hidden="true"></span>Read as Story</a>
+    <a class="story-link" data-action="story" href="{{href:story:04}}">Read as Story</a>
   </div>
   <div class="gallery__strip" data-ui="stack-strip"></div>
   <section class="stack-wrap" aria-label="The project in pictures">
     <ol class="stack" data-ui="stack" data-keys data-swipe>
-      <li class="stack__frame" id="feature-06" data-frame="tower" data-role="Hero" data-active>{{pic:tower|sizes=(min-width: 1100px) 46vw, 100vw}}</li>
+      <li class="stack__frame" id="feature-06" data-frame="tower" data-role="Overview" data-active>{{pic:tower|sizes=(min-width: 1100px) 46vw, 100vw}}</li>
       <li class="stack__frame" data-frame="street" data-role="Context">{{pic:street|sizes=(min-width: 1100px) 56vw, 100vw}}</li>
       <li class="stack__frame" id="feature-07" data-frame="tower-lines" data-role="Drawing" data-reveal="tower">
         <p class="static-compare" id="feature-08"><a href="#feature-06">Compare with the whole tower ↑</a></p>
@@ -29,8 +29,8 @@
       <li class="stack__frame" data-frame="desk" data-role="People">{{pic:desk|sizes=(min-width: 1100px) 40vw, 100vw}}</li>
       <li class="stack__frame" data-frame="arc" data-role="People">{{pic:arc|sizes=(min-width: 1100px) 46vw, 100vw}}</li>
       <li class="stack__frame" data-frame="door" data-role="People">{{pic:door|sizes=(min-width: 1100px) 46vw, 100vw}}</li>
-      <li class="stack__frame" id="feature-10" data-frame="tower-loop" data-role="Loop">{{pic:tower-loop|sizes=(min-width: 1100px) 46vw, 100vw}}</li>
-      <li class="stack__frame" data-frame="street-loop" data-role="Loop">{{pic:street-loop|sizes=(min-width: 1100px) 56vw, 100vw}}</li>
+      <li class="stack__frame" id="feature-10" data-frame="tower-loop" data-role="In motion">{{pic:tower-loop|sizes=(min-width: 1100px) 46vw, 100vw}}</li>
+      <li class="stack__frame" data-frame="street-loop" data-role="In motion">{{pic:street-loop|sizes=(min-width: 1100px) 56vw, 100vw}}</li>
       <li class="stack__frame stack__frame--cta" data-frame="cta" data-role="Get featured">
         <div class="stack__cta">
           <p class="kicker">For architects and studios</p>

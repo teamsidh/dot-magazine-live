@@ -175,7 +175,8 @@ export function compose(state, pic) {
   const unit = Math.min(W, H) / 1080, z = state.frame?.z || 1;
   let fx = state.frame?.x || 0, fy = state.frame?.y || 0;
   const cut = pic.cut && look !== "full" && look !== "print";
-  const src = look === "drawing" ? (pic.lines || pic.cut || pic.photo) : cut ? pic.cut : pic.photo;
+  const wide = look === "full" && W > H && pic.wide;
+  const src = wide || (look === "drawing" ? (pic.lines || pic.cut || pic.photo) : cut ? pic.cut : pic.photo);
   const ratio = src.box.w / src.box.h, P = plan(shape, look, ratio < 0.95);
   const S = { shape, look, paper: state.paper, W, H, unit };
   const units = setWords(P, shape, look, state.words, paper);
@@ -190,7 +191,7 @@ export function compose(state, pic) {
       const k = Math.max(Math.min(1.25, need), W / b.w) * z, iw = b.w * k, ih = b.h * k;
       sub.sky = pic.sky;
       sub.img = { x: clamp(view.w / 2 - (pic.focus?.x ?? 0.5) * iw + fx * W, view.w - iw, 0), y: (beside ? Math.max(0, (H - ih) / 2) + Math.min(0, H - ih) / 2 : label.y + label.h * (ratio > 2 ? 0.12 : 0.6) - ih) + fy * H, w: iw, h: ih, k };
-    } else sub.img = cover(src, sub.clip, view, pic.focus || { x: 0.5, y: 0.5 }, fx, fy, z);
+    } else sub.img = cover(src, sub.clip, view, (wide ? pic.wideFocus : pic.focus) || { x: 0.5, y: 0.5 }, fx, fy, wide ? z * 1.12 : z);
     sub.rect = sub.clip;
   } else if (look === "print") {
     const r = clamp(ratio, 0.74, 1.9), B = P.sub, b = Math.round(26 * unit), w = Math.min(B.w, (B.h) * r), h = w / r;

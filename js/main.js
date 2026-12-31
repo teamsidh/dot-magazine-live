@@ -17,6 +17,7 @@ const DOT = (window.DOT = {
   tier: root.classList.contains("static") ? "static" : "motion", stops: data.STOPS.map((name) => ({ name, y: 0 })), stage: null, nav: null, bus,
   goTo() {}, at: () => null, film: { play() {}, stop() {} }, sound: { on() {}, off() {} },
 });
+if (root.classList.contains("large")) document.querySelectorAll(".walk-link,a.to-motion,.to-motion a").forEach((a) => { a.href = "?walk"; });
 let nav = null, stage = null, ui = null, sound = null, uiMod = null, manifest = null, settled = false;
 let fingers = 0, openingDue = false;
 const openingOff = () => { openingDue = false; root.classList.remove("is-opening"); };
@@ -92,21 +93,22 @@ if (sampleEl) {
   window.addEventListener("pagehide", () => sample.keep());
   try { sampleMq.addEventListener("change", () => { if (sampleMq.matches) wakeSample(); else if (settled !== "static" && sampleEl.classList.contains("is-live")) stillSample(plainSample); }); } catch (e) {   }
 }
-const BELOW = /^#(join(-title)?|featured|brands|ask|calendar)$/;
+const BELOW = /^#(join(-title)?|featured|brands|ask|calendar|tpSteps)$/;
 const under = {
   keep(sure) {
     const s = history.state || {}, put = (o, hash) => { try { history.replaceState({ ...s, ...o }, "", location.pathname + location.search + hash); } catch (e) {   } };
-    if (settled === "static") { const y = Math.round(window.scrollY); if (history.scrollRestoration === "manual" && s.dotY !== y) put({ dotY: y }, location.hash); return; }
+    if (settled === "static") { const y = Math.round(window.scrollY), side = root.dataset.door; if (s.dotY !== y || s.dotSide !== side) put({ dotY: y, dotSide: side }, location.hash); return; }
     const j = $("#join"); if (settled !== "motion" || !j || (!sure && !BELOW.test(location.hash))) return;
-    const d = Math.round(-j.getBoundingClientRect().top); if (d < -window.innerHeight * 0.5 || s.dotJoin === d) return;
-    put({ dotJoin: d }, BELOW.test(location.hash) ? location.hash : "#join");
+    const d = Math.round(-j.getBoundingClientRect().top), dotSide = root.dataset.door; if (d < -window.innerHeight * 0.5 || (s.dotJoin === d && s.dotSide === dotSide)) return;
+    put({ dotJoin: d, dotSide }, BELOW.test(location.hash) ? location.hash : "#join");
   },
   place() {
     const s = history.state || {}, j = $("#join");
-    if (settled === "static") return history.scrollRestoration === "manual" && Number.isFinite(s.dotY) ? s.dotY : null;
+    if (settled === "static") return Number.isFinite(s.dotY) ? s.dotY : null;
     if (!j || !BELOW.test(location.hash) || !Number.isFinite(s.dotJoin)) return null;
     const l = s.dotLine, line = l && l[2] === s.dotJoin && j.getElementsByTagName("*")[l[0]];
-    return Math.round(line && line.getClientRects().length ? pageTop(line) - l[1] : pageTop(j) + s.dotJoin);
+    const y = Math.round(line && line.getClientRects().length ? pageTop(line) - l[1] : pageTop(j) + s.dotJoin);
+    const book = $("#tpStage"), at = book && window.innerWidth < 700 ? Math.round(pageTop(book)) - y : 60; return at > -8 && at < 60 ? y + at - 60 : y;
   },
 };
 window.addEventListener("pagehide", () => under.keep());
@@ -131,7 +133,7 @@ function findSpot() {
   const a = document.activeElement;
   let el = a && a !== document.body && a.closest && a.closest("#join,.foot") && !a.matches("#join,.vh,#ask,#calendar") && inView(a, h) ? a : null;
   if (Math.abs(jt) < 28 && !(el && el.matches("input[type=text]") && root.classList.contains("tp-typing"))) return { el: join, top: Math.max(0, jt), off: jt, y: pageTop(join) };
-  if (!el) { let first = null; for (const e of document.querySelectorAll("#join .tp-stage,#join .tp-field,#join .tp-kinds,#join .tp-place,#join .tp-send,#join .tp-vow,#join .tp-under,#join .tp-next h3,#join .tp-steps li,#join .tp-ready,#ask h2,#ask .cp-head p,#ask .cp-stamp,#ask .cp-to,#ask .cp-top,#ask .cp-f,#ask .cp-send,#join .tp-reader p,.foot a,.foot p")) { const r = e.getBoundingClientRect(); if (r.height <= 0 || r.top < 40 || r.top > h - 8) continue; first = first || e; if (r.top > h * 0.3) { el = e; break; } } el = el || first; }
+  if (!el) { let first = null; for (const e of document.querySelectorAll("#join .tp-stage,#join .tp-field,#join .tp-kinds,#join .tp-place,#join .tp-send,#join .tp-vow,#join .tp-under,#join .tp-next h3,#join .tp-steps li,#join .tp-ready,#join .tp-wall-h,#join .tp-wall-row li,#ask h2,#ask .cp-head p,#ask .cp-stamp,#ask .cp-to,#ask .cp-top,#ask .cp-f,#ask .cp-send,.foot a,.foot p")) { const r = e.getBoundingClientRect(); if (r.height <= 0 || r.top < 40 || r.top > h - 8) continue; first = first || e; if (r.top > h * 0.3) { el = e; break; } } el = el || first; }
   return { el: el || join, top: (el || join).getBoundingClientRect().top, off: jt, used: !!el && el === a, y: pageTop(el || join) };
 }
 const noteSpot = (now) => { if (now === true || performance.now() >= spotLock) spot = findSpot(); };
@@ -169,8 +171,8 @@ window.addEventListener("pageshow", (e) => {
   there(); requestAnimationFrame(there);
 });
 const SHORT = matchMedia("(orientation: landscape) and (max-height: 520px)"), PHONE = matchMedia("(orientation: portrait), (pointer: coarse)");
-let shortStatic = SHORT.matches && !qs.has("static") && !matchMedia("(prefers-reduced-motion: reduce)").matches;
-let shortNote = null, noteOff = false, tallW = root.clientWidth, leftAt = null, leftOff = null, leftY = null, backT = 0;
+let shortStatic = SHORT.matches && !qs.has("static") && !root.classList.contains("large") && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+let shortNote = null, noteOff = false, noteSaid = false, tallW = root.clientWidth, leftAt = null, leftOff = null, leftY = null, backT = 0;
 window.addEventListener("resize", () => { if (!SHORT.matches) tallW = root.clientWidth; });
 window.addEventListener("scroll", () => { if (leftY !== null && SHORT.matches && Math.abs(window.scrollY - leftY) > 4) leftOff = null; }, { passive: true });
 const field = () => { const a = document.activeElement; return !!a && a.matches("input,textarea,select"); };
@@ -208,7 +210,9 @@ function comeBack(turned) {
 }
 function noteShort() {
   const fits = !SHORT.matches, below = $("#join").getBoundingClientRect().top < window.innerHeight || !!(spot && spot.el && spot.el.closest("#join,.foot"));
-  const off = !shortStatic || settled !== "static" || noteOff || below || (fits && !wordsKept());
+  const enlarged = !fits && !PHONE.matches && window.outerHeight > 700;
+  const phone = !fits && PHONE.matches && Math.min(screen.width, screen.height) < 600;
+  const off = !shortStatic || settled !== "static" || noteOff || below || enlarged || (phone && noteSaid) || (fits && !wordsKept());
   if (off) { if (shortNote) { shortNote.remove(); shortNote = null; } return; }
   if (!shortNote) {
     const main = $("#main"); if (!main) return;
@@ -216,18 +220,25 @@ function noteShort() {
     main.insertBefore(shortNote, main.firstChild);
   }
   const key = fits ? "fits" : "short"; if (shortNote.dataset.k === key) return;
-  shortNote.dataset.k = key; shortNote.textContent = "";
+  shortNote.dataset.k = key; shortNote.textContent = ""; shortNote.classList.toggle("is-phone", phone);
   const t = document.createElement("span");
   if (fits) {
     const a = document.createElement("a"); a.href = "./"; a.textContent = "Walk the building"; a.className = "short-go";
     a.addEventListener("click", (e) => { e.preventDefault(); if (!comeBack()) noteShort(); });
     t.append("There is room for the building walk again. ", a, ".");
-  } else t.textContent = PHONE.matches && !/^portrait/.test((screen.orientation || {}).type) ? "Turn the phone upright for the building walk." : "Make this window taller for the building walk.";
+  } else t.textContent = phone ? "Turn your phone upright for the building walk." : "Make this window taller for the building walk.";
+  if (phone) { const said = () => { noteSaid = true; noteShort(); }; setTimeout(said, 5000); ["touchmove", "wheel"].forEach((t) => window.addEventListener(t, said, { passive: true, once: true })); }
   const x = document.createElement("button"); x.type = "button"; x.className = "short-x"; x.setAttribute("aria-label", "Hide this note"); x.textContent = "\u00d7";
   x.addEventListener("click", () => { noteOff = true; noteShort(); });
   shortNote.append(t, x);
 }
 try { SHORT.addEventListener("change", onShort); } catch (e) {   }
+try { matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", (e) => {
+  if (!e.matches || settled !== "motion") return;
+  const stop = spot ? null : nav && nav.current(), el = plainOf(stop); toStatic(stop); if (!el) return;
+  let mine = true; ["wheel", "touchstart", "keydown", "pointerdown"].forEach((t) => window.addEventListener(t, () => { mine = false; }, { once: true, passive: true }));
+  [60, 160, 400, 800].forEach((t) => setTimeout(() => { if (mine) el.scrollIntoView(); }, t));
+}); } catch (e) {   }
 const progEls = Array.from(document.querySelectorAll(".rail-prog, .bar-prog"));
 let progQ = false, progWas = "";
 const progRun = () => { progQ = false; const v = root.style.getPropertyValue("--prog"); if (v !== progWas) { progWas = v; progEls.forEach((e) => e.style.setProperty("--prog", v)); } };
@@ -291,10 +302,11 @@ async function boot() {
     strokes.forEach((el, i) => el.style.setProperty("--o", Math.min(1, Math.max(0, 1 - (v * 1.6 - i * 0.09))).toFixed(3)));
   };
   const here = (p) => { p.then(count, () => {}); return p; };
-  const uiFile = here(import("./ui.js")).catch(() => null), soundFile = here(import("./sound.js")).catch(() => null);
+  const clear = (!plain && window.__dotStory) || Promise.resolve(), file = (f) => here(clear.then(() => import(f)));
+  const uiFile = file("./ui.js").catch(() => null), soundFile = file("./sound.js").catch(() => null);
   const story = plain ? null : [
-    here(fetch("assets/img/manifest.json").then((r) => { if (!r.ok) throw new Error("manifest " + r.status); return r.json(); })),
-    here(import("./stage.js")), here(import("./motion.js")), here(towerPic()),
+    here(clear.then(() => fetch("assets/img/manifest.json")).then((r) => { if (!r.ok) throw new Error("manifest " + r.status); return r.json(); })),
+    file("./stage.js"), file("./motion.js"), here(towerPic()),
   ];
   if (story) story.forEach((p) => p.catch(() => {}));
   let pressed = null;

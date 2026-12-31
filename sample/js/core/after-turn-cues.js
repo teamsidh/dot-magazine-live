@@ -70,7 +70,8 @@ export function init(ctx) {
   function ring(el, delay, cue, { dur = DUR, thin = false, lift = true } = {}) {
     const r = rectOf(el), cs = getComputedStyle(el);
     const radius = parseFloat(cs.borderTopLeftRadius) || 6, pad = thin ? 2 : 3;
-    const cls = "cue-ring" + (thin ? " cue-ring--thin" : "") + (lightOn(cue.tone) ? " cue-ring--light" : "");
+    const light = cue.global ? !!el.closest('[data-on="dark"],[data-on="rust"],.tone-ink,.tone-terracotta,.tone-cobalt') : lightOn(cue.tone);
+    const cls = "cue-ring" + (thin ? " cue-ring--thin" : "") + (light ? " cue-ring--light" : "");
     const m = mark(cls, { left: r.left - pad, top: r.top - pad, width: r.width + pad * 2, height: r.height + pad * 2 },
       { borderRadius: Math.min(radius + pad, (r.height + pad * 2) / 2) + "px" }, cue.global);
     play(m, [
@@ -114,19 +115,11 @@ export function init(ctx) {
     if (!e) return;
     play(e, [{ opacity: 0, easing: EO }, { opacity: 1, offset: 0.3 }, { opacity: 1, offset: 0.7, easing: IO }, { opacity: 0 }], { delay, duration: DUR });
   }
-  function caption(delay, underline) {
-    const strong = document.querySelector("#reach .reach__line strong");
-    if (!strong || !strong.textContent || !onScreen(strong, area(true))) return;
-    play(strong, [{ scale: ".6", easing: EO }, { scale: "1.15", offset: 0.5, easing: IO }, { scale: "1" }], { delay, duration: 200, pseudoElement: "::before" });
-    if (!underline) return;
-    const range = document.createRange(); range.selectNodeContents(strong);
-    const lines = [...range.getClientRects()].filter((r) => r.width > 4);
-    const r = lines[lines.length - 1]; if (!r) return;
-    const m = mark("cue-line", { left: r.left, top: r.bottom, width: r.width, height: 2 }, {}, true);
-    play(m, [
-      { transform: "scaleX(0)", opacity: 1, easing: EO }, { transform: "scaleX(1)", opacity: 1, offset: 200 / 320 },
-      { transform: "scaleX(1)", opacity: 1, offset: 260 / 320, easing: EI }, { transform: "scaleX(1)", opacity: 0 },
-    ], { delay: delay + 40, duration: 320, fill: "both" });
+  function callout(delay, draw) {
+    const el = document.querySelector("#reach .reach__line");
+    if (!el?.textContent || !onScreen(el, area(true))) return;
+    play(el, [{ scale: ".6", easing: EO }, { scale: "1.25", offset: 0.5, easing: IO }, { scale: "1" }], { delay, duration: 240, pseudoElement: "::before" });
+    if (draw) play(el, [{ scale: "0 1", easing: EO }, { scale: "1 1" }], { delay: delay + 60, duration: 260, pseudoElement: "::after" });
   }
   let moreTarget = null, morePage = null, moreTop = 0, moreTimer = 0;
   function hideMore() { clearTimeout(moreTimer); more.hidden = true; more.classList.remove("is-in"); moreTarget = morePage = null; }
@@ -148,6 +141,7 @@ export function init(ctx) {
       const box = area(false), r = rectOf(target);
       if (!r.height || r.top < box.bottom - 24) continue;
       more.innerHTML = `<span>${ctx.markup.esc(spec.dataset.more)}</span><span class="more-below__arrow" aria-hidden="true">↓</span>`;
+      more.className = `more-below tone-${ctx.page(id).tone}`;
       more.hidden = false;
       moreTarget = target; morePage = pageEl; moreTop = pageEl.scrollTop;
       if (animate) requestAnimationFrame(() => { if (!more.hidden) more.classList.add("is-in"); }); else more.classList.add("is-in");
@@ -173,13 +167,28 @@ export function init(ctx) {
   }
   const busy = () => ctx.guide?.isOpen || doc.classList.contains("has-layer") || doc.classList.contains("has-overlay") ||
     document.querySelector("dialog[open]") || ctx.router.current?.kind !== "page";
-  const developing = (pages) => pages.some((id) => ctx.pageEl(id)?.querySelector(".pic[data-develop].is-developing:not(.is-developed)"));
+  const developing = (pages) => pages.some((id) => ctx.pageEl(id)?.querySelector(".pic[data-develop].is-developing:not(.is-developed),.pic.is-lit"));
   let wheelAt = -Infinity;
   addEventListener("wheel", (e) => {
     const fresh = e.timeStamp - wheelAt > WHEEL_GAP;
     wheelAt = e.timeStamp;
     if (run && fresh) cancel();
   }, { capture: true, passive: true });
+  function show() {
+    const { pages } = ctx.turn.current;
+    cancel(false); hideMore();
+    if (busy()) return;
+    if (!ctx.reducedMotion()) {
+      for (const id of pages) visited.delete(id);
+      return land({ pages, wait: 0 });
+    }
+    run = { pages, stop: new AbortController(), anims: [], marks: [], timer: 0 };
+    const cues = pages.flatMap((id) => listOf(ctx.pageEl(id), ctx.page(id)?.tone)).slice(0, MAX);
+    for (const cue of cues) for (const el of cue.els) ring(el, 0, cue);
+    for (const a of run.anims) a.cancel();
+    for (const m of run.marks) m.style.opacity = 1;
+    run.timer = setTimeout(() => cancel(false), 1600);
+  }
   bus.on("view", () => { cancel(false); hideMore(); });
   bus.on("overlay", ({ open }) => { cancel(false); if (open) hideMore(); });
   bus.on("immersive", () => { cancel(false); hideMore(); edgeShown = false; });
@@ -191,6 +200,9 @@ export function init(ctx) {
       for (const id of pages) visited.add(id);
       return;
     }
+    land({ pages, gen });
+  });
+  function land({ pages, gen, wait = START }) {
     hideMore();
     const stop = new AbortController();
     run = { gen, pages, stop, anims: [], marks: [], timer: 0 };
@@ -228,7 +240,7 @@ export function init(ctx) {
           else if (k === "zoom") zoom(els[0], delay, landed);
         }
       });
-      caption(0, firstVisit);
+      callout(0, firstVisit);
       if (doc.classList.contains("is-immersive") && !edgeShown) { edgeShown = true; edge(picks.length * STAGGER); }
       Promise.all(mine.anims.map((a) => a.finished)).then(() => {
         if (run !== mine) return;
@@ -241,7 +253,7 @@ export function init(ctx) {
       if (run !== mine) return;
       if (developing(pages)) mine.timer = setTimeout(() => go(START_DEVELOP, true), START_DEVELOP - START);
       else go(START, false);
-    }, START);
-  });
-  return { cancel: () => cancel(false) };
+    }, wait);
+  }
+  return { cancel: () => cancel(false), show };
 }

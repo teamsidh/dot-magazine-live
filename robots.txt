@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://dot-magazine.dezignbank.com/sitemap.xml

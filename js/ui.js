@@ -29,7 +29,7 @@ export function addressAtBoot(data = DATA) {
   const out = { hash, stop: null, door: null, restored: false };
   const m = /^room-(\d\d?)$/.exec(hash);
   if (m && +m[1] >= 1 && +m[1] <= 15) out.stop = "r" + pad(+m[1]);
-  else if (hash === "featured" || hash === "brands" || hash === "ask" || hash === "calendar") { out.stop = "join"; out.door = hash; }
+  else if (/^(featured|brands|ask|calendar|tpSteps)$/.test(hash)) { out.stop = "join"; out.door = hash; }
   else if (hash === "join-title") out.stop = "join";
   else if (hash === "relay") out.stop = "hand1";
   else if (/^floor-[012]$/.test(hash)) out.stop = "r" + pad(+hash.slice(6) * 5 + 1);
@@ -51,7 +51,7 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
   const FLOORS = data.FLOORS || DATA.FLOORS;
   const ROOF = data.ROOF || DATA.ROOF;
   if (!sound) { try { sound = createSound(); } catch (e) { sound = null; } }
-  const state = { nav, cur: null, room: 0, selfFocus: false, stepping: false, liftAt: null, keyIdx: -1, keyAt: 0, barHold: 0 };
+  const state = { nav, cur: null, room: 0, selfFocus: false, stepping: false, liftAt: null, liftMet: null, tabRoom: 0, keyIdx: -1, keyAt: 0, barHold: 0 };
   const undo = [];
   const listen = (target, type, fn, opts) => {
     if (!target || !target.addEventListener) return;
@@ -100,9 +100,10 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
     if (el.closest("#street")) return "street";
     return null;
   };
-  const focusAtStop = (name) => {
+  const focusAtStop = (name, quiet = false) => {
     const m = /^r(\d\d)$/.exec(name || "");
     if (m) return focusFirst(roomHead(+m[1]));
+    if (name === "poster" && quiet) return focusFirst($(".poster-rooms"), $("#poster .poster-h"));
     if (name === "poster") return focusFirst(isPhone() ? $("#poster .poster-open") : $(".poster-rooms .room-go"), $("#poster .poster-h"), $("#building-title"));
     if (name === "street") return focusFirst($("#street h2"), $("#building-title"));
     if (name === "sample") return focusFirst($("#sample-title"));
@@ -129,10 +130,12 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
     document.head.insertBefore(style, document.head.firstChild);
     undo.push(() => style.remove());
   });
+  let ground = "", footed = false;
+  function setGround() { root.style.backgroundColor = footed ? "var(--ink)" : ground; }
   function setTone(tone) {
     if (!tone || !(tone in TONE_BG)) return;
     [$("#bar"), $("#rail"), $("#hud"), $("#filmStop"), root].forEach((el) => { if (el) el.setAttribute("data-tone", tone); });
-    root.style.backgroundColor = TONE_BG[tone];
+    ground = TONE_BG[tone]; setGround();
     const meta = $('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", TONE_BG[tone] || "#F6F1E7");
   }
@@ -213,31 +216,37 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
   }
   part("bar scroll", () => {
     let lastY = window.scrollY, queued = false;
+    const low = () => !motion() && root.classList.contains("short");
+    const lowBar = () => { const bar = $("#bar"), y = window.scrollY; if (!bar) return; bar.classList.toggle("is-low", low() && y > 4); if (low()) bar.classList.toggle("is-hidden", window.innerHeight + y >= root.scrollHeight - 2 && !bar.contains(document.activeElement)); };
     const run = () => {
       queued = false;
+      const foot = $(".foot"), at = !!foot && foot.getBoundingClientRect().top < window.innerHeight / 2; if (at !== footed) { footed = at; setGround(); }
       const bar = $("#bar"); if (!bar) return;
+      lowBar(); if (low()) { lastY = window.scrollY; railMarks(); return; }
       const b = $("#building"), y = window.scrollY;
       const below = b ? b.getBoundingClientRect().bottom <= window.innerHeight - 2 : false;
       const jumped = Math.abs(y - lastY) > window.innerHeight * 1.5;
       bar.classList.toggle("is-solid", below && motion());
-      if (!below || jumped || performance.now() < state.barHold || y < lastY - 4 || bar.contains(document.activeElement)) bar.classList.remove("is-hidden");
+      const last = !isPhone() && window.innerHeight + y >= root.scrollHeight - 2;
+      if (below && last && !bar.contains(document.activeElement)) bar.classList.add("is-hidden");
+      else if (!below || jumped || performance.now() < state.barHold || y < lastY - 4 || bar.contains(document.activeElement)) bar.classList.remove("is-hidden");
       else if (y > lastY + 4) bar.classList.add("is-hidden");
       lastY = y;
       railMarks();
     };
     let cutWas = null;
     const railMarks = () => {
-      const rail = $("#rail"), foot = $(".foot"), b = $("#building"); if (!rail || !foot || !rail.offsetWidth) return;
-      const vh = window.innerHeight, top = foot.getBoundingClientRect().top;
+      const rail = $("#rail"), ink = $(".foot"), b = $("#building"); if (!rail || !ink || !rail.offsetWidth) return;
+      const vh = window.innerHeight, r = ink.getBoundingClientRect(), left = document.documentElement.scrollHeight - window.scrollY - r.top;
       const solid = !motion() || (b ? b.getBoundingClientRect().bottom <= vh - 2 : false);
-      const dark = solid && top < vh - Math.min(foot.offsetHeight, vh) / 2;
+      const dark = solid && r.top < vh - Math.min(left, vh) / 2;
       const key = (solid ? 1 : 0) + (dark ? 2 : 0);
       if (key === cutWas) return;
       cutWas = key;
       rail.classList.toggle("is-solid", solid); rail.classList.toggle("is-dark", dark);
     };
     listen(window, "scroll", () => { if (!queued) { queued = true; requestAnimationFrame(run); } }, { passive: true });
-    listen(window, "resize", () => { cutWas = undefined; railMarks(); });
+    listen(window, "resize", () => { cutWas = undefined; railMarks(); lowBar(); });
     requestAnimationFrame(run);
     listen($("#bar"), "focusin", () => { const bar = $("#bar"); if (bar) bar.classList.remove("is-hidden"); });
   });
@@ -274,9 +283,9 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
   }
   const hashFor = (name) => (name === "cover" || !name ? "" : /^r\d\d$/.test(name) ? "#room-" + name.slice(1) : "#" + name);
   const urlFor = (hash) => location.pathname + location.search + (hash || "");
-  function pushHash(hash) {
+  function pushHash(hash, kept) {
     if (sample) sample.keep(true);
-    if (under) under.keep(true);
+    if (under && !kept) under.keep(true);
     try { if ((location.hash || "") !== (hash || "")) history.pushState({ dot: 1 }, "", urlFor(hash)); } catch (e) {   }
   }
   let replaceTimer = 0;
@@ -284,7 +293,7 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
     clearTimeout(replaceTimer);
     replaceTimer = setTimeout(() => {
       if (film.on) return;
-      if (name === "join" && /^#(featured|brands|ask|calendar)$/.test(location.hash)) return;
+      if (name === "join" && /^#(featured|brands|ask|calendar|tpSteps)$/.test(location.hash)) return;
       const shown = resolve(location.hash);
       if (location.hash && shown && shown.type === "stop" && shown.name === name) return;
       try { if ((location.hash || "") !== hashFor(name)) history.replaceState(history.state, "", urlFor(hashFor(name))); } catch (e) {   }
@@ -307,6 +316,7 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
     if (id === "join" || id === "join-title") return stop("join", makeFocusable($("#join-title")), "#join");
     if (id === "featured" || id === "brands") return { type: "door", side: id, el: $("#join"), hash: "#" + id };
     if (id === "ask" || id === "calendar") return { type: "door", side: null, el: $("#" + id), hash: "#" + id };
+    if (id === "tpSteps") return { type: "door", side: null, steps: true, el: $("#tpSteps"), hash: "#tpSteps" };
     if (names.includes(id)) return stop(id);
     return null;
   }
@@ -322,7 +332,7 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
     });
   }
   const pageY = (el) => Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY));
-  const doorY = (target) => (target.side ? pageY(target.el) : Math.max(0, Math.round(pageY(target.el) - (target.el.id === "ask" ? (motion() ? $("#bar").offsetHeight : 0) : window.innerHeight * 0.32))));
+  const doorY = (target) => (target.side ? pageY(target.el) : target.steps ? pageY(target.el.closest(".tp-next")) : Math.max(0, Math.round(target.el.id === "ask" ? pageY(target.el) - (motion() ? $("#bar").offsetHeight : root.classList.contains("short") ? 44 : 0) : isPhone() ? pageY(target.el) - window.innerHeight * 0.32 : pageY($(".foot")))));
   function atDoor(target, byLink) {
     if (!target.side) { focusQuiet(makeFocusable(target.el)); return; }
     take.show(target.side);
@@ -333,13 +343,15 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
     window.scrollTo(0, y);
     return null;
   }
-  function go(target, { push = false, from = null, focus = true, instant = false, at = 0, down = 0 } = {}) {
+  function go(target, { push = false, from = null, focus = true, instant = false, at = 0, down = 0, sure = false } = {}) {
     if (!target) return;
     if (film.on) film.stop({ focus: false });
     if (target.type === "index") { index.open(from); return; }
-    if (target.side) take.show(target.side);
+    const turns = target.side || target.steps, kept = !!(push && turns && under);
+    if (kept) under.keep(true);
+    if (turns) take.show(target.side || "featured");
     if (!motion()) {
-      if (push) pushHash(target.hash);
+      if (push) pushHash(target.hash, kept);
       const el = document.getElementById((target.hash || "").slice(1)) || (target.focusEl ? target.focusEl.closest("[id]") : null);
       if (target.type === "door") window.scrollTo(0, doorY(target));
       else if (el && el.scrollIntoView) el.scrollIntoView();
@@ -351,13 +363,13 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
     if (target.type === "stop") {
       if (Math.abs(names.indexOf(target.name) - here) > 1) snd("hush", 1200);
       let ret = null;
-      try { ret = state.nav.goTo(target.name, { instant, from, at, down }); } catch (e) { console.warn("[ui] goTo", e); }
+      try { ret = state.nav.goTo(target.name, { instant, from, at, down, sure }); } catch (e) { console.warn("[ui] goTo", e); }
       if (push) pushHash(target.hash);
       if (focus && target.focusEl) focusQuiet(target.focusEl);
       return ret;
     }
     const near = here >= names.indexOf("street") && here >= 0 && !(state.nav.far && state.nav.far(doorY(target)));
-    if (push) pushHash(target.hash);
+    if (push) pushHash(target.hash, kept);
     if (near || instant) {
       if (instant) { try { state.nav.goTo("join", { instant: true }); } catch (e) {   } showBar(); }
       showBar(2600);
@@ -419,6 +431,7 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
       const d = dlg(); if (!d) return;
       listen(d, "cancel", (e) => { e.preventDefault(); close(); });
       listen(d, "close", () => mark(false));
+      listen(window, "pagehide", () => close({ instant: true, restore: false }));
       listen(d, "click", (e) => { if (e.target === d || (e.target.closest && e.target.closest(".index-close"))) close(); });
       $$("[data-open-index]").forEach((b) => { listen(b, "pointerenter", warm); listen(b, "focus", warm); listen(b, "touchstart", warm, { passive: true }); });
     });
@@ -436,7 +449,7 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
     };
     const pinNote = (pin, i) => pin.dataset.note || FALLBACK.notes[i] || "";
     const hudBehindSheet = (yes) => {
-      root.classList.toggle("tag-sheet-open", yes);
+      root.classList.toggle("tag-sheet-open", yes); if (!yes) root.classList.remove("tag-over-line");
       [$("#hud"), $("#lifts")].forEach((x) => { if (x) x.style.visibility = yes ? "hidden" : ""; });
     };
     function place() {
@@ -463,6 +476,7 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
         const h = t.offsetHeight * s;
         const [lx, ly] = toLocal(box.left + 12, box.bottom - h);
         t.style.left = lx + "px"; t.style.top = ly + "px";
+        const n = $("#room-08 .room-n"); root.classList.toggle("tag-over-line", !!n && box.bottom - h < n.getBoundingClientRect().bottom + 6);
         return;
       }
       const w = t.offsetWidth * s, h = t.offsetHeight * s, gap = 20, rail = box.left + (parseFloat(getComputedStyle(root).getPropertyValue("--rail")) || 0);
@@ -560,6 +574,7 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
     };
     const onInput = (e) => {
       if (!f.on || !f.armed) return;
+      if (e.type === "touchstart" && e.target.closest && e.target.closest("#filmStop")) return;
       if (e.type === "keydown" && (e.repeat || ["Shift", "Control", "Alt", "Meta"].includes(e.key))) return;
       if (e.type === "keydown") { e.preventDefault(); e.stopPropagation(); }
       stop();
@@ -627,6 +642,7 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
     part("film", () => {
       listen(window, "wheel", onInput, { passive: true });
       listen(window, "touchstart", onInput, { passive: true });
+      listen(window, "pointercancel", onInput);
       listen(window, "keydown", onInput, true);
       listen($("#filmStop"), "click", (e) => { e.preventDefault(); stop(); });
       const playBtn = $("#play");
@@ -687,7 +703,7 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
     const link = $("#bar .bar-link"); if (link) link.hidden = false;
     snd("enter"); snd("poster");
   });
-  on("street", () => { const lift = $("#lift"); if (lift) lift.hidden = true; snd("enter"); });
+  on("street", () => { const lift = $("#lift"); if (lift) lift.hidden = true; state.liftMet = null; state.tabRoom = 0; snd("enter"); });
   on("leave", () => {
     snd("leave", 0.4);
     tag.close({ focus: false });
@@ -728,10 +744,10 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
     const target = resolve(location.hash) || resolve("#cover");
     if (index.isOpen) index.close({ instant: true, restore: false });
     if (!target || target.type === "index") return;
-    if (/^#(join(-title)?|featured|brands|ask)$/.test(location.hash)) take.back();
+    if (/^#(join(-title)?|featured|brands|ask|tpSteps)$/.test(location.hash) || (history.state || {}).dotSide) take.back();
     const y = under ? under.place() : null;
     if (!motion()) {
-      if (y !== null) window.scrollTo(0, y); else if (history.scrollRestoration !== "auto") go(target, { focus: false });
+      if (y !== null) { window.scrollTo(0, y); requestAnimationFrame(() => window.scrollTo(0, y)); } else if (history.scrollRestoration !== "auto") go(target, { focus: false });
       if (target.type === "stop" && target.focusEl) focusQuiet(target.focusEl);
       return;
     }
@@ -741,7 +757,7 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
       return;
     }
     const place = target.name === "sample" && sample ? sample.place() : null;
-    const ret = go(target, { push: false, focus: false, at: place ? place[0] : 0 });
+    const ret = go(target, { push: false, focus: false, at: place ? place[0] : 0, sure: true });
     if (target.type !== "stop") return;
     const a = document.activeElement;
     if (a && a !== document.body && a.closest && a.closest("#bar, #rail")) return;
@@ -822,7 +838,9 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
     const list = tabbables().filter((el) => !inRoom || !isLift(el));
     const lastOf = (n) => { let k = -1; list.forEach((el, j) => { const r = el.closest("article.room"); if (r && +r.getAttribute("data-n") === n) k = j; }); return k; };
     const set = foot.filter((el) => el && getComputedStyle(el).display !== "none");
-    if (set.length && inRoom) [15, 10, 5].forEach((n) => { const k = lastOf(n); if (k >= 0) list.splice(k + 1, 0, ...set); });
+    const at = a.closest && a.closest("article.room"), n0 = at ? +at.getAttribute("data-n") : 0;
+    if (n0) { if (state.tabRoom && Math.abs(n0 - state.tabRoom) > 1) state.liftMet = null; state.tabRoom = n0; }
+    if (set.length && inRoom) (state.liftMet == null ? [15, 10, 5] : [state.liftMet * 5 + 5]).forEach((n) => { const k = lastOf(n); if (k >= 0) list.splice(k + 1, 0, ...set); });
     const lifts = list.map((el, j) => (el === set[0] ? j : -1)).filter((j) => j >= 0);
     let i = list.indexOf(a), ni = -1;
     if (inRoom && isLift(a) && lifts.length) {
@@ -832,12 +850,13 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
     if (i >= 0) ni = i + (e.shiftKey ? -1 : 1);
     else if (e.shiftKey) { list.some((el, j) => { if (a.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING) { ni = j; return false; } return true; }); }
     else ni = list.findIndex((el) => !isLift(el) && (a.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING));
-    let next = list[ni];
+    let next = list[ni], past = false;
+    if (!inRoom && state.liftMet != null && !isLift(a)) while (isLift(next)) { past = true; ni += e.shiftKey ? -1 : 1; next = list[ni]; }
     if (e.shiftKey && a.classList.contains("room-go") && !(next && next.classList.contains("room-go"))) { const back = $$("a[href],button", roomEl(15) || document.createElement("i")).pop(); if (back) next = back; }
     if (!next) return;
-    if (!stopOf(next) && !isLift(next) && !isLift(a)) return;
+    if (!stopOf(next) && !isLift(next) && !isLift(a) && !past) return;
     e.preventDefault();
-    if (inRoom && isLift(next)) state.liftAt = Math.max(0, lifts.filter((j) => j <= ni).length - 1);
+    if (inRoom && isLift(next)) { state.liftAt = Math.max(0, lifts.filter((j) => j <= ni).length - 1); if (state.liftMet == null) state.liftMet = state.liftAt; }
     if (isLift(next)) { if (next === lift) next.hidden = false; state.selfFocus = true; }
     try { next.focus({ preventScroll: true }); } catch (err) { next.focus(); }
     state.selfFocus = false;
@@ -875,7 +894,7 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
     const line = $(".foot-line"), stop = line ? $(".stop", line) : null, mark = $(".foot-mark"), img = mark ? $("img", mark) : null;
     if (tier !== "motion" || reducedMotion() || !foot || !fly || !ball || !stop || !img || typeof fly.animate !== "function" || typeof IntersectionObserver !== "function") return;
     let SLOW = 1; try { SLOW = Math.max(1, +new URLSearchParams(location.search).get("endslow") || 1); } catch (e) { SLOW = 1; }
-    const BASE = 240, DOT = { x: 0.5829, y: 0.852, d: 0.0678 };
+    const BASE = 240, DOT = { x: 0.5833, y: 0.8439, d: 0.0622 }, STEP = { x: 0.975, y: 0.0642 };
     let phase = 0, seenMark = false, anims = [], timers = [], due = false;
     const cls = (c) => root.classList.add(c);
     const at = () => {
@@ -892,18 +911,14 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
     const H = BASE / 2;
     const tf = (dy, kx, ky = kx, foot = 0) => `translateY(${(dy + (foot ? (foot - ky) * H : 0)).toFixed(2)}px) scale(${kx.toFixed(4)},${ky.toFixed(4)})`;
     const way = (g) => {
-      const f = foot.getBoundingClientRect(), a = g.a, r = a.k * H, nav = $(".foot-nav", foot), n = nav ? nav.getBoundingClientRect() : null;
-      let textR = 0;
-      try { const rg = document.createRange(); rg.selectNodeContents(line); Array.from(rg.getClientRects()).forEach((q) => { if (q.bottom - f.top < a.y - r) textR = Math.max(textR, q.right - f.left); }); } catch (e) { textR = f.width; }
-      const beside = n && n.left - f.left > a.x && n.top - f.top < a.y + r + 8 && n.bottom - f.top > a.y - r - 8;
-      if (!beside) return { mode: "roll", xs: f.width + r + 12 };
-      const xs = Math.min(n.left - f.left - 40, a.x + 380), xl = Math.max(a.x + (xs - a.x) * 0.55, textR + 30);
-      return xl < xs - 8 ? { mode: "fall", xs, xl } : { mode: "pop" };
+      const a = g.a, w = foot.clientWidth, r = g.a.k * H, one = line.getBoundingClientRect().height < stop.getBoundingClientRect().height * 9;
+      if (!one) return { mode: "roll", xs: w + r + 12 };
+      return { mode: "fall", xs: Math.min(a.x + 5 * r, w - r - 4), xl: Math.min(a.x + 3.2 * r, w - r - 6) };
     };
     function drop() {
       if (phase) return; phase = 1;
       const g = at(), a = g.a, k = a.k, w = way(g), tr = (x) => ({ transform: `translate(${x.toFixed(2)}px,${a.y.toFixed(2)}px)` });
-      let T = 1000 * SLOW, lit = 0.9;
+      let T = 1000 * SLOW; const lit = 0.9;
       fly.classList.add("is-on"); put(a);
       if (w.mode === "fall") {
         const F = 0.4; T = 1180 * SLOW;
@@ -916,31 +931,43 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
           { transform: tf(0, k), offset: F + 0.34 },
           { transform: tf(0, k) },
         ], { duration: T });
-      } else if (w.mode === "roll") {
+      } else {
         T = 1050 * SLOW;
         run(fly, [tr(w.xs), tr(a.x)], { duration: T, easing: "cubic-bezier(.2,.75,.25,1)" });
-      } else {
-        T = 520 * SLOW; lit = 0.5;
-        run(ball, [{ transform: tf(0, 0.0001) }, { transform: tf(0, k * 1.25), offset: 0.6 }, { transform: tf(0, k) }], { duration: T, easing: "cubic-bezier(.2,.7,.3,1)" });
       }
       timers.push(setTimeout(() => { cls("end-line"); snd("tick"); }, T * lit));
       timers.push(setTimeout(() => { if (phase !== 1) return; phase = 2; clear(); put(at().a); if (seenMark) later(cross, 380 * SLOW); }, T + 30));
     }
+    const step = (g) => {
+      const f = foot.getBoundingClientRect(), m = img.getBoundingClientRect(), n = $(".foot-nav", foot).getBoundingClientRect(), k = (g.a.k + g.b.k) / 2.6, r = k * H;
+      if (n.top - f.top <= g.a.y || n.bottom >= m.bottom) return null;
+      const room = (y) => y - r - 8 - (n.bottom - f.top), x = m.left + m.width * STEP.x - f.left;
+      if (Math.abs(x - g.a.x) < 90) { const y = m.top + m.height * STEP.y - f.top - r; return { x, y, k, up: Math.max(10, Math.min(0.3 * (g.b.y - y), room(y))) }; }
+      const y = m.bottom - f.top - r;
+      return { x: g.a.x, y, k, low: true, up: Math.max(y - g.b.y + 20, Math.min(0.16 * window.innerHeight, room(y))) };
+    };
     function cross() {
       if (phase !== 2) return; phase = 3; clear();
-      const g = at(), a = g.a, b = g.b, D = b.y - a.y, far = Math.hypot(b.x - a.x, D);
-      const T = Math.round(Math.max(820, Math.min(1250, 620 + far * 0.75))) * SLOW, HIT = 0.76;
-      const L = D > 60 ? 26 : 0, v = D > 60 ? -(2 * L + 2 * Math.sqrt(L * L + L * D)) / D : 0;
-      const arc = `cubic-bezier(.3333,${(v / 3).toFixed(4)},.6667,${(v / 3 + 1 / 3).toFixed(4)})`;
+      const g = at(), a = g.a, b = g.b, s = step(g), far = Math.hypot(b.x - a.x, b.y - a.y);
+      const T = Math.round(s ? Math.max(1300, Math.min(1700, 1050 + far * 0.6)) : Math.max(820, Math.min(1250, 620 + far * 0.75))) * SLOW, HIT = s ? 0.8 : 0.76, MID = 0.36;
+      const fall = (D, L, up) => { const v = D > 60 || up ? -(2 * L + 2 * Math.sqrt(L * L + L * D)) : 0; return (t) => v * t + (D - v) * t * t; };
+      const legs = s ? [[a, s, 14, 0, MID], [s, b, s.up, MID, HIT]] : [[a, b, 26, 0, HIT]], xs = [], ys = [];
+      legs.forEach(([p, q, L, t0, t1], n) => {
+        const y = fall(q.y - p.y, L, n && s.low);
+        for (let i = n ? 1 : 0, N = 18; i <= N; i++) {
+          const t = i / N, k = p.k + (q.k - p.k) * t, give = n ? Math.max(0, 1 - t * 5) * 0.8 : 0, hit = t === 1 ? 1 : give;
+          xs.push({ transform: `translate(${(p.x + (q.x - p.x) * t).toFixed(2)}px,${b.y.toFixed(2)}px)`, offset: t0 + (t1 - t0) * t });
+          ys.push({ transform: tf(p.y + y(t) - b.y, k * (1 + 0.1 * hit), k * (1 - 0.14 * hit), hit ? k : 0), offset: t0 + (t1 - t0) * t });
+        }
+      });
       cls("end-stop");
       put(b);
-      run(fly, [{ transform: `translate(${a.x}px,${b.y}px)` }, { transform: `translate(${b.x}px,${b.y}px)` }], { duration: T * HIT, easing: "linear" });
-      run(ball, [
-        { transform: tf(a.y - b.y, a.k), easing: arc },
-        { transform: tf(0, b.k * 1.09, b.k * 0.87, b.k), offset: HIT, easing: "cubic-bezier(.2,.7,.3,1)" },
-        { transform: tf(0, b.k * 0.975, b.k * 1.035, b.k), offset: 0.89, easing: "ease-in-out" },
+      run(fly, [...xs, { transform: xs[xs.length - 1].transform }], { duration: T });
+      run(ball, [...ys,
+        { transform: tf(0, b.k * 0.975, b.k * 1.035, b.k), offset: 0.91, easing: "ease-in-out" },
         { transform: tf(0, b.k) },
       ], { duration: T });
+      if (s) timers.push(setTimeout(() => snd("tick"), T * MID));
       timers.push(setTimeout(() => { cls("end-mark-lit"); snd("tick"); }, T * HIT));
       timers.push(setTimeout(() => { if (phase !== 3) return; phase = 4; clear(); cls("end-mark-lit"); cls("end-mark"); fly.classList.remove("is-on"); io.disconnect(); }, T + 60));
     }
@@ -1012,8 +1039,8 @@ export function initUI({ tier = null, nav = null, bus = null, data = null, manif
       if (target.name === "join") showBar();
       if (want.restored || (place && place[0] > 0.03)) return;
       if (target.focusEl) focusQuiet(target.focusEl);
-      else if (target.name !== "cover") setTimeout(() => { const a = document.activeElement; if (!a || a === document.body) focusAtStop(target.name); }, 400);
-    } else if (want.door) atDoor(resolve("#" + want.door));
+      else if (target.name !== "cover") setTimeout(() => { const a = document.activeElement; if (!a || a === document.body) focusAtStop(target.name, true); }, 400);
+    } else if (want.door) { if (want.door === "tpSteps") take.show("featured"); atDoor(resolve("#" + want.door)); }
   });
   return {
     film: { play: () => film.play(), stop: () => film.stop(), get playing() { return film.on; } },
